@@ -11,7 +11,7 @@ import { Editor } from '../../Editor'
 // The same language also handles standalone JSX from a live window.
 export const packageLanguage = jsxLanguage.configure({
   wrap: parseMixed((node, input) => {
-    if (node.name !== 'TemplateString') return null
+    if (node.name !== 'TemplateString' || node.to - node.from <= 2) return null
     const prop = node.node.parent?.prevSibling?.lastChild
     if (
       prop?.name !== 'PropertyName' ||
@@ -140,12 +140,23 @@ function Listing({ section, grouped }: { section: Section; grouped: boolean }) {
   )
 }
 
-function Presented({ sections, value }: { sections: Section[]; value: any }) {
-  const [selection, filter] = useState('')
+function Presented({
+  sections,
+  value,
+  initialSection,
+}: {
+  sections: Section[]
+  value: any
+  initialSection?: string
+}) {
   const [format, setFormat] = useState('Listing')
   const ctk = sections[0].dialect === 'CTK'
   const id = (s: Section) =>
     ctk ? s.name : s.path + ' · ' + s.dialect + ' · ' + s.name
+  const [selection, filter] = useState(() => {
+    const section = sections.find((s) => s.name === initialSection)
+    return section ? id(section) : ''
+  })
   const current = sections.find((s) => id(s) === selection)
   return (
     <div className="ir expression-listing page fill">
@@ -167,6 +178,9 @@ function Presented({ sections, value }: { sections: Section[]; value: any }) {
             ))}
           </select>
         ) : null}
+        {sections[0].dialect === 'ctk-js/1' && format === 'Listing' && (
+          <small>Click a line marked L for JSX</small>
+        )}
         {sections[0].dialect === 'ign' && format === 'Listing' && (
           <small>Click an operation for bytecode</small>
         )}
@@ -202,12 +216,20 @@ function Presented({ sections, value }: { sections: Section[]; value: any }) {
 
 export const Code = memo(function Code({
   value,
+  initialSection,
   js = false,
 }: {
   value: any
   js?: boolean
+  initialSection?: string
 }) {
   const sections = useMemo(() => (js ? [] : presentations(value)), [js, value])
   if (!sections.length) return <Source value={value} js={js} />
-  return <Presented sections={sections} value={value} />
+  return (
+    <Presented
+      sections={sections}
+      value={value}
+      initialSection={initialSection}
+    />
+  )
 })

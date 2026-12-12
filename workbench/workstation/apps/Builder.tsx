@@ -10,6 +10,7 @@ const examples = {
   'Synth Studio · View IR': viewExamples['Synth Studio'],
 }
 export function Builder({ ctx }) {
+  const [choice, choose] = useState(ctx.input ? 'copy' : 'Counter')
   const [code, edit] = useState(ctx.input?.source ?? examples.Counter)
   const [bundle, set] = useState<any>()
   const [msg, note] = useState(
@@ -43,9 +44,17 @@ export function Builder({ ctx }) {
       <div className="bar">
         <select
           aria-label="Example"
-          defaultValue={ctx.input ? 'copy' : 'Counter'}
-          onChange={(e) => change(examples[e.target.value])}
+          value={choice}
+          onChange={(e) => {
+            choose(e.target.value)
+            change(examples[e.target.value])
+          }}
         >
+          {choice === 'imported' && (
+            <option disabled value="imported">
+              Imported package
+            </option>
+          )}
           {ctx.input && (
             <option value="copy" disabled>
               Copy · {ctx.input.title}
@@ -84,6 +93,7 @@ export function Builder({ ctx }) {
                 run(async () => {
                   if (f.size > 2097152) throw Error('Package too large')
                   const b = await ctx.verify(JSON.parse(await f.text()))
+                  choose('imported')
                   edit(b.source ?? '')
                   toggle(true)
                   return b

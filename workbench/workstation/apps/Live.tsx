@@ -136,6 +136,7 @@ export function Live({ ctx, windows }) {
 
 function ComponentProgram({ data, source }) {
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
+  const [initialSection, focus] = useState<string>()
   const values = {
     JSX: data.view.wire.jsx,
     Bytecode: data.view,
@@ -151,7 +152,10 @@ function ComponentProgram({ data, source }) {
           <button
             key={k}
             className={tab === k ? 'primary' : ''}
-            onClick={() => select(k)}
+            onClick={() => {
+              focus(undefined)
+              select(k)
+            }}
           >
             {k}
           </button>
@@ -174,7 +178,15 @@ function ComponentProgram({ data, source }) {
                 .map((fn) => (
                   <tr key={fn.name}>
                     <td>
-                      <code>{fn.name}</code>
+                      <button
+                        title="Open ign IR"
+                        onClick={() => {
+                          focus(fn.name)
+                          select('ign IR')
+                        }}
+                      >
+                        <code>{fn.name}</code>
+                      </button>
                     </td>
                     <td>{fn.instructions}</td>
                     <td>
@@ -188,6 +200,7 @@ function ComponentProgram({ data, source }) {
       ) : (
         <Code
           key={tab}
+          initialSection={initialSection}
           value={values[tab] ?? 'No source included'}
           js={tab === 'JSX' || tab === 'Package'}
         />

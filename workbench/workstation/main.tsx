@@ -747,7 +747,7 @@ async function loadPackages() {
     } else console.error(r.reason)
   for (const b of installed()) {
     try {
-      const token = register(await checkPackage(b))
+      register(await checkPackage(b))
     } catch (e) {
       console.error(e)
     }

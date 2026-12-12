@@ -110,10 +110,17 @@ export function decode(wire: Executable): Program {
 
 export function bytecodeListing(
   wire: Executable,
-  out: (line: string, indent?: number) => void,
+  out: (
+    line: string,
+    indent?: number,
+    detail?: { section?: string; origin?: { where: string; text: string } },
+  ) => void,
 ) {
+  const source = wire.jsx.split('\n')
   for (const fn of wire.functions) {
-    out('fn @' + fn.id + '  ·  ' + fn.registerCount + ' registers')
+    out('fn @' + fn.id + '  ·  ' + fn.registerCount + ' registers', 0, {
+      section: fn.id,
+    })
     const lines = new Map(
       fn.positions.map(([offset, , line]) => [offset, line]),
     )
@@ -134,6 +141,9 @@ export function bytecodeListing(
           printInstr(ins) +
           (hint ? '  // ' + hint : ''),
         1,
+        line
+          ? { origin: { where: 'JSX L' + line, text: source[line - 1].trim() } }
+          : undefined,
       )
     }
     fn.constants.forEach((c, i) =>

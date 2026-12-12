@@ -13,7 +13,11 @@ export type Section = {
   path: string
   lines: Line[]
 }
-type Emit = (line: string, indent?: number) => void
+type Emit = (
+  line: string,
+  indent?: number,
+  detail?: { section?: string; origin?: Line['origin'] },
+) => void
 type Printer = (wire: any, emit: Emit) => void
 const literal = (v: any) => JSON.stringify(v) ?? 'undefined'
 const key = (v: string) => (/^[a-zA-Z_$][\w$]*$/.test(v) ? v : literal(v))
@@ -359,9 +363,21 @@ export function presentations(value: any): Section[] {
         return
       }
       const wire = rawPulse ? x : x.wire
-      const lines: Line[] = []
-      const out: Emit = (text, d = 0) =>
-        lines.push({ text: '  '.repeat(d) + text })
+      const name = x.name ?? (rawPulse ? 'Pulse' : dialect.split('/')[0])
+      let section: Section = { path, dialect, name, lines: [] }
+      const out: Emit = (text, d = 0, detail) => {
+        if (detail?.section) {
+          if (section.lines.length && section.name !== name) {
+            sections.push(section)
+            section = { path, dialect, name, lines: [] }
+          }
+          section.name = name + ' / ' + detail.section
+        }
+        section.lines.push({
+          text: '  '.repeat(d) + text,
+          origin: detail?.origin,
+        })
+      }
       if (x.origin) out('// ' + x.origin + (x.version ? ' · ' + x.version : ''))
       for (const p of x.params ?? [])
         out(
@@ -369,12 +385,7 @@ export function presentations(value: any): Section[] {
         )
       if (wire.limits) out('limits  ' + expr(wire.limits))
       printers[dialect](wire, out)
-      sections.push({
-        path,
-        dialect,
-        name: x.name ?? (rawPulse ? 'Pulse' : dialect.split('/')[0]),
-        lines,
-      })
+      sections.push(section)
     }
     covered.add(x)
   }

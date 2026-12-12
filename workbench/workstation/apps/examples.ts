@@ -109,7 +109,7 @@ function Inventory({ os }) {
       </div>)}
       {!shown.length && <p>No matching items</p>}
     </div>
-    <output className="line"><b>{status}</b><i/>{shown.length} / {rows.length} items · {changes} directory updates</output>
+    <output className="line"><b>{status}</b><i/>{shown.length} / {rows.length} items · {changes} directory {changes === 1 ? "update" : "updates"}</output>
   </div>
 }
 publish(Inventory)
