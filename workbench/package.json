@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "os": "node os/build.mjs",
+    "check:os": "node os/check.mjs",
     "build": "node build.mjs",
     "check": "node check.mjs"
   },
