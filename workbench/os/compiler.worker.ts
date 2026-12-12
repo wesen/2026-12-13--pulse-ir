@@ -13,7 +13,6 @@ serve(({ wire, trial }) => {
   )
   report.compileMs = performance.now() - t
   return {
-    module: a.module,
     bytes: a.bytes,
     report,
     metrics: trial ? measure(a, report, trial) : null,

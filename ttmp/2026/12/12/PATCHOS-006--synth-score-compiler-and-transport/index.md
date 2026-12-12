@@ -1,7 +1,7 @@
 ---
 Title: Synth score compiler and transport
 Ticket: PATCHOS-006
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:50.224103104-05:00
+LastUpdated: 2026-12-12T13:21:26.936513533-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

@@ -100,3 +100,50 @@ async function voices() {
   console.log('Stop discarded late candidate')
 }
 voices()
+import { score, bass } from './score'
+import { synth } from './synth'
+async function play() {
+  const k = new Kernel(),
+    o = k.owner(),
+    a = score(bass)
+  const hits = a.plan.events.flatMap((x, i) => (x ? [i] : []))
+  requireThat(hits.join() === '0,4,7,10,13', 'Bad rhythm')
+  const voice = new Voice(
+    k,
+    async (wire) => ({ ...installCTK(wire), report: { controls: ['tone'] } }),
+    '',
+    () => {},
+    () =>
+      ({
+        start: async () => {},
+        master: { gain: {} },
+        stop() {},
+        update() {},
+      }) as any,
+  )
+  const g = synth(
+    k,
+    o,
+    () => ({ text: bass, revision: 1 }),
+    score,
+    () => {},
+  )
+  const token = await k.send(g, 'Play', { revision: 1 })
+  await k.send(g, 'SetTone', 0.5)
+  requireThat(
+    voice.live.token === token && voice.live.tone === 0.5,
+    'Generation changed',
+  )
+  console.log(
+    'Score',
+    hits,
+    voice.live.artifact.bytes.length,
+    'bytes',
+    k.events
+      .map((e) => (e.phase === 'dispatch' ? e.method : ''))
+      .filter(Boolean),
+  )
+  await k.send(g, 'Stop', null)
+  requireThat(!voice.live, 'Still live')
+}
+play()

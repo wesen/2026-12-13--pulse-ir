@@ -7,6 +7,7 @@ export async function spawn(name: string) {
     new Blob([await source(name)], { type: 'text/javascript' }),
   )
   const worker = new Worker(url)
+  worker.onerror = (e) => console.error(name, e.message, e.lineno, e.colno)
   URL.revokeObjectURL(url)
   return worker
 }
@@ -29,6 +30,10 @@ export function call(
     const timer = setTimeout(cancel, policy.timeout)
     if (signal?.aborted) return cancel()
     signal?.addEventListener('abort', cancel, { once: true })
+    port1.onmessageerror = () => {
+      close()
+      reject(Error('Service reply could not be cloned'))
+    }
     port1.onmessage = ({ data }) => {
       close()
       data.error ? reject(Error(data.error)) : resolve(data.value)
