@@ -46,7 +46,11 @@ export class Rack {
         override: kind === 'pulse' ? text : this.score.override,
       }
     } else {
-      const result = await this.rpc(kind, { text, apply: true })
+      const result = await this.rpc(kind, {
+        text,
+        apply: true,
+        tone: this.ui.state.tone,
+      })
       if (kind === 'ui') this.ui = result
       if (kind === 'aggregate') this.counts = result.values
     }
@@ -66,9 +70,20 @@ export class Rack {
   status = 'Stopped'
   error = ''
   closed = false
-  constructor(public update: () => void) {}
+  lifetime = new AbortController()
+  constructor(
+    public update: () => void,
+    public project?: import('./project').Project,
+  ) {
+    if (project) {
+      this.programs = { ...project.programs }
+      this.score.text = project.programs.score
+      if (project.programs.pulse !== filter())
+        this.score.override = project.programs.pulse
+    }
+  }
   rpc(name: string, input: any, signal?: AbortSignal) {
-    return call(this.workers.get(name)!, input, signal)
+    return call(this.workers.get(name)!, input, signal ?? this.lifetime.signal)
   }
   draw: (data: any) => void = () => {}
   frames = 0
@@ -114,7 +129,7 @@ export class Rack {
     )
     this.k.endpoint('Counter', { Ping: { check: empty, run: () => 1 } })
     this.ping = this.k.grant(this.owner, 'UI', 'Counter', ['Ping'])
-    await this.rpc('frame', { text: scope, apply: true })
+    await this.rpc('frame', { text: this.programs.frame, apply: true })
     this.k.endpoint('Graphics', {
       Snapshot: {
         check: (x) =>
@@ -157,7 +172,10 @@ export class Rack {
       Math.ceil(1000 / policy.frames),
     )
     this.counts = (
-      await this.rpc('aggregate', { text: aggregate, apply: true })
+      await this.rpc('aggregate', {
+        text: this.programs.aggregate,
+        apply: true,
+      })
     ).values
     const queue: any[] = []
     this.k.endpoint('Telemetry', {
@@ -204,7 +222,7 @@ export class Rack {
         this.update()
       }
     }, 1000 / policy.telemetry)
-    this.plan = (await this.verify('score', bass)).plan
+    this.plan = (await this.verify('score', this.programs.score)).plan
     this.compiled = await this.verify('pulse', this.programs.pulse)
     this.k.endpoint('UI', {
       Event: {
@@ -228,7 +246,13 @@ export class Rack {
       },
     })
     this.uiGrant = this.k.grant(this.owner, 'Shell', 'UI', ['Event'])
-    this.ui = await this.rpc('ui', { text: controls, apply: true })
+    this.ui = await this.rpc('ui', {
+      text: this.programs.ui,
+      apply: true,
+      tone: this.project?.tone,
+    })
+    if (this.project)
+      await this.k.send(this.grant, 'SetTone', this.project.tone)
     this.update()
   }
   async emit(name: string, value = 0) {
@@ -242,6 +266,9 @@ export class Rack {
     }
   }
   close() {
+    if (this.closed) return
+    this.update = () => {}
+    this.lifetime.abort()
     clearInterval(this.poll)
     clearInterval(this.timer)
     this.closed = true

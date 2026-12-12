@@ -173,3 +173,20 @@ const batch = ['queued', 'dispatch', 'reply'].map(
 requireThat(counts.reduce(batch)[2] === 1, 'Count all phases?')
 const total = verifyAggregate(aggregate.replace('"dispatch"', '1'))
 console.log('Dispatch vs all', counts.reduce([]), total.reduce(batch))
+import { parseProject, connections } from './project'
+import { filter } from './score'
+const portable = {
+  version: 'patchos/1',
+  connections,
+  tone: 0.44,
+  programs: {
+    ui: controls,
+    pulse: filter(),
+    score: bass,
+    aggregate,
+    frame: scope,
+  },
+}
+parseProject(JSON.stringify(portable))
+rejects(() => parseProject(JSON.stringify({ ...portable, grant: 1 })))
+console.log('Project accepted, injected authority rejected')

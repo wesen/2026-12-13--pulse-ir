@@ -1,3 +1,10 @@
+import {
+  parseProject,
+  connections,
+  programNames,
+  save,
+  projectBytes,
+} from './project'
 import { createRoot } from 'react-dom/client'
 import { useReducer, useEffect, useState } from 'react'
 import { Provider } from 'react-redux'
@@ -6,12 +13,36 @@ import { Studio, store, dock, resetDrafts } from './studio'
 function Desktop() {
   const [, refresh] = useReducer((x) => x + 1, 0)
   const [rack, setRack] = useState(() => new Rack(refresh))
+  const [proposed, preview] = useState<any>()
+  async function read(file: File) {
+    try {
+      if (file.size > projectBytes) throw Error('Project exceeds 2 MiB')
+      const candidate = parseProject(await file.text())
+      for (const name of programNames)
+        await rack.verify(name, candidate.programs[name])
+      if (!rack.closed) preview(candidate)
+    } catch (e) {
+      rack.error = String(e)
+      preview(null)
+      refresh()
+    }
+  }
+  function replace(project?) {
+    preview(null)
+    resetDrafts()
+    setRack(new Rack(refresh, project))
+  }
   useEffect(() => {
     rack.init().catch((e) => {
       rack.error = String(e)
       refresh()
     })
-    return () => rack.close()
+    const exit = () => rack.close()
+    window.addEventListener('pagehide', exit)
+    return () => {
+      window.removeEventListener('pagehide', exit)
+      rack.close()
+    }
   }, [rack])
   return (
     <>
@@ -21,6 +52,36 @@ function Desktop() {
         </b>
         <strong>Service desktop</strong>
         <span className="sp" />
+        <button className="btn" disabled={!rack.ui} onClick={() => save(rack)}>
+          Export
+        </button>
+        <label className="btn">
+          Open project
+          <input
+            aria-label="Open project"
+            type="file"
+            accept=".json"
+            hidden
+            disabled={!rack.ui}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) read(file)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <button
+          className="btn"
+          onClick={() => {
+            rack.close()
+            rack.ui = null
+            rack.status = 'Destroyed'
+            rack.error = ''
+            refresh()
+          }}
+        >
+          Destroy
+        </button>
         <button className="btn" onClick={() => dock.applyLayout('studio')}>
           Studio
         </button>
@@ -30,8 +91,7 @@ function Desktop() {
         <button
           className="btn"
           onClick={() => {
-            resetDrafts()
-            setRack(new Rack(refresh))
+            replace()
           }}
         >
           Reset
@@ -52,6 +112,17 @@ function Desktop() {
         {rack.error || rack.status} · {rack.workers.size} workers ·{' '}
         {rack.k.events.length} events
       </div>
+      {proposed && (
+        <div className="tools">
+          Replace project and grant {connections.join(' · ')}?{' '}
+          <button className="btn" onClick={() => replace(proposed)}>
+            Install silently
+          </button>
+          <button className="btn" onClick={() => preview(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
       {rack.ui && <Studio rack={rack} refresh={refresh} />}
     </>
   )

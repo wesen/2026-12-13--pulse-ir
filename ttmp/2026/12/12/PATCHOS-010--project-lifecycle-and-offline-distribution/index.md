@@ -1,7 +1,7 @@
 ---
 Title: Project lifecycle and offline distribution
 Ticket: PATCHOS-010
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:51.803853139-05:00
+LastUpdated: 2026-12-12T13:30:27.574483466-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

@@ -1,0 +1,38 @@
+# PatchOS
+
+From the repository root run the following with Node 24 and pnpm 10.
+
+```sh
+git submodule update --init compiler-toolkit
+cd workbench
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm check:os
+pnpm os
+xdg-open dist/patchos.html
+```
+
+For HTTP development run `tmux new-session -d -s patchos 'python3 -m http.server 8119 --bind 127.0.0.1 --directory dist'` from the workbench directory. Visit http://127.0.0.1:8119/patchos.html and rebuild after edits.
+
+## Listening and editing
+
+Click Play to enable audio. No authoring worker runs in the installed application. Click an active step to mute or restore it. Use Tone to change the running filter. Tempo and score changes replace the voice. Wet switches to dry monitoring. The instrument uses one mono voice with 128 samples per render call.
+
+Choose a dialect, edit JSON and select Verify. Apply installs a verified change. Invalid drafts stay in the editor. Export saves installed programs only. Click an inspector event to select the causal root and open the program if the observed revision remains current. Clear the filter to resume browsing. Revoke Synth to deny future Play requests. Revocation alone leaves existing sound running. Destroy stops the application. Reset provisions the original project. Open project validates the file and asks for new grants before installing it silently.
+
+## Wire reference
+
+The project uses a fixed routing graph. A document names its dialect and version. See each verifier for the closed vocabulary. Numeric expressions are finite constants, permitted field names or three-element arrays such as `["mul","i",5]`. See language.ts for arithmetic and comparisons. All expression evaluation is bounded by the size of the decoded expression and the finite input domain.
+
+| Input | Entry and effects | Source |
+|---|---|---|
+| ui/1 | Ordered widget tuples and event handlers. A handler updates count or tone and emits up to four Play, Stop, SetTone or Ping effects. | ui.ts |
+| score/1 | Compute hit, pitch, level and decay over step index i. Produces a loop and one-pole Pulse text. | score.ts |
+| pulse/1 | Verified scalar regions and bounded repeats. An explicit processor replaces the generated filter. A single writable f32 named tone supports the live knob. | ../pulse/src/verify.mjs |
+| frame/1 | Compute x and y for 64 samples from i, x, rms and time. Draw a line or bars in a 640 by 160 surface. | frame.ts |
+| agg/1 | Compute a slot and nonnegative integer increment from service, dispatch, reply, denied, seq and root. | aggregate.ts |
+| patchos/1 | Installed program strings, logical connections and Tone. No credentials or live capabilities. | project.ts |
+
+Host code owns the grant table, worker ports and browser APIs. Project data cannot provide callbacks. Workers isolate computation from rendering but do not make arbitrary JavaScript secure. This prototype has no hard real-time guarantees. The verifier work count differs from measured elapsed time. The inspector keeps recent metadata and current source rather than a history of every artifact.
+
+Chrome 138 on Linux was exercised offline. Ticket scripts under PATCHOS-006 through PATCHOS-010 are milestone captures. Run the current end-to-end script from the repository root with a path to Playwright as the first argument. The early captures exercise earlier versions of the desktop.

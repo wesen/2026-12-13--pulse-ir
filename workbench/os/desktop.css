@@ -150,4 +150,11 @@ article button {
 .ledger button {
   grid-template-columns: 14% 41% 25% 20%;
 }
-.instrument { min-width:0;width:100%;box-sizing:border-box } .readout[role=status]{color:var(--green)}
+.instrument {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.readout[role='status'] {
+  color: var(--green);
+}
