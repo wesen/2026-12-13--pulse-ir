@@ -12,10 +12,14 @@ RelatedFiles:
       Note: Request routing metadata
     - Path: repo://workbench/workstation/analysis.ts
       Note: CTK expression graph
+    - Path: repo://workbench/workstation/apps/Data.tsx
+      Note: Shared listing and YAML viewer
     - Path: repo://workbench/workstation/apps/Inspect.tsx
       Note: Process management
     - Path: repo://workbench/workstation/apps/Live.tsx
       Note: CTK listings and YAML
+    - Path: repo://workbench/workstation/apps/listings.ts
+      Note: Versioned program printers and nested presentation discovery
     - Path: repo://workbench/workstation/catalog.ts
       Note: Trusted tool rights
     - Path: repo://workbench/workstation/model-compiler.worker.ts

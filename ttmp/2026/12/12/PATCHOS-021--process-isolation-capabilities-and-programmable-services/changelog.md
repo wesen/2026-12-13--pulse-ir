@@ -35,3 +35,7 @@ Verified all fourteen published screenshots and the final desktop preview.
 ## 2026-12-12
 
 Follow-up 0e18a27 and 9ff7a74. Trace immediate callers, resolve mounted programs and toggle CTK listings with YAML. Recorded an isolated CTK React probe.
+
+## 2026-12-12
+
+5d657c9 adds shared listings for ten SDK dialects, live assets, package programs and captured request bodies. Recorded the Synth Studio inspection and compiler trace in diary step 8.

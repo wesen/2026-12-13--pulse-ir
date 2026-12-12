@@ -467,3 +467,79 @@ Compare apps/Live.tsx and analysis.ts. Click ui.add, switch to YAML, then filter
 ### Technical details
 
 The assembly-style mnemonics are presentation labels for the expression graph. ui.formatInt describes a dynamic operation. These lines are distinct from target instructions emitted for DSP or brushes.
+
+## Step 8. Share IR listings across the workstation
+
+A Synth Studio session now exposes the same Score in the running window, the package and the recorded Play request. Each inspection starts from the actual value in that location. Switching to YAML gives the complete inspected value, including the arguments that accompanied a program.
+
+### Prompt Context
+
+**User prompt**
+
+> can we go the same where IRs (for example view IR) can provide a more listing oriented rendering / formatting?  and like Synth Studio and also when it's in request capture bodies, etc... Basically provide a generic way for IRs to show their presentations.
+
+**Assistant interpretation** Give each SDK dialect a readable syntax and use a common renderer wherever the workstation already inspects program data.
+
+**Inferred user intent** Follow a widget through its action to the program and arguments sent across a process boundary, with enough detail to compare what was defined and what actually ran.
+
+**Commit (code)** 5d657c9
+
+### What I did
+
+- Added a table of trusted printers in `workbench/workstation/apps/listings.ts`. It covers View, Action, Frame, Score, Brush, Query, Text, Pipe, Reduce and Pulse. The shared expression printer keeps state accesses, program references, parameters and loop variables consistent across dialects.
+- Moved the CTK listing controls into `apps/Data.tsx`. The shared Code component offers a Listing and YAML toggle, section selection by path and highlighted instructions. CTK rows retain interactive input and use tracing. Compiler reports reuse their existing instruction text.
+- Exposed the other programs of the running bundle through `ui.inspect` in `main.tsx`. Live UI now has an Assets tab for programs such as Synth Studio's Frame and Score.
+- Changed the captured request viewer to derive program shortcuts from the body. A Play input also shows the accompanying parameters under Other fields. Builder and Programs use the same viewer for Package IR.
+
+### Why
+
+The earlier CTK switch belonged to a single tab. Adding View, Score and Pulse switches to individual tabs would have duplicated the controls and left nested programs hidden in YAML. The shared Code component already receives the inspected value, including decoded compiler inputs. It can choose the presentation without changing the message or running package code.
+
+### What worked
+
+The SDK probe produced listings for 31 programs in the bundled apps and four additional programs covering the remaining dialects. Type checking, the packed build and the workstation checks passed. I compared the served HTML with the packed file byte for byte.
+
+The offline browser exercise opened Synth Studio and inspected its running window. The Play button's click binding leads to the handler that issues the synth request. Assets shows the programs that handler can reference.
+
+![Synth Studio View IR and event bindings](../sources/screenshots/021-studio-view.png)
+
+![Synth Studio action listing](../sources/screenshots/021-studio-actions.png)
+
+![Synth Studio programs in the live bundle](../sources/screenshots/021-studio-assets.png)
+
+I edited the first MIDI pitch to 48 and pressed Play with body capture enabled. The test found the Score and the edited pitch in the same input and switched to the complete YAML. It also found Pulse instructions in the compiler request.
+
+![Captured Play input with the Score at $.score](../sources/screenshots/021-score-input.png)
+
+![Pulse instructions sent to the compiler](../sources/screenshots/021-pulse-request.png)
+
+### What didn't work
+
+The first rendering repeated the program heading in the toolbar and the listing. The toolbar now holds the heading for a single section. A multi-section listing keeps a heading above each program. The previous browser check looked for a YAML editor immediately after selecting a captured mount. I changed it to inspect the listing first and test the YAML switch explicitly.
+
+### What I learned
+
+A Score can refer to `param.notes` without storing the notes in its instruction stream. Reading only the program does not explain which pitches a particular Play request sent. Keeping the other fields in the listing makes it possible to verify a specific edit.
+
+### What was tricky to build
+
+Program names are local. Retaining the path distinguishes programs embedded in separate fields of the same message. The walker stops at a recognized program and excludes it from Other fields to avoid printing the wire structure twice. A package listing focuses on programs, with the manifest available in YAML. Unknown data and failed formatting attempts use the existing YAML reader.
+
+### What warrants a second pair of eyes
+
+Review the output of a new dialect against its wire schema. In particular, check operand order, loop variables and optional arguments. The read-only listing is a human-readable projection. YAML remains the place to check every field.
+
+### What should be done in the future
+
+Add a printer and an example when a new SDK dialect ships. Add source links when the corresponding program carries source spans.
+
+### Code review instructions
+
+1. Start with `presentations` in `apps/listings.ts` and the Code component in `apps/Data.tsx`. Follow the callers in Live, Inspect and Builder.
+2. Open System Inspector → Live UI → Synth Studio. Inspect View IR, Actions and Assets. Compare the Score with Programs → Package IR.
+3. Start capture, change a pitch, press Play and Stop, then stop capture. Select `local.studio → synth.play` and compare Input, Score and YAML. Inspect `synth → compiler.compile` for the generated Pulse program.
+4. Run `pnpm typecheck`, `pnpm workstation` and `pnpm check:workstation` from `workbench`. The ticket's `scripts/02-routing.cjs` exercises these browser paths against the packed page.
+
+### Technical details
+
+A table entry keyed by the versioned dialect receives `(wire, emit)`. Call `emit(text, depth)` once per line. The shared viewer supplies indentation, numbering, highlighting, path labels and format controls. For example, the View printer emits a widget line, its event bindings and its child nodes in order. The Score and Action printers share the block walker. No compiler pass, execution semantics or capture permissions changed.
