@@ -55,6 +55,7 @@ function start(run) {
     }
     const annotations: any = {}
     const lab = {
+      os: data.os,
       api,
       docs,
       values,

@@ -55,7 +55,7 @@ window.addEventListener('pagehide', () => {
   session = undefined
 })
 
-export async function account() {
+export async function account(namespace = 'pulseJS') {
   const slop = await runtime.use('slop')
   const visitor = await slop.visitor()
   if (visitor.guest) return { guest: true, signIn: () => slop.signIn() }
@@ -65,12 +65,12 @@ export async function account() {
   const limits = await agent.limits()
   const models = limits.models?.filter((m) => m.provider === 'lunaroute') ?? []
   const tabs = limits.available
-    ? (await agent.list()).filter((t) => t.key.startsWith('pulseJS:'))
+    ? (await agent.list()).filter((t) => t.key.startsWith(namespace + ':'))
     : []
   return { guest: false, models, tabs, available: limits.available }
 }
 
-async function open(thread) {
+async function open(thread, env?) {
   if (session && activeKey === thread.key) return session
   session?.close()
   session = undefined
@@ -84,16 +84,17 @@ async function open(thread) {
     model: model ? decodeURIComponent(model) : undefined,
     effort: effort === 'auto' ? undefined : effort,
     system:
+      env?.manual ??
       'You help author Pulse audio processors. ' +
-      manual +
-      ' DSP builder API ' +
-      JSON.stringify(reference),
-    tools: [evalTool],
+        manual +
+        ' DSP builder API ' +
+        JSON.stringify(reference),
+    tools: [{ ...evalTool, description: env?.manual ?? manual }],
   })
   return session
 }
-export async function history(thread) {
-  return (await (await open(thread)).history()).filter((m) =>
+export async function history(thread, env?) {
+  return (await (await open(thread, env)).history()).filter((m) =>
     ['user', 'assistant', 'error'].includes(m.role),
   )
 }
@@ -124,7 +125,8 @@ export async function send(ctx, thread, prompt, answer, propose, step, config) {
       )
     const context = JSON.stringify({
       mode: config.mode,
-      language: ctx.js ? 'javascript' : 'pulse/1',
+      language:
+        ctx.environment?.language ?? (ctx.js ? 'javascript' : 'pulse/1'),
       source: ctx.text,
       diagnostic: ctx.status,
       controls: ctx.values,
@@ -140,7 +142,7 @@ export async function send(ctx, thread, prompt, answer, propose, step, config) {
       throw Error(
         'Selection and draft exceed Slop’s 65536 byte context limit. Select a smaller example.',
       )
-    await open(thread)
+    await open(thread, ctx.environment)
     if (cancel.signal.aborted) return answer('Stopped')
     const result = await session.send(prompt, {
       context,

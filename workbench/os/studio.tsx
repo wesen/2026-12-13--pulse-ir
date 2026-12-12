@@ -1,3 +1,5 @@
+import { Agent } from '../AgentPanel'
+import { patchEnvironment } from './assistant'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Dock, R, C, T } from '@go-go-golems/ctk-workbench/page'
@@ -36,6 +38,7 @@ const stages = ['Graph', 'Pulse', 'Mid', 'Wasm', 'Why', 'Perf']
 const ids = [
   'Patch Studio',
   'IR Studio',
+  'Agent',
   'System Inspector',
   'Grants',
   ...stages,
@@ -71,7 +74,7 @@ export const dock = new Dock({
             ],
             0.38,
           ),
-          T(['IR Studio'], 0.3),
+          T(['IR Studio', 'Agent'], 0.3),
           T(stages.slice(), 0.32),
         ]),
     },
@@ -80,7 +83,7 @@ export const dock = new Dock({
       about: 'Inspect compiler passes',
       make: () =>
         R([
-          T(['IR Studio', 'Patch Studio']),
+          T(['IR Studio', 'Agent', 'Patch Studio']),
           C([T(['Pulse']), T(['Mid', 'Wasm'])]),
           C([T(['Graph', 'Why', 'Perf']), T(['System Inspector', 'Grants'])]),
         ]),
@@ -223,7 +226,37 @@ export function Studio({ rack: r, refresh }) {
         : all || !['Snapshot', 'Reduce'].includes(e.method),
     )
     .slice(-100)
+  const session = useRef({ kind, text, revision: r.revisions[kind], n: 0 })
+  const before = session.current
+  if (
+    before.kind !== kind ||
+    before.text !== text ||
+    before.revision !== r.revisions[kind]
+  )
+    session.current = {
+      kind,
+      text,
+      revision: r.revisions[kind],
+      n: before.n + 1,
+    }
+  const id = session.current.n
+  const environment = patchEnvironment(
+    r,
+    kind,
+    text,
+    ctx,
+    draft,
+    () => session.current.n === id,
+  )
   const panels: any = {
+    Agent: (
+      <Agent
+        ctx={{ ...ctx, id, text, environment, status: r.status, docs: [] }}
+        file={null}
+        bpm={score.bpm}
+        player={null}
+      />
+    ),
     'Patch Studio': (
       <div className="instrument">
         <div className="line">

@@ -13,10 +13,11 @@ export async function evaluate(code: string, turn, toolSignal?: AbortSignal) {
   bundle ??= unpackText(blobText('evaluator')!)
   const script = await bundle
   const { ctx, player, bpm } = turn
+  const env = ctx.environment
   const controller = new AbortController()
   const signal = controller.signal
   function check() {
-    if (getState().id !== ctx.id)
+    if (env ? !env.valid() : getState().id !== ctx.id)
       throw Error('The editor revision changed. Send another message.')
     if (turn.cancel.signal.aborted || toolSignal?.aborted || signal.aborted)
       throw Error('Stopped')
@@ -57,6 +58,19 @@ export async function evaluate(code: string, turn, toolSignal?: AbortSignal) {
             if (testing || typeof d.source !== 'string')
               throw Error('Expected one draft')
             testing = true
+            if (env) {
+              env.test(d.kind, d.source, d.options, signal).then(
+                (result) => {
+                  testing = false
+                  worker.postMessage(result)
+                },
+                (e) => {
+                  testing = false
+                  worker.postMessage({ error: String(e) })
+                },
+              )
+              return
+            }
             preview(
               d.source,
               signal,
@@ -96,6 +110,14 @@ export async function evaluate(code: string, turn, toolSignal?: AbortSignal) {
             (changes.length || row != null || view || d.source !== turn.draft)
           )
             throw Error('Read-only mode. No edits or UI changes.')
+          if (env) {
+            if (row != null || view || changes.length)
+              throw Error('PatchOS agent changes require a proposal')
+            if (d.source !== turn.draft)
+              turn.propose(d.source, d.annotations?.draft)
+            resolve(d.result)
+            return
+          }
           if (row != null && !state.report?.rows[row])
             throw Error('Select a current row')
           if (
@@ -135,6 +157,10 @@ export async function evaluate(code: string, turn, toolSignal?: AbortSignal) {
         } catch (e) {
           reject(e)
         }
+      }
+      if (env) {
+        worker.postMessage({ ...env.snapshot(), source: turn.draft })
+        return
       }
       const s = getState()
       worker.postMessage({

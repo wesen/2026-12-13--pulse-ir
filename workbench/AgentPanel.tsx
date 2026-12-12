@@ -35,7 +35,11 @@ function Review({ proposal, ctx, discard }) {
         className="btn"
         onClick={() => {
           setResult('Compiling…')
-          preview(proposal.text, runner.signal, setResult)
+          ;(ctx.environment?.preview ?? preview)(
+            proposal.text,
+            runner.signal,
+            setResult,
+          )
         }}
       >
         Compile preview
@@ -43,7 +47,7 @@ function Review({ proposal, ctx, discard }) {
       <button
         className="btn"
         onClick={() => {
-          edit(proposal.text)
+          ;(ctx.environment?.edit ?? edit)(proposal.text)
           discard()
           ctx.open('Code')
         }}
@@ -76,7 +80,7 @@ export function Agent({ ctx, file, bpm, player }) {
   const input = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     if (runtime)
-      account()
+      account(ctx.environment?.namespace)
         .then((info) => {
           setMember(info)
           if (!info.guest) {
@@ -106,7 +110,7 @@ export function Agent({ ctx, file, bpm, player }) {
       setTier(model)
       pick(decodeURIComponent(id || ''))
       setEffort(thinking || 'auto')
-      log(await history(t))
+      log(await history(t, ctx.environment))
     } catch (e) {
       warn(String(e))
     } finally {
@@ -123,7 +127,7 @@ export function Agent({ ctx, file, bpm, player }) {
     if (!prompt.trim() || busy || loading) return
     const t = thread || {
       key: [
-        'pulseJS',
+        ctx.environment?.namespace ?? 'pulseJS',
         crypto.randomUUID(),
         tier,
         effort,
@@ -205,13 +209,19 @@ export function Agent({ ctx, file, bpm, player }) {
     }
     setAnswer(ctx.status)
   }
-  const suggestions = runtime
+  const suggestions = ctx.environment
     ? [
-        'Explain the selected operation',
-        'Add a live output trim',
-        'Build a stereo-like chorus in mono',
+        'Explain the selected program',
+        'Trace the last Play request',
+        'Check the draft and suggest one change',
       ]
-    : ['Add a gain slider', 'Benchmark', 'Profile blocks']
+    : runtime
+      ? [
+          'Explain the selected operation',
+          'Add a live output trim',
+          'Build a stereo-like chorus in mono',
+        ]
+      : ['Add a gain slider', 'Benchmark', 'Profile blocks']
   const settings = (label, value, set, options) => (
     <div className="segments">
       <span>{label}</span>
@@ -227,11 +237,23 @@ export function Agent({ ctx, file, bpm, player }) {
       ))}
     </div>
   )
+  if (ctx.environment && !runtime)
+    return (
+      <article>
+        <h3>PatchOS · Offline</h3>
+        <p>
+          The editor and all five services run here. Open the hosted Slop build
+          for model conversations. The agent can inspect a snapshot and stage
+          changes for review.
+        </p>
+        <pre>{ctx.environment.manual}</pre>
+      </article>
+    )
   if (runtime && !member?.available)
     return (
       <div className="conversation">
         <div className="starters">
-          <small>PULSE / CODING AGENT</small>
+          <small>Coding agent</small>
           <h2>{member?.guest ? 'Sign in to chat' : 'Slop model access'}</h2>
           {member?.guest ? (
             <>
@@ -329,7 +351,7 @@ export function Agent({ ctx, file, bpm, player }) {
         {runtime && (
           <details>
             <summary>eval · Workbench API</summary>
-            <pre>{manual}</pre>
+            <pre>{ctx.environment?.manual ?? manual}</pre>
             <p>
               Ask reviews every step. Auto runs trusted JavaScript immediately.
               Read-only runs code and offline tests but blocks workbench
@@ -342,9 +364,7 @@ export function Agent({ ctx, file, bpm, player }) {
           ? 'Loading conversation…'
           : !messages.length && (
               <div className="starters">
-                <small>
-                  {runtime ? 'PULSE / CODING AGENT' : 'PULSE / LOCAL'}
-                </small>
+                <small>{runtime ? 'Coding agent' : 'PULSE / LOCAL'}</small>
                 <h2>
                   {runtime ? 'What should change?' : 'Try a workbench command'}
                 </h2>
@@ -423,8 +443,8 @@ export function Agent({ ctx, file, bpm, player }) {
       </div>
       <div className="compose">
         <small>
-          {ctx.js ? 'JavaScript' : 'Pulse JSON'} · #{ctx.id}{' '}
-          {ctx.focus ? ' · ' + ctx.focus.text : ''}
+          {ctx.environment?.language ?? (ctx.js ? 'JavaScript' : 'Pulse JSON')}{' '}
+          · #{ctx.id} {ctx.focus ? ' · ' + ctx.focus.text : ''}
         </small>
         <textarea
           rows={3}

@@ -4,7 +4,9 @@ await documentPage({
   title: 'PatchOS / Service desktop',
   entry: 'os/main.tsx',
   styles: ['pulse.css', 'os/desktop.css'],
+  hosted: 'patchos-slop',
   workers: {
+    evaluator: 'eval.worker.ts',
     aggregate: 'os/aggregate.worker.ts',
     frame: 'os/frame.worker.ts',
     score: 'os/score.worker.ts',

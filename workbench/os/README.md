@@ -36,3 +36,22 @@ The project uses a fixed routing graph. A document names its dialect and version
 Host code owns the grant table, worker ports and browser APIs. Project data cannot provide callbacks. Workers isolate computation from rendering but do not make arbitrary JavaScript secure. This prototype has no hard real-time guarantees. The verifier work count differs from measured elapsed time. The inspector keeps recent metadata and current source rather than a history of every artifact.
 
 Chrome 138 on Linux was exercised offline. Ticket scripts under PATCHOS-006 through PATCHOS-010 are milestone captures. Run the current end-to-end script from the repository root with a path to Playwright as the first argument. The early captures exercise earlier versions of the desktop.
+
+## Hosted agent
+
+The build also writes a two-file Slop application to `dist/patchos-slop`. Use a dedicated application and instance so Pulse keeps its current mount. Grant viewers access to the instance and enable the application sample policy for members with a model budget. The local HTML has no network dependency.
+
+A hosted session exposes one async JavaScript tool. Ask mode requests approval before executing a step. Read-only suppresses workbench effects. The worker runs trusted JavaScript and is not a security sandbox. The host passes a copy of the program strings and diagnostic metadata. The user must accept proposed source into the editor and Verify and Apply it before it changes the installation.
+
+```js
+return lab.os.events.filter(e => e.method === 'Play').slice(-4)
+```
+
+```js
+lab.draft.map(text => JSON.stringify({...JSON.parse(text), bpm: 120}, null, 2))
+const {plan} = await lab.compile()
+const {metrics} = await lab.profile()
+return {tempo: plan.bpm, blocks: metrics.blocks}
+```
+
+Use the second example with Score selected. Only Score and Pulse have offline audio measurements. The other dialects return their verifier summaries. This host disallows navigation and direct live changes from eval.
