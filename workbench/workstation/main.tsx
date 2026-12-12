@@ -1,8 +1,10 @@
+import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
+import { snapshot, mount, watch, mode, scope } from './files'
 import { connect, author, verify, broker, services } from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
@@ -55,7 +57,7 @@ function close(id) {
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
 }
-function open(app, input?) {
+function open(app, input?, directory?:string) {
   const bundle = app.bundle,
     m = bundle?.manifest
   const imports =
@@ -66,11 +68,22 @@ function open(app, input?) {
       rights: methods,
     }))
   const api = connect(m?.id ?? app.title, imports)
+  if (directory) {
+    try {
+      scope(api.owner.id, directory)
+    } catch (e) {
+      api.close()
+      throw e
+    }
+  }
   for (const model of bundle?.models ?? [null]) {
     const id = ++serial,
       win = m?.windows.find((x) => x.name === model.window),
       offset = active.size % 6
     const ctx: any = {
+      watch,
+      mode: app.mode,
+      error: console.error,
       id,
       owner: api.owner.id,
       call: api.send,
@@ -102,7 +115,7 @@ function open(app, input?) {
         if (g) broker.revoke(g)
       },
       install: (b) => {
-        if (approve(b)) {
+        if (b.manifest.requires.length) {request({bundle:b,title:b.manifest.title},true)}else{
           register(b)
           open({ bundle: b, title: b.manifest.title })
         }
@@ -131,19 +144,18 @@ function register(b) {
   verify(b)
   bundles.set(b.manifest.id, b)
 }
-function approve(b) {
-  return (
-    !b.manifest.requires.length ||
-    confirm(
-      'Grant ' +
-        b.manifest.title +
-        ' access to ' +
-        b.manifest.requires
-          .map((r) => r.source + ' · ' + r.rights.join(', '))
-          .join('\n') +
-        '?',
-    )
-  )
+let request:(app,install?:boolean)=>void
+function Permission({app,finish}){
+ const folders=snapshot().filter(x=>!x.deleted&&x.kind==='directory')
+ const need=app.bundle.manifest.requires.some(r=>r.source==='builtin:files')
+ const [dir,select]=useState('Documents')
+ const ref=React.useRef<HTMLDialogElement>(null)
+ useEffect(()=>ref.current!.showModal(),[])
+ return <dialog className="permission" ref={ref} onCancel={()=>finish(false)}>
+ <small>PATCHOS / ACCESS REQUEST</small><h2>{app.title}</h2>
+ {app.bundle.manifest.requires.map(r=><p key={r.name}><b>{r.source}</b><br/>{r.rights.join(" · ")}</p>)}
+ {need&&<label>Allow access inside<select value={dir} onChange={e=>select(e.target.value)}>{folders.map(n=><option key={n.id} value={n.id}>{n.name} {n.id==='root'?'(whole workspace)':''}</option>)}</select></label>}
+ <div className="line"><i/><button onClick={()=>finish(false)}>Cancel</button><button className="primary" onClick={()=>finish(true,need?dir:undefined)}>Allow and launch</button></div></dialog>
 }
 class Boundary extends React.Component<any, any> {
   state = { error: '' }
@@ -229,6 +241,8 @@ function Window({ w, z }) {
 }
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
+  const [pending,ask]=useState<any>()
+  request=(app,install=false)=>ask({app,install})
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
@@ -241,9 +255,9 @@ function Desktop() {
       description: bundle.manifest.id,
     })),
   ]
-  const launch = (a) => {
+  const launch = (a, input?) => {
     try {
-      if (!a.bundle || approve(a.bundle)) open(a)
+      if(a.bundle?.manifest.requires.length)request(a);else open(a,input)
       show(false)
       warn('')
     } catch (e) {
@@ -274,27 +288,22 @@ function Desktop() {
         <button onClick={() => show(!menu)}>Applications ▾</button>
         <small>WORKSTATION / 03</small>
         <i />
-        <small id="storage">Local session</small>
+        <small id="storage">{mode()}</small>
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>
       </header>
+      {pending&&<Permission app={pending.app} finish={(allow,dir)=>{ask(null);if(allow)try{if(pending.install)register(pending.app.bundle);open(pending.app,undefined,dir)}catch(e){warn(String(e))}}}/>}
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>
           {apps.map((a, i) => (
             <button key={i} onClick={() => launch(a)} title={a.description}>
-              <b>{a.icon}</b>
+              <Icon name={a.title} />
               {a.title}
             </button>
           ))}
         </aside>
-        {!wins.some((w) => !w.hidden) && (
-          <div className="cover">
-            <small>PATCHOS / WORKSTATION</small>
-            <h1>Make something.</h1>
-            <p>Open an application or write one in App Studio.</p>
-          </div>
-        )}
+        {!wins.some((w) => !w.hidden) && <Home apps={apps} launch={launch} />}
         {wins.map((w, i) => (
           <Window key={w.id} w={w} z={i} />
         ))}
@@ -328,7 +337,8 @@ function start() {
     </Provider>,
   )
 }
-Promise.all(Object.values(examples).map((code) => author(code)))
+mount()
+  .then(() => Promise.all(Object.values(examples).map((code) => author(code))))
   .then((list) => list.forEach(register))
   .catch(console.error)
   .finally(start)

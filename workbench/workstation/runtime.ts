@@ -1,9 +1,9 @@
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
 import { widgets } from './sdk'
-let actionRoot=0
+let actionRoot = 0
 export const broker = new Kernel()
-export const guestServices=new Set(['dialogs','echo'])
+export const guestServices = new Set(['dialogs', 'echo'])
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
 export function service(name: string, methods: Record<string, Function>) {
@@ -83,7 +83,7 @@ const safe = (s) =>
   typeof s === 'string' &&
   s.length > 0 &&
   !['constructor', 'prototype', '__proto__'].includes(s)
-function valid(schema, x): boolean {
+export function valid(schema, x): boolean {
   const [a, n] = schema?.args ?? []
   switch (schema?.kind ?? schema) {
     case 'unit':
@@ -142,6 +142,7 @@ export const functions = {
   and: (x, y) => (typeof x === 'number' ? x & y : x && y),
   or: (x, y) => (typeof x === 'number' ? x | y : x || y),
   not: (x) => !x,
+  trimEnd: (x) => x.trimEnd(),
   lower: (x) => x.toLowerCase(),
   concat: (x, y) => x.concat(y),
   contains: (x, y) => x.includes(y),
@@ -229,8 +230,8 @@ export function verify(bundle) {
   unique(programs.map((x) => x.name))
   unique(models.map((x) => x.window))
   for (const r of m.requires) {
-    const key=r.source.replace('builtin:', '')
-    check(guestServices.has(key),'No public import for '+key)
+    const key = r.source.replace('builtin:', '')
+    check(guestServices.has(key), 'No public import for ' + key)
     const svc = services.get(key)
     check(
       r.source.startsWith('builtin:') &&
@@ -355,11 +356,17 @@ export function instance(bundle, model, api, update, report, input = null) {
   const timers = new Map(),
     epochs = new Map()
   api.cleanup.add(() => timers.forEach(clearTimeout))
-  function turn(name, event:any = null, parent?, capture:any = null) {
+  function turn(name, event: any = null, parent?, capture: any = null) {
     if (!api.owner.live) return
     try {
-      parent ??= {owner:api.owner,signal:new AbortController().signal,request:0,depth:0,root:{left:policy.chain,id:--actionRoot}}
-    const handler = handlers.get(name)
+      parent ??= {
+        owner: api.owner,
+        signal: new AbortController().signal,
+        request: 0,
+        depth: 0,
+        root: { left: policy.chain, id: --actionRoot },
+      }
+      const handler = handlers.get(name)
       check(handler, 'Unknown handler ' + name)
       if (handler.type === 'event' || handler.type === 'signal')
         check(
@@ -413,10 +420,7 @@ export function instance(bundle, model, api, update, report, input = null) {
         }
       }
       execute(handler.code, env)
-      check(
-        broker.canSubmit(api.owner,effects.length,parent),
-        'Mailbox full',
-      )
+      check(broker.canSubmit(api.owner, effects.length, parent), 'Mailbox full')
       stateOK(model.state, next)
       state = next
       update()

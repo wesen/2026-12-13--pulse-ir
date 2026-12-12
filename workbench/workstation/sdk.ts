@@ -26,7 +26,7 @@ const E = (op, ...args) =>
   Object.assign(
     { $: op, args },
     constructors(
-      'field eq lt gt lte gte add sub mul div mod and or not formatInt concat contains lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
+      'field eq lt gt lte gte add sub mul div mod and or not formatInt concat contains trimEnd lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
       (name, ...more) => E(name, { $: op, args }, ...more),
     ),
   )
@@ -241,3 +241,61 @@ export function app(id) {
   return api
 }
 export const PatchSDK: any = { app, ui, act, t, contract, pulse: wire }
+export function program(dialect, methods) {
+  return {
+    program(name) {
+      const params: any[] = []
+      const data: any = { name, dialect: dialect + '/1', params, wire: {} }
+      const builder: any = {
+        param(key, type, value, opts) {
+          params.push({ key, type, value, opts })
+          return builder
+        },
+        limits(limits) {
+          data.wire.limits = limits
+          return builder
+        },
+        doc(d) {
+          data.docs = typeof d === 'function' ? d(data) : d
+          return builder
+        },
+        build: () => data,
+      }
+      for (const [k, method] of Object.entries<Function>(methods))
+        builder[k] = (...args) => {
+          method(data.wire, ...args)
+          return builder
+        }
+      return builder
+    },
+  }
+}
+const row = () => ({ row: E('item', 0), params: context().params })
+export const query = program('query', {
+  filter: (w, f) => (w.filters ??= []).push(f(row())),
+  orderBy: (w, f, dir = 'asc') => (w.order ??= []).push([f(row()), dir]),
+})
+export const text = program('text', {
+  output: (w, o) => (w.output = o),
+  run: (w, f) => {
+    const code: any[] = []
+    const b = {
+      lines: (cb) =>
+        cb({
+          line: E('param', 'line'),
+          start: E('param', 'start'),
+          end: E('param', 'end'),
+        }),
+      if: (cond, cb) =>
+        cb({
+          replace: (start, end, value) =>
+            code.push({ cond, start, end, value }),
+        }),
+      replace: (start, end, value) =>
+        code.push({ cond: true, start, end, value }),
+    }
+    f(b)
+    w.edits = code
+  },
+})
+Object.assign(PatchSDK, { query, text })

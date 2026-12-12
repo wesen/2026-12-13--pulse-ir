@@ -7,7 +7,13 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/Home.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/Files.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/files.ts
+      Note: Implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T15:42:21.878824708-05:00
@@ -23,7 +29,7 @@ Type a paragraph, rename the file in Files and keep typing. The editor should st
 
 ### Prompt Context
 
-**User prompt** See PATCHOS-015 Step 1 for the verbatim request.
+**User prompt** See PATCHOS-015 Step 1. Additional user instruction — “make sure this is a slick OS, visually and implementation wise. we are breaking new ground, no quality compromise”for the verbatim request.
 
 **Assistant interpretation** Persist bytes and enforce directory rights.
 
@@ -70,3 +76,58 @@ Read design-doc and start with workbench/Editor.tsx.
 ### Technical details
 
 FS-01, FS-02, DOC-01 are the primary gates.
+## Step 2. Implement files and revisioned documents
+
+Connected live file listings, transaction revisions, consent and Markdown editing.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-015 Step 1.
+
+**Assistant interpretation** Persist bytes and enforce directory rights.
+
+**Inferred user intent** Edit, preview, recover and transform documents.
+
+**Commit (code)** This entry accompanies the milestone implementation. See the next checkpoint or the parent changelog for its commit.
+
+### What I did
+
+- workbench/workstation/files.ts
+- workbench/workstation/apps/Files.tsx
+- workbench/workstation/Home.tsx
+
+### Why
+
+Type a paragraph, rename the file in Files and keep typing. The editor should still be attached to the same document. Now imagine another editor has already saved a different paragraph. Overwriting its content silently loses information. These two cases motivate separate identities for a file, its directory entry, its last committed content and the current editor buffer.
+
+### What worked
+
+Offline Chrome preserved UTF-8 on reload, detected competing writes, saved the losing draft separately and restored Inventory.
+
+### What didn't work
+
+The first permission prompt silently cancelled under automation. The offline dependency cache lacked markdown-it.
+
+### What I learned
+
+Installed markdown-it and checked escaping. Replaced the directory prompt with explicit permission UI and repeated the interaction.
+
+### What was tricky to build
+
+Connected live file listings, transaction revisions, consent and Markdown editing.
+
+### What warrants a second pair of eyes
+
+Add crash recovery and test cross-tab edits.
+
+### What should be done in the future
+
+Keep the remaining acceptance evidence open until it is demonstrated. Paint and reopen PNGs through scoped surfaces
+
+### Code review instructions
+
+Run pnpm typecheck and pnpm workstation under workbench. From the repository root run node with scripts/01-browser.cjs in this ticket followed by the path to Playwright. Inspect files.ts first.
+
+### Technical details
+
+FS-01, FS-02, DOC-01 · Handbook sections 7–8, 12.2–3. Installed markdown-it and checked escaping. Replaced the directory prompt with explicit permission UI and repeated the interaction.
