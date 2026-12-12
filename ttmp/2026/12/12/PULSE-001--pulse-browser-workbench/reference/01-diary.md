@@ -202,3 +202,60 @@ Open workbench/dist/pulse.html, load Comb / metal, toggle Wet, then select Lower
 ### Technical details
 
 T is the ticket directory. The browser script takes a local Playwright package path. Prettier 3.5.3 formatted new UI and probe files. No toolkit source changes were needed.
+
+## Step 4: Teach the working system and deliver the guide
+
+The workbench landed in **f8b534b**. I used Comb / metal as the running example so the reader can connect a feedback coefficient, a memory range, a work estimate and a sound. The guide ends with an implementable two-sample filter exercise.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Put a self-contained technical onboarding guide on reMarkable and keep the working evidence in docmgr.
+
+**Inferred user intent** Let a new intern follow the design while running and changing the prototype.
+
+### What I did
+
+- Related the guide to the originals, adapter, UI, transport and recipes.
+- Wrote the source map, wire reference, graph and audio diagrams, API notes, implementation lab and limitations.
+- Ran docmgr doctor and uploaded the guide as a single PDF with a depth-two table of contents.
+
+### Why
+
+The original book provides the theory. The new guide connects it to the code that was run and the changes that enabled CTK.
+
+### What worked
+
+- `docmgr doctor --ticket PULSE-001 --stale-after 30` returned All checks passed.
+- `remarquee upload bundle` exited 0 with the receipt below.
+
+### What didn't work
+
+No delivery failures observed.
+
+### What I learned
+
+A single preset can explain both the safety proof and the audible reason for state persistence.
+
+### What was tricky to build
+
+The downloaded package describes a different default compiler. The guide labels the two runs separately and gives the live code paths priority.
+
+### What warrants a second pair of eyes
+
+Cloud delivery is confirmed. Physical tablet synchronization and listening through speakers were not observed.
+
+### What should be done in the future
+
+See the guide's Later section. The requested prototype and documentation are complete.
+
+### Code review instructions
+
+Start at workbench/README.md, then follow the first session and Pair mean lab in the design document.
+
+### Technical details
+
+```text
+OK: uploaded PULSE-001 Building the Pulse Audio Workbench.pdf -> /ai/2026/12/12/PULSE-001
+```

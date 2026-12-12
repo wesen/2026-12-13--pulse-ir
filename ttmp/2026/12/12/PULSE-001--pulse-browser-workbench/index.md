@@ -1,7 +1,7 @@
 ---
 Title: Pulse browser workbench
 Ticket: PULSE-001
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T11:40:24.769912799-05:00
+LastUpdated: 2026-12-12T11:55:37.413916497-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
