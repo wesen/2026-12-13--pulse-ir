@@ -708,7 +708,7 @@ header b {
 .package .row > span {
   font-weight: 600;
 }
-.console {
+.console pre {
   background: #162029;
   color: #bce8db;
   padding: 20px;
@@ -807,4 +807,93 @@ header b {
 }
 .ir .graphPane [data-ref] {
   cursor: pointer;
+}
+.monitor > .editor {
+  height: 100%;
+}
+.programs,
+.exchange {
+  display: grid;
+  grid-template-columns: minmax(185px, 26%) minmax(0, 1fr);
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+.exchange {
+  height: auto;
+}
+.exchange > .fill,
+.program-list {
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: var(--soft);
+}
+.program-list small {
+  display: block;
+  padding: 15px 10px 7px;
+  letter-spacing: 1px;
+}
+.program-list button,
+.request {
+  display: block;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  border-radius: 0;
+  font: 13px var(--font-code);
+  overflow-wrap: anywhere;
+}
+.request {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.request.selected {
+  background: var(--soft);
+  box-shadow: inset 4px 0 var(--accent);
+}
+.request strong {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.request small:first-child {
+  grid-column: 1/-1;
+}
+.request small:last-child {
+  color: var(--green);
+}
+.recording {
+  background: #bd3929;
+  color: white;
+}
+.title button.source {
+  width: auto;
+  padding: 1px 7px;
+  color: var(--blue);
+  font-size: 12px;
+}
+.title button.source:hover {
+  background: var(--soft);
+}
+.monitor p {
+  padding: 12px;
+}
+.monitor .bar select {
+  max-width: 62%;
+}
+.code-view {
+  height: 100%;
+}
+.code-view .cm-line {
+  padding-left: 10px;
+}
+.monitor .cm-content,
+.console .cm-content {
+  padding: 12px 0;
+}
+.console pre {
+  height: 100%;
+}
+.ir .mini {
+  width: 100%;
 }

@@ -72,7 +72,7 @@ export async function author(code) {
     '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
   )
   try {
-    return verify(await call(worker, null))
+    return verify({ ...(await call(worker, null)), source: code })
   } finally {
     worker.terminate()
   }
@@ -223,6 +223,17 @@ export function verify(bundle) {
   const { manifest: m, models, programs } = bundle
   check(
     safe(m.id) &&
+      (!Object.hasOwn(bundle, 'source') || typeof bundle.source === 'string') &&
+      Array.isArray(m.windows) &&
+      m.windows.every(
+        (w) =>
+          typeof w.title === 'string' &&
+          [w.width, w.height].every(
+            (x) => x === undefined || (Number.isFinite(x) && x > 0),
+          ),
+      ) &&
+      Array.isArray(m.requires) &&
+      Array.isArray(programs) &&
       typeof m.title === 'string' &&
       Array.isArray(models) &&
       models.length &&
@@ -429,6 +440,7 @@ export function instance(bundle, model, api, update, report, input = null) {
           } else throw Error('No bound stream')
         }
       }
+      parent.handler = model.handlers.find((h) => h.name === name).program
       execute(handler.code, env)
       check(broker.canSubmit(api.owner, effects.length, parent), 'Mailbox full')
       stateOK(model.state, next)

@@ -1,3 +1,22 @@
+import { readFile, readdir } from 'node:fs/promises'
+const paths = ['', 'apps/']
+const modules = {}
+for (const base of paths) {
+  for (const file of await readdir('workstation/' + base)) {
+    if (/\.tsx?$/.test(file) && file !== 'check.ts')
+      modules[base + file] = await readFile(
+        'workstation/' + base + file,
+        'utf8',
+      )
+  }
+}
+for (const file of [
+  'os/kernel.ts',
+  'os/compile.ts',
+  'audio.ts',
+  'pulse/processor.worklet.mjs',
+])
+  modules[file] = await readFile(file, 'utf8')
 import { documentPage } from '../document.mjs'
 await documentPage({
   name: 'patchos',
@@ -6,6 +25,7 @@ await documentPage({
   title: 'PatchOS / Workstation',
   entry: 'workstation/main.tsx',
   styles: ['workstation/style.css'],
+  resources: { sources: JSON.stringify(modules) },
   workers: {
     builder: 'workstation/author.worker.ts',
     echo: 'workstation/echo.worker.ts',

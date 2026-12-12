@@ -15,3 +15,7 @@ OK: uploaded PATCHOS-019 - Workflows inspection and portable release.pdf -> /ai/
 ## 2026-12-12
 
 Chrome compiled a 180 B module, measured 2.28 ms offline per second, profiled the Mid graph, rejected a tampered archive and restored the original seven entries in another profile.
+
+## 2026-12-12
+
+Packed application sources and added opt-in request capture, YAML views, changes and a delegated compiler call.

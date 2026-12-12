@@ -1,0 +1,418 @@
+import { useState, useEffect } from 'react'
+import { Code, PackageData } from './Data'
+const files = {
+  Files: 'apps/Files.tsx',
+  Markdown: 'apps/Files.tsx',
+  'Code Editor': 'apps/Files.tsx',
+  Paint: 'apps/Paint.tsx',
+  'Image Viewer': 'apps/Paint.tsx',
+  'Music Player': 'apps/Music.tsx',
+  'System Inspector': 'apps/Inspect.tsx',
+  'App Studio': 'apps/Builder.tsx',
+  'IR Studio': 'apps/IR.tsx',
+  Browser: 'apps/Browser.tsx',
+  Terminal: 'apps/Tools.tsx',
+  Settings: 'apps/Settings.tsx',
+}
+function Programs({ ctx, snapshot, initial }) {
+  const [sources, setSources] = useState<any>({}),
+    [target, pick] = useState(initial?.id ?? 'local.studio'),
+    [index, select] = useState(initial?.program ?? 'source')
+  useEffect(() => {
+    ctx.sources().then(setSources).catch(ctx.error)
+  }, [])
+  const pkg = snapshot.packages.find((b) => b.manifest.id === target)
+  const program = pkg?.programs.find((p) => p.name === index)
+  const source = pkg ? pkg.source : sources[target]
+  return (
+    <div className="programs fill">
+      <div className="program-list">
+        <small>APPLICATIONS</small>
+        {snapshot.packages.map((b) => (
+          <button
+            key={b.manifest.id}
+            className={target === b.manifest.id ? 'primary' : ''}
+            onClick={() => {
+              pick(b.manifest.id)
+              select('source')
+            }}
+          >
+            {b.manifest.title}
+          </button>
+        ))}
+        <small>HOST SOURCE</small>
+        {Object.keys(sources)
+          .sort()
+          .map((k) => (
+            <button
+              key={k}
+              className={target === k ? 'primary' : ''}
+              onClick={() => {
+                pick(k)
+                select('source')
+              }}
+            >
+              {k}
+            </button>
+          ))}
+      </div>
+      <div className="page">
+        <div className="bar">
+          {pkg ? (
+            <>
+              <select
+                aria-label="Program"
+                value={index}
+                onChange={(e) => select(e.target.value)}
+              >
+                <option value="source">JavaScript source</option>
+                <option value="bundle">Package YAML</option>
+                {pkg.programs.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.dialect} · {p.name}
+                  </option>
+                ))}
+              </select>
+              <i />
+              {pkg.source && (
+                <button
+                  onClick={() =>
+                    ctx.open('App Studio', {
+                      source: pkg.source,
+                      title: pkg.manifest.title,
+                    })
+                  }
+                >
+                  Edit copy
+                </button>
+              )}
+            </>
+          ) : (
+            <strong>{target}</strong>
+          )}
+        </div>
+        {index === 'source' ? (
+          <Code
+            value={
+              source ??
+              (pkg
+                ? 'Source was not included with this package. Select Package YAML.'
+                : 'Loading…')
+            }
+            js
+          />
+        ) : program ? (
+          <Code value={program} />
+        ) : (
+          <PackageData bundle={pkg} />
+        )}
+        <output>
+          {program
+            ? program.dialect +
+              ' · ' +
+              program.name +
+              ' · ' +
+              JSON.stringify(program.wire).length +
+              ' wire characters'
+            : pkg
+              ? pkg.manifest.id + ' · ' + pkg.programs.length + ' programs'
+              : 'Bundled TypeScript / read only'}
+        </output>
+      </div>
+    </div>
+  )
+}
+function Requests({ ctx, snapshot, go }) {
+  const [id, choose] = useState<number>(),
+    [tab, select] = useState('Input'),
+    [search, find] = useState(''),
+    [root, filter] = useState<number>()
+  const groups = new Map<number, any>()
+  for (const row of snapshot.events) {
+    if (root !== undefined && row.root !== root) continue
+    if (
+      ![row.from, row.to, row.method, row.request]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    )
+      continue
+    groups.set(row.request, row)
+  }
+  const rows = [...groups.values()].reverse()
+  const current = groups.get(id ?? -1) ?? rows[0]
+  const items = snapshot.messages
+  const item = items.find((x) => x.request === current?.request),
+    prev = items.find((x) => x.request === item?.previous)
+  const phases = snapshot.events.filter((x) => x.request === current?.request)
+  const pkg = snapshot.packages.find((b) => b.manifest.id === current?.from)
+  const stats = ctx.summarize(
+    snapshot.events.filter((r) => root === undefined || r.root === root),
+  )
+  const args = item?.input
+  const payload = (input) => {
+    if (current?.to === 'compiler' && typeof input?.wire === 'string') {
+      try {
+        return { ...input, wire: JSON.parse(input.wire) }
+      } catch {}
+    }
+    return input
+  }
+  return (
+    <div className="page">
+      <div className="bar">
+        <input
+          placeholder="Filter owner or method"
+          value={search}
+          onChange={(e) => find(e.target.value)}
+        />
+        <small>
+          {stats.calls} replies · {stats.failed} denied
+        </small>
+        <i />
+        <button
+          disabled={!current && root === undefined}
+          onClick={() => filter(root === undefined ? current?.root : undefined)}
+        >
+          {root === undefined ? 'Trace root' : 'Clear root ' + root}
+        </button>
+      </div>
+      <div className="exchange fill">
+        <div className="fill">
+          {rows.map((r) => (
+            <button
+              className={current === r ? 'request selected' : 'request'}
+              key={r.request}
+              onClick={() => {
+                choose(r.request)
+                select('Input')
+              }}
+            >
+              <small>
+                #{r.request} · {r.from}
+              </small>
+              <strong>
+                {r.to}.{r.method}
+              </strong>
+              <small>{r.phase}</small>
+            </button>
+          ))}
+          {!rows.length && (
+            <p>
+              No matching calls. Open Synth Studio and press Play or compile a
+              filter in IR Studio.
+            </p>
+          )}
+        </div>
+        <div className="page">
+          {current && (
+            <>
+              <div className="bar">
+                <strong>
+                  {current.to}.{current.method}
+                </strong>
+                <i />
+                <small>
+                  Root {current.root} · owner {current.owner}{' '}
+                  {item?.elapsed != null
+                    ? ' · ' + item.elapsed.toFixed(2) + ' ms'
+                    : ''}
+                </small>
+              </div>
+              <div className="bar">
+                {phases.map((r) => (
+                  <small key={r.seq}>
+                    #{r.seq} {r.phase} →
+                  </small>
+                ))}
+                <i />
+                {pkg && (
+                  <button
+                    onClick={() =>
+                      go({
+                        id: current.from,
+                        program: item?.handler || 'source',
+                      })
+                    }
+                  >
+                    {item?.handler || 'Source'} ↗
+                  </button>
+                )}
+              </div>
+              {!item ? (
+                <div className="paper">
+                  <h3>Metadata only</h3>Enable capture and repeat the action.
+                  Requests already completed have no recorded payload.
+                </div>
+              ) : (
+                <>
+                  <div className="bar">
+                    {[
+                      'Input',
+                      'Reply',
+                      'Changes',
+                      ...(args?.score?.dialect === 'score/1' ? ['Score'] : []),
+                    ].map((k) => (
+                      <button
+                        key={k}
+                        className={k === tab ? 'primary' : ''}
+                        onClick={() => select(k)}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                    <i />
+                    {current.to === 'compiler' && args?.wire && (
+                      <button
+                        onClick={() =>
+                          ctx.open('IR Studio', { wire: args.wire })
+                        }
+                      >
+                        Inspect Pulse ↗
+                      </button>
+                    )}
+                    {prev && (
+                      <button
+                        onClick={() => {
+                          filter(undefined)
+                          find('')
+                          choose(prev.request)
+                        }}
+                      >
+                        ← #{prev.request}
+                      </button>
+                    )}
+                  </div>
+                  {tab === 'Changes' ? (
+                    prev ? (
+                      <Code
+                        value={{
+                          previous: prev.request,
+                          request: item.request,
+                          input: ctx.changes(
+                            payload(prev.input),
+                            payload(args),
+                          ),
+                          reply: ctx.changes(prev.reply, item.reply),
+                        }}
+                      />
+                    ) : (
+                      <p>
+                        Send the same method twice from this window to compare
+                        requests.
+                      </p>
+                    )
+                  ) : (
+                    <Code
+                      value={
+                        tab === 'Reply'
+                          ? item.reply
+                          : tab === 'Score'
+                            ? (args?.score ?? args)
+                            : payload(args)
+                      }
+                    />
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+export function Inspector({ ctx }) {
+  const [tab, select] = useState(ctx.input?.title ? 'Programs' : 'Requests'),
+    [initial, route] = useState<any>(
+      ctx.input?.title
+        ? { id: ctx.input.id ?? files[ctx.input.title] }
+        : undefined,
+    )
+  const [snapshot, set] = useState(ctx.inspect),
+    [paused, pause] = useState(false)
+  const refresh = () => set(ctx.inspect())
+  useEffect(() => {
+    if (paused) return
+    const timer = setInterval(refresh, 500)
+    return () => clearInterval(timer)
+  }, [paused])
+  const capture = ctx.capture
+  return (
+    <div className="page">
+      <div className="bar">
+        {['Requests', 'Programs', 'Permissions', 'Audio'].map((k) => (
+          <button
+            key={k}
+            onClick={() => select(k)}
+            className={tab === k ? 'primary' : ''}
+          >
+            {k}
+          </button>
+        ))}
+        <i />
+        <button onClick={() => pause(!paused)}>
+          {paused ? 'Resume' : 'Pause'}
+        </button>
+        <button
+          onClick={() => {
+            capture.clear()
+            refresh()
+          }}
+        >
+          Clear bodies
+        </button>
+        <button
+          className={capture.enabled ? 'recording' : ''}
+          onClick={() => {
+            capture.toggle()
+            refresh()
+          }}
+        >
+          {capture.enabled ? '● Stop capture' : 'Capture bodies'}
+        </button>
+      </div>
+      <div className="fill monitor">
+        {tab === 'Requests' ? (
+          <Requests
+            ctx={ctx}
+            snapshot={snapshot}
+            go={(r) => {
+              route(r)
+              select('Programs')
+            }}
+          />
+        ) : tab === 'Programs' ? (
+          <Programs ctx={ctx} snapshot={snapshot} initial={initial} />
+        ) : tab === 'Permissions' ? (
+          snapshot.grants.map((g) => (
+            <div className="bar" key={g.id}>
+              <b>
+                {g.from} → {g.to}
+              </b>
+              <small>{g.methods.join(' · ')}</small>
+              <i />
+              <button
+                disabled={!g.valid}
+                onClick={() => {
+                  ctx.revoke(g.id)
+                  refresh()
+                }}
+              >
+                {g.valid ? 'Revoke' : 'Revoked'}
+              </button>
+            </div>
+          ))
+        ) : (
+          <Code value={snapshot.instruments} />
+        )}
+      </div>
+      <output>
+        {capture.enabled
+          ? 'Recording local request bodies including text · stop when done'
+          : 'Capture off'}{' '}
+        · {snapshot.messages.length} in memory · {snapshot.events.length} events
+      </output>
+    </div>
+  )
+}

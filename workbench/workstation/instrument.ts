@@ -1,3 +1,4 @@
+import { broker } from './runtime'
 import { Player } from '../audio'
 import { filter } from '../os/score'
 import { between, integer } from '../os/language'
@@ -72,6 +73,7 @@ export async function compile(wire, signal?, trial?) {
   }
 }
 type Voice = {
+  compiler?: ReturnType<typeof broker.grant>
   serial: number
   active?: Player
   pending?: Player
@@ -109,7 +111,14 @@ async function play(x, c, file?: File) {
   const sequence = file ? null : renderScore(x.score, x.params, x.bpm)
   const wire = x.effect ? JSON.stringify(x.effect.wire) : filter()
   const [artifact] = await Promise.all([
-    compile(wire, c.signal),
+    broker.send(
+      (v.compiler ??= broker.grant(c.owner, 'audio service', 'compiler', [
+        'compile',
+      ])),
+      'compile',
+      { wire },
+      c,
+    ),
     (processor ??= setup().catch((e) => {
       processor = undefined
       throw e
@@ -178,3 +187,11 @@ export const instruments = () =>
     bytes: v.artifact?.bytes.length,
     error: v.error,
   }))
+
+service('compiler', {
+  compile: ({ wire, trial }, c) => compile(wire, c.signal, trial),
+})
+export function releaseAudio(id: number) {
+  const v = voices.get(id)
+  if (v) stop(v)
+}

@@ -138,3 +138,57 @@ Run pnpm typecheck and pnpm workstation under workbench. From the repository roo
 ### Technical details
 
 TERM-01, INSPECT-01, PKG-01, SEC-01, LIFE-01, PORT-01 · Handbook sections 11–17. Used a big-endian four-byte length, bounded UTF-8 manifest and raw SHA-256-addressed blobs. Profile counts run independently of timing. Source measurements are for a 440 Hz test tone.
+
+## Step 3. Inspect program source and follow requests between owners
+
+Packed application sources and added opt-in request capture, YAML views, changes and a delegated compiler call.
+
+### Prompt Context
+
+**User prompt** “make sure this is a slick OS, visually and implementation wise. we are breaking new ground, no quality compromise”
+
+**Assistant interpretation** Inspect program source and follow requests between owners.
+
+**Inferred user intent** Keep the workbench programmable and legible.
+
+**Commit (code)** See the parent changelog for the implementation commit.
+
+### What I did
+
+Added trace hooks in the shared kernel and retained bounded histories only in the trusted inspector.
+
+### Why
+
+The user asked to see program contents and how each call changed. They requested YAML and syntax highlighting.
+
+### What worked
+
+Two Play calls differed at notes[0].midi and wave. Tracing the second root found its compiler. The YAML editor recompiled the captured filter. A new package survived archive import into a fresh profile.
+
+### What didn't work
+
+The default YAML grammar styled property names alone. The command fixture used an obsolete table selector after the Requests redesign.
+
+### What I learned
+
+A grammar probe distinguished keys, quoted strings and plain scalar tokens. The alias probe rejected YAML references.
+
+### What was tricky to build
+
+Keeping the audio compiler visible required real nested broker dispatch and the same owner credit.
+
+### What warrants a second pair of eyes
+
+Avoid recording document text unless intended. Imported source is untrusted.
+
+### What should be done in the future
+
+Test running instances across package replacement.
+
+### Code review instructions
+
+Review capture.ts, apps/Inspect.tsx, apps/Data.tsx, os/kernel.ts. Run scripts/03-trace.cjs with a Playwright module path.
+
+### Technical details
+
+Capture uses one package-sized ring. Binary data is summarized, large replies omitted, and the trace is absent from archives.

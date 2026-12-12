@@ -27,9 +27,10 @@ export async function documentPage({
   entry,
   styles,
   workers,
+  resources = {},
   hosted,
-  out='dist',
-  body='<div id="app"><header></header><main class="dock"></main></div>',
+  out = 'dist',
+  body = '<div id="app"><header></header><main class="dock"></main></div>',
 }) {
   const page = singleHtml({
     title,
@@ -41,14 +42,19 @@ export async function documentPage({
         '\n',
       ),
     scripts: [await bundle(entry)],
-    blobs: Object.fromEntries(
-      await Promise.all(
-        Object.entries(workers).map(async ([key, path]) => [
-          key,
-          packBlob(await bundle(path)),
-        ]),
+    blobs: {
+      ...Object.fromEntries(
+        Object.entries(resources).map(([k, t]) => [k, packBlob(t)]),
       ),
-    ),
+      ...Object.fromEntries(
+        await Promise.all(
+          Object.entries(workers).map(async ([key, path]) => [
+            key,
+            packBlob(await bundle(path)),
+          ]),
+        ),
+      ),
+    },
   })
   // Chrome file URLs require a data URL for the worklet. Only bundled code uses this scheme.
   const html = page.replace(

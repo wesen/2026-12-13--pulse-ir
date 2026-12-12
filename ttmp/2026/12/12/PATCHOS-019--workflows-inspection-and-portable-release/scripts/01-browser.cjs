@@ -30,7 +30,7 @@ const { chromium } = require(process.argv[2])
     await btn('Plan')
     await p.locator('.console').filter({ hasText: 'pipe/1' }).waitFor()
     await app('System Inspector')
-    await p.locator('.monitor tbody tr').first().click()
+    await p.locator('.request').first().click()
     await btn('Permissions')
     await app('IR Studio')
     await btn('Compile & measure')
@@ -50,9 +50,19 @@ const { chromium } = require(process.argv[2])
     await btn('Run')
     await wait('1 records')
     await app('App Studio')
+    await p.getByLabel('Example').selectOption('Art Tools')
+    const cm = p.locator('.cm-content').last()
+    const code = await cm.innerText()
+    await cm.click()
+    await p.keyboard.press('Control+a')
+    await p.keyboard.insertText(
+      code
+        .replaceAll('local.art', 'local.custom')
+        .replaceAll('Art Tools', 'New Toolkit'),
+    )
     await btn('Build & verify')
     await btn('Install')
-    await btn('Increment')
+    await wait('New Toolkit')
     await app('Settings')
     const downloading = p.waitForEvent('download')
     await btn('Export workspace')
@@ -71,18 +81,20 @@ const { chromium } = require(process.argv[2])
     await page.goto(p.url())
     await page.locator('aside button').filter({ hasText: 'Settings' }).click()
     const upload = (buf) =>
-      page
-        .getByLabel('Restore workspace')
-        .setInputFiles({
-          name: 'PatchOS.workspace',
-          mimeType: 'application/octet-stream',
-          buffer: buf,
-        })
+      page.getByLabel('Restore workspace').setInputFiles({
+        name: 'PatchOS.workspace',
+        mimeType: 'application/octet-stream',
+        buffer: buf,
+      })
     const bad = Buffer.from(data)
     bad[bad.length - 1] ^= 1
     await upload(bad)
     await page.getByText(/hash mismatch/).waitFor()
     await Promise.all([page.waitForEvent('load'), upload(data)])
+    await page
+      .locator('aside button')
+      .filter({ hasText: 'New Toolkit' })
+      .waitFor()
     await page.locator('aside button').filter({ hasText: 'Terminal' }).click()
     await page.getByLabel('Command').fill('ls | name "Studio Desk"')
     await page.getByText('Run', { exact: true }).click()

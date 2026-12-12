@@ -1,8 +1,12 @@
+import { dump, yamlMode } from './Data'
+import { parse } from 'yaml'
 import { useState, useEffect, useRef } from 'react'
 import { Listing, Graph, linkedRows, Why } from '../../Trace'
 import { Editor } from '../../Editor'
 export function IR({ ctx }) {
-  const [text, edit] = useState<string>(ctx.filter),
+  const [text, edit] = useState<string>(() =>
+      dump(JSON.parse(ctx.input?.wire ?? ctx.filter())),
+    ),
     [result, set] = useState<any>(),
     [stage, show] = useState('Code'),
     [focus, select] = useState<any>(),
@@ -22,12 +26,16 @@ export function IR({ ctx }) {
           { length: rate },
           (_, i) => Math.sin((2 * Math.PI * 440 * i) / rate) * 0.5,
         )
-      const x = await ctx.compile(text, a.signal, {
-        samples,
-        rate,
-        profile,
-        values: {},
-      })
+      const x = await ctx.compile(
+        JSON.stringify(parse(text, { maxAliasCount: 0 })),
+        a.signal,
+        {
+          samples,
+          rate,
+          profile,
+          values: {},
+        },
+      )
       if (a.signal.aborted) return
       set(x)
       select(x.report.rows.find((r) => r.fn === 'process'))
@@ -96,6 +104,8 @@ export function IR({ ctx }) {
         <div className="editor">
           <Editor
             js={false}
+            language={yamlMode}
+            label="Pulse YAML"
             preset="filter"
             text={text}
             edit={(v) => {
@@ -120,7 +130,7 @@ export function IR({ ctx }) {
         </div>
       )}
       <output>
-        {msg || 'Pulse JSON · verified in a disposable compiler worker'}
+        {msg || 'Pulse YAML · verified in a disposable compiler worker'}
       </output>
     </div>
   )

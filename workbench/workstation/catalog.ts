@@ -1,5 +1,6 @@
 import { IR } from './apps/IR'
-import { Terminal, Inspector } from './apps/Tools'
+import { Inspector } from './apps/Inspect'
+import { Terminal } from './apps/Tools'
 import { Settings } from './apps/Settings'
 import { Music } from './apps/Music'
 import { Browser } from './apps/Browser'
@@ -63,8 +64,20 @@ export const catalog: any[] = [
     component: Terminal,
     rights: { files: ['list', 'resolve', 'readText', 'mkdir'] },
   },
-  { title: 'IR Studio', component: IR, rights: {}, width: 1000, height: 640 },
-  { title: 'System Inspector', component: Inspector, rights: {} },
+  {
+    title: 'IR Studio',
+    component: IR,
+    rights: { compiler: ['compile'] },
+    width: 1000,
+    height: 640,
+  },
+  {
+    title: 'System Inspector',
+    component: Inspector,
+    width: 1010,
+    height: 660,
+    rights: {},
+  },
   {
     title: 'Settings',
     component: Settings,

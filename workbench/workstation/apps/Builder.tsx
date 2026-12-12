@@ -1,8 +1,9 @@
+import { PackageData } from './Data'
 import { useState } from 'react'
 import { examples } from './examples'
 import { Editor } from '../../Editor'
 export function Builder({ ctx }) {
-  const [code, edit] = useState(examples.Counter)
+  const [code, edit] = useState(ctx.input?.source ?? examples.Counter)
   const [bundle, set] = useState<any>()
   const [msg, note] = useState(
     'Run trusted JavaScript only. Imported JSON is data.',
@@ -34,9 +35,14 @@ export function Builder({ ctx }) {
       <div className="bar">
         <select
           aria-label="Example"
-          defaultValue="Counter"
+          defaultValue={ctx.input ? 'copy' : 'Counter'}
           onChange={(e) => change(examples[e.target.value])}
         >
+          {ctx.input && (
+            <option value="copy" disabled>
+              Copy · {ctx.input.title}
+            </option>
+          )}
           {Object.keys(examples).map((k) => (
             <option key={k}>{k}</option>
           ))}
@@ -45,7 +51,7 @@ export function Builder({ ctx }) {
           Build & verify
         </button>
         <button disabled={!bundle} onClick={() => toggle(!wire)}>
-          {wire ? 'Source' : 'Wire'}
+          {wire ? 'Source' : 'Wire · YAML'}
         </button>
         <button disabled={!bundle} onClick={() => ctx.install(bundle)}>
           Install
@@ -82,7 +88,7 @@ export function Builder({ ctx }) {
       </div>
       <div className="editor">
         {wire ? (
-          <pre>{JSON.stringify(bundle, null, 2)}</pre>
+          <PackageData bundle={bundle} />
         ) : (
           <Editor
             js

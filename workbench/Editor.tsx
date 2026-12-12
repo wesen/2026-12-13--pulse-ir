@@ -98,7 +98,7 @@ export function Editor(props) {
         basicSetup,
         EditorState.readOnly.of(!!props.readOnly),
         EditorView.editable.of(!props.readOnly),
-        props.js ? javascript() : json(),
+        props.language ?? (props.js ? javascript() : json()),
         syntaxHighlighting(style),
         highlight,
         EditorView.contentAttributes.of({
@@ -183,7 +183,7 @@ export function Editor(props) {
     })
     view.current = cm
     return () => cm.destroy()
-  }, [props.js, props.preset])
+  }, [props.js, props.preset, props.language])
   useEffect(() => {
     const cm = view.current!
     if (cm.state.doc.toString() !== props.text)

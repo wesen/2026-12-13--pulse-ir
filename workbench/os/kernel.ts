@@ -25,6 +25,7 @@ export type Grant = {
 }
 type Root = { id: number; left: number }
 export type Context = {
+  handler?: string
   root: Root
   depth: number
   request: number
@@ -85,6 +86,7 @@ export class Kernel {
   grants: Grant[] = []
   events: RecordRow[] = []
   identify = (name: string) => ({ program: '', revision: 0 })
+  trace?: (row: RecordRow, value: any, handler: string) => void
   observe = (row: RecordRow) => {}
   owner() {
     requireThat(this.owners.length < 8, 'Owner limit')
@@ -143,7 +145,7 @@ export class Kernel {
       (!g.parent || this.valid(g.parent))
     )
   }
-  private record(j: Job, phase: string, detail = '') {
+  private record(j: Job, phase: string, detail = '', result?: unknown) {
     const { ctx, grant: g, method } = j
     const row = {
       ...j.identity,
@@ -160,6 +162,17 @@ export class Kernel {
     this.events.push(row)
     if (this.events.length > policy.history) this.events.shift()
     this.observe({ ...row })
+    if (this.trace && phase !== 'queued') {
+      try {
+        this.trace(
+          row,
+          phase === 'dispatch' ? j.input : phase === 'denied' ? detail : result,
+          ctx.handler ?? '',
+        )
+      } catch {
+        /* A diagnostic must not interrupt a reply. */
+      }
+    }
   }
   revoke(g: Grant) {
     g.live = false
@@ -176,12 +189,23 @@ export class Kernel {
     return this.pending.size
   }
   canSubmit(owner: Owner, count: number, parent?: Context) {
-    const now=performance.now()
-    owner.credit=Math.min(policy.rate,owner.credit+((now-owner.last)*policy.rate)/1000)
-    owner.last=now
-    return owner.live && owner.credit>=count &&
-      [...this.pending].filter(j=>j.ctx.owner===owner).length+count<=policy.pending &&
-      (!parent||(!parent.signal.aborted&&parent.owner===owner&&parent.root.left>=count&&parent.depth<policy.hops))
+    const now = performance.now()
+    owner.credit = Math.min(
+      policy.rate,
+      owner.credit + ((now - owner.last) * policy.rate) / 1000,
+    )
+    owner.last = now
+    return (
+      owner.live &&
+      owner.credit >= count &&
+      [...this.pending].filter((j) => j.ctx.owner === owner).length + count <=
+        policy.pending &&
+      (!parent ||
+        (!parent.signal.aborted &&
+          parent.owner === owner &&
+          parent.root.left >= count &&
+          parent.depth < policy.hops))
+    )
   }
   send(g: Grant, method: string, input: any, parent?: Context): Promise<any> {
     return new Promise((resolve, reject) => {
@@ -191,6 +215,7 @@ export class Kernel {
       const ctx = {
         owner,
         request: ++this.serial,
+        handler: parent?.handler,
         root: parent?.root ?? { id: ++this.serial, left: policy.chain },
         depth: (parent?.depth ?? 0) + 1,
         signal: abort.signal,
@@ -212,7 +237,7 @@ export class Kernel {
           const i = owner.queue.indexOf(job)
           if (i >= 0) owner.queue.splice(i, 1)
           parent?.signal.removeEventListener('abort', cancel)
-          this.record(job, error ? 'denied' : 'reply', error)
+          this.record(job, error ? 'denied' : 'reply', error, result)
           if (error) {
             abort.abort()
             reject(Error(error))
@@ -234,7 +259,7 @@ export class Kernel {
         owner.credit + ((now - owner.last) * policy.rate) / 1000,
       )
       owner.last = now
-      const urgent = method === 'Stop' || method === 'Cancel'
+      const urgent = ['Stop', 'Cancel', 'stop', 'cancel'].includes(method)
       if (
         [...this.pending].filter((j) => j.ctx.owner === owner).length >=
           policy.pending + (urgent ? 2 : 0) ||

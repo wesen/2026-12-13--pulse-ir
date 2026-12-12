@@ -1,3 +1,6 @@
+import { capture, changes } from './capture'
+import { source } from '../os/host'
+let sources: Promise<any> | undefined
 import { filter } from '../os/score'
 import { workflow, summarize } from './workflow'
 import { archive, unpack } from './archive'
@@ -15,7 +18,7 @@ function remember(theme) {
   } catch {}
 }
 import { Scope } from './Scope'
-import { unlock, instruments, compile } from './instrument'
+import { unlock, instruments, releaseAudio } from './instrument'
 import { surface } from './graphics'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
@@ -133,7 +136,11 @@ function open(app, input?, directory?: string) {
       surface,
       Scope,
       unlock,
-      compile,
+      capture,
+      changes,
+      sources: () => (sources ??= source('sources').then(JSON.parse)),
+      compile: (wire, signal, trial) =>
+        api.send('compiler', 'compile', { wire, trial }),
       apps: () => [
         ...catalog.map((a) => a.title),
         ...[...bundles.values()].map((x) => x.manifest.title),
@@ -154,6 +161,7 @@ function open(app, input?, directory?: string) {
         if (target) open(target, input)
       },
       inspect: () => ({
+        messages: capture.items(),
         events: broker.events.slice(),
         instruments: instruments(),
         grants: broker.grants.map((g) => ({
@@ -169,7 +177,10 @@ function open(app, input?, directory?: string) {
       }),
       revoke: (id) => {
         const g = broker.grants.find((g) => g.id === id)
-        if (g) broker.revoke(g)
+        if (g) {
+          broker.revoke(g)
+          if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
+        }
       },
       install: (b) => {
         if (b.manifest.requires.length) {
@@ -311,6 +322,20 @@ function Window({ w, z }) {
         <strong>{w.title}</strong>
         <small>#{w.id}</small>
         <i />
+        {app.title !== 'System Inspector' && (
+          <button
+            className="source"
+            title="View source and IR"
+            onClick={() =>
+              ctx.open('System Inspector', {
+                title: app.title,
+                id: app.bundle?.manifest.id,
+              })
+            }
+          >
+            &lt;/&gt;
+          </button>
+        )}
         <button title="Minimize" onClick={() => change({ hidden: true })}>
           −
         </button>
@@ -388,6 +413,17 @@ function Desktop() {
         <button onClick={() => show(!menu)}>Applications ▾</button>
         <small>WORKSTATION / 03</small>
         <i />
+        {capture.enabled && (
+          <button
+            className="recording"
+            onClick={() => {
+              capture.toggle()
+              clock(new Date())
+            }}
+          >
+            ● Stop capture
+          </button>
+        )}
         <small id="storage">{mode()}</small>
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>

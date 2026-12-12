@@ -43,8 +43,9 @@ export function Settings({ ctx }) {
           {nodes.reduce((s, n) => s + n.size, 0).toLocaleString()} bytes
         </p>
         <p>
-          Export committed files, trash, installed packages and appearance. Save
-          any drafts first. Restored apps request fresh permissions on launch.
+          Export committed files, trash, installed packages, appearance,
+          bookmarks and text recovery drafts. Save paintings first. Restored
+          apps request fresh permissions on launch.
         </p>
         <div className="line">
           <button className="primary" onClick={save}>
