@@ -1,92 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Code } from './Data'
-import { InstructionText } from '../../Trace'
-
-function instruction(node) {
-  const operands = node.inputs.map((id) => '%' + id)
-  if (node.field !== undefined) operands.unshift(JSON.stringify(node.field))
-  if (node.op === 'constant') operands.push(JSON.stringify(node.value))
-  const opcode = 'ui.' + (node.operation ?? node.op)
-  return operands.length
-    ? opcode.padEnd(16) + ' ' + operands.join(', ')
-    : opcode
-}
-
-function ExpressionListing({ graphs }) {
-  const [program, filter] = useState('')
-  const [focus, pick] = useState<{ program: string; id: number }>()
-  return (
-    <div className="ir expression-listing page fill">
-      <div className="bar">
-        <select
-          aria-label="CTK program"
-          value={program}
-          onChange={(e) => {
-            filter(e.target.value)
-            pick(undefined)
-          }}
-        >
-          <option value="">All programs</option>
-          {graphs.map((g) => (
-            <option key={g.name}>{g.name}</option>
-          ))}
-        </select>
-        <small>Click an instruction to highlight its inputs and uses.</small>
-      </div>
-      <div className="rows fill">
-        {graphs
-          .filter((g) => !program || program === g.name)
-          .map((g) => {
-            const active =
-              focus && focus.program === g.name ? g.nodes[focus.id] : undefined
-            return (
-              <div key={g.name}>
-                <div className="blockLabel">
-                  {g.name}
-                  <small>{g.nodes.length} ops</small>
-                </div>
-                {g.nodes.map((n) => {
-                  const linked =
-                    active &&
-                    (active.inputs.includes(n.id) ||
-                      n.inputs.includes(active.id))
-                  return (
-                    <button
-                      key={n.id}
-                      aria-pressed={n === active}
-                      className={
-                        n === active ? 'selected' : linked ? 'linked' : ''
-                      }
-                      onClick={() =>
-                        pick(
-                          n === active
-                            ? undefined
-                            : { program: g.name, id: n.id },
-                        )
-                      }
-                    >
-                      <span className="result-id">%{n.id}</span>
-                      <span className="result-type">{n.type}</span>
-                      <span>=</span>
-                      <InstructionText text={instruction(n)} />
-                    </button>
-                  )
-                })}
-                {!g.nodes.length && (
-                  <small className="empty-program">No expressions</small>
-                )}
-              </div>
-            )
-          })}
-      </div>
-    </div>
-  )
-}
 
 export function Live({ ctx, windows }) {
   const [chosen, pick] = useState<number>(ctx.input?.window),
     [tab, select] = useState('State'),
-    [format, setFormat] = useState('Listing'),
     [data, set] = useState<any>(),
     [error, note] = useState('')
   const current =
@@ -101,6 +18,8 @@ export function Live({ ctx, windows }) {
         .then((row) => {
           if (live) {
             set(row)
+            if (!row.assets?.length)
+              select((tab) => (tab === 'Assets' ? 'View IR' : tab))
             note('')
           }
         })
@@ -135,66 +54,50 @@ export function Live({ ctx, windows }) {
         ) : data?.id === current?.id && data?.view ? (
           <>
             <div className="bar">
-              {['State', 'Widgets', 'View IR', 'Actions', 'CTK', 'Source'].map(
-                (k) => (
-                  <button
-                    key={k}
-                    className={tab === k ? 'primary' : ''}
-                    onClick={() => select(k)}
-                  >
-                    {k}
-                  </button>
-                ),
-              )}
-              {tab === 'CTK' && (
-                <>
-                  <i />
-                  <div
-                    className="ctk-format"
-                    role="group"
-                    aria-label="CTK format"
-                  >
-                    {['Listing', 'YAML'].map((k) => (
-                      <button
-                        key={k}
-                        aria-pressed={format === k}
-                        className={format === k ? 'primary' : ''}
-                        onClick={() => setFormat(k)}
-                      >
-                        {k}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+              {[
+                'State',
+                'Widgets',
+                'View IR',
+                'Actions',
+                ...(data.assets.length ? ['Assets'] : []),
+                'CTK',
+                'Source',
+              ].map((k) => (
+                <button
+                  key={k}
+                  className={tab === k ? 'primary' : ''}
+                  onClick={() => select(k)}
+                >
+                  {k}
+                </button>
+              ))}
             </div>
-            {tab === 'CTK' && format === 'Listing' ? (
-              <ExpressionListing key={data.id} graphs={data.analysis.graphs} />
-            ) : (
-              <Code
-                js={tab === 'Source'}
-                value={
-                  tab === 'Source'
-                    ? (data.source ?? 'No source included')
-                    : tab === 'State'
-                      ? {
-                          window: data.id,
-                          app: data.app,
-                          version: data.version,
-                          revision: data.revision,
-                          transition: data.transition,
-                          state: data.state,
-                        }
-                      : tab === 'Widgets'
-                        ? data.widgets
-                        : tab === 'View IR'
-                          ? data.view
-                          : tab === 'CTK'
-                            ? data.analysis
+            <Code
+              key={data.id + '-' + tab}
+              js={tab === 'Source'}
+              value={
+                tab === 'Source'
+                  ? (data.source ?? 'No source included')
+                  : tab === 'State'
+                    ? {
+                        window: data.id,
+                        app: data.app,
+                        version: data.version,
+                        revision: data.revision,
+                        transition: data.transition,
+                        state: data.state,
+                      }
+                    : tab === 'Widgets'
+                      ? data.widgets
+                      : tab === 'View IR'
+                        ? data.view
+                        : tab === 'CTK'
+                          ? data.analysis
+                          : tab === 'Assets'
+                            ? data.assets
                             : data.actions
-                }
-              />
-            )}
+              }
+            />
             <output>
               {tab === 'CTK'
                 ? data.analysis.verified + ' · ' + data.analysis.execution

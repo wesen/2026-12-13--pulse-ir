@@ -783,13 +783,13 @@ header b {
   background: var(--ink);
   color: var(--bg);
 }
-.ctk-format {
+.ir-format {
   display: flex;
 }
-.ctk-format button:first-child {
+.ir-format button:first-child {
   border-radius: 3px 0 0 3px;
 }
-.ctk-format button:last-child {
+.ir-format button:last-child {
   border-radius: 0 3px 3px 0;
 }
 .expression-listing {
@@ -1024,4 +1024,47 @@ header b {
 .process-table p {
   opacity: 0.7;
   font-size: 12px;
+}
+
+.presentation-tools select {
+  max-width: 55%;
+}
+.expression-listing .presentation-tools small {
+  overflow-wrap: anywhere;
+}
+.program-section .blockLabel {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-block: 1px solid var(--line);
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+}
+.presentation-tools > span,
+.program-section .blockLabel span {
+  font: 12px var(--font-code);
+  color: var(--violet);
+}
+.program-section .ir-line {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr);
+  gap: 12px;
+  padding: 3px 12px;
+  font: 13px/1.55 var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.program-section .ir-line:hover {
+  background: var(--soft);
+}
+.expression-listing .ir-line small {
+  min-width: 0;
+  text-align: right;
+  user-select: none;
+  border-right: 1px solid var(--line);
+  padding-right: 8px;
+}
+.program-list button.primary small {
+  color: inherit;
 }

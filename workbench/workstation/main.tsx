@@ -237,6 +237,9 @@ const manager = desktop({
       view: program(w.model.view),
       analysis: w.session.analysis,
       actions: w.model.handlers.map((h) => program(h.program)),
+      assets: b.programs.filter(
+        (p) => p.dialect !== 'view/1' && p.dialect !== 'action/1',
+      ),
       ...w.commit,
     })
   },

@@ -1,4 +1,5 @@
 import { Live } from './Live'
+import { isProgram } from './listings'
 import { useState, useEffect, useRef } from 'react'
 import { Code, PackageData } from './Data'
 const files = {
@@ -162,7 +163,7 @@ function Programs({ ctx, snapshot, initial }) {
                 onChange={(e) => select(e.target.value)}
               >
                 <option value="source">JavaScript source</option>
-                <option value="bundle">Package YAML</option>
+                <option value="bundle">Package IR</option>
                 {pkg.programs.map((p) => (
                   <option key={p.name} value={p.name}>
                     {p.dialect} · {p.name}
@@ -192,13 +193,13 @@ function Programs({ ctx, snapshot, initial }) {
             value={
               source ??
               (pkg
-                ? 'Source was not included with this package. Select Package YAML.'
+                ? 'Source was not included with this package. Select Package IR.'
                 : 'Loading…')
             }
             js
           />
         ) : program ? (
-          <Code value={program} />
+          <Code key={program.name} value={program} />
         ) : (
           <PackageData bundle={pkg} />
         )}
@@ -298,6 +299,10 @@ function Requests({ ctx, snapshot, go }) {
     snapshot.events.filter((r) => root === undefined || r.root === root),
   )
   const args = item?.input
+  const programs = new Map<string, string>()
+  for (const [name, value] of Object.entries(args ?? {}))
+    if (isProgram(value)) programs.set('field:' + name, name)
+  const field = programs.get(tab)
   const payload = (input) => {
     if (current?.to === 'compiler' && typeof input?.wire === 'string') {
       try {
@@ -446,20 +451,20 @@ function Requests({ ctx, snapshot, go }) {
               ) : (
                 <>
                   <div className="bar">
-                    {[
-                      'Input',
-                      'Reply',
-                      'Changes',
-                      ...(args?.score?.dialect === 'score/1' ? ['Score'] : []),
-                    ].map((k) => (
-                      <button
-                        key={k}
-                        className={k === tab ? 'primary' : ''}
-                        onClick={() => select(k)}
-                      >
-                        {k}
-                      </button>
-                    ))}
+                    {['Input', 'Reply', 'Changes', ...programs.keys()].map(
+                      (k) => {
+                        const name = programs.get(k) ?? k
+                        return (
+                          <button
+                            key={k}
+                            className={k === tab ? 'primary' : ''}
+                            onClick={() => select(k)}
+                          >
+                            {name.charAt(0).toUpperCase() + name.slice(1)}
+                          </button>
+                        )
+                      },
+                    )}
                     <i />
                     {current.to === 'compiler' && args?.wire && (
                       <button
@@ -502,11 +507,12 @@ function Requests({ ctx, snapshot, go }) {
                     )
                   ) : (
                     <Code
+                      key={current.request + '-' + tab}
                       value={
                         tab === 'Reply'
                           ? item.reply
-                          : tab === 'Score'
-                            ? (args?.score ?? args)
+                          : field !== undefined
+                            ? args[field]
                             : payload(args)
                       }
                     />

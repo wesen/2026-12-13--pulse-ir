@@ -51,7 +51,7 @@ export function Builder({ ctx }) {
           Build & verify
         </button>
         <button disabled={!bundle} onClick={() => toggle(!wire)}>
-          {wire ? 'Source' : 'Wire · YAML'}
+          {wire ? 'Source' : 'Package IR'}
         </button>
         <button disabled={!bundle} onClick={() => ctx.install(bundle)}>
           Install

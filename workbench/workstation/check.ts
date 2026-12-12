@@ -1,4 +1,5 @@
 import { analyze } from './analysis'
+import { presentations } from './apps/listings'
 import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
@@ -11,6 +12,14 @@ for (const [name, code] of Object.entries(examples)) {
     bundle = verify(b)
   })
   const report = analyze(bundle, bundle.models[0])
+  const sections=presentations(bundle)
+  assert(sections.length===bundle.programs.length, name+' missing program listings')
+  if(name==='Synth Studio'){
+    const score = bundle.programs.find(p=>p.dialect==='score/1')
+    const input=presentations({score,bpm:120})
+    assert(input.some(s=>s.path==='$.score'&&s.lines.some(l=>l.text.includes('score.emitNote'))),'Missing nested score')
+    assert(input.some(s=>s.lines.some(l=>l.text.includes('$.bpm = 120'))),'Missing request data')
+  }
   if (name === 'Counter') {
     assert(
       report.graphs[1].nodes.map((n) => n.op).join(',') ===
