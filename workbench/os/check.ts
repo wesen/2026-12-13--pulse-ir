@@ -33,3 +33,31 @@ async function kernelTest() {
   )
 }
 kernelTest()
+import { controls, verifyUI } from './ui'
+const ui = verifyUI(controls)
+const counter = ui.turn('Count', 0)
+requireThat(
+  counter.state.count === 1 && counter.out[0][0] === 'Ping',
+  'Counter',
+)
+function rejects(fn: Function) {
+  try {
+    fn()
+  } catch {
+    return
+  }
+  throw Error('Expected rejection')
+}
+rejects(() => verifyUI(controls.replace('Ping', 'Install')))
+console.log('Event', counter)
+async function installed() {
+  const k = new Kernel(),
+    o = k.owner()
+  k.endpoint('Counter', { Ping: { check: empty, run: () => 1 } })
+  const g = k.grant(o, 'UI', 'Counter', ['Ping'])
+  const [method, payload] = counter.out[0]
+  requireThat((await k.send(g, method, payload)) === 1, 'Event routing')
+  k.destroy(o)
+  console.log('Counter reply', k.events.at(-1)?.phase)
+}
+installed()

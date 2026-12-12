@@ -1,7 +1,7 @@
 ---
 Title: Programmable View and Event service
 Ticket: PATCHOS-004
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:49.420888962-05:00
+LastUpdated: 2026-12-12T13:18:05.113806788-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
