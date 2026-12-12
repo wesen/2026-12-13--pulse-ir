@@ -251,7 +251,12 @@ function spawnAuthor(text: string, values: Record<string, any>) {
 export function preview(
   text: string,
   signal: AbortSignal,
-  done: (text: string) => void,
+  done: (result: any) => void,
+  trial?: {
+    values: Record<string, any>
+    render?: (sequence: any) => Float32Array
+    profile: boolean
+  },
 ) {
   const { js, values } = getState()
   const { port1, port2 } = new MessageChannel()
@@ -268,13 +273,30 @@ export function preview(
   function send(built) {
     candidate?.terminate()
     const { wire, controls, initial, watches } = built
+    let samples
+    try {
+      samples = trial?.render?.(built.sequence)
+    } catch (e) {
+      close()
+      done(String(e))
+      return
+    }
     compiler.postMessage(
-      { type: 'preview', wire, controls, initial, watches },
+      {
+        type: 'preview',
+        wire,
+        controls,
+        initial,
+        watches,
+        trial: trial
+          ? { samples, profile: trial.profile, rate, values: trial.values }
+          : null,
+      },
       [port2],
     )
   }
   if (!js) return send({ wire: text })
-  candidate = spawnAuthor(text, values).w
+  candidate = spawnAuthor(text, trial?.values ?? values).w
   candidate.onmessage = ({ data }) => {
     if (data.built) send(data.built)
   }

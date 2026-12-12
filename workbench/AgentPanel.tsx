@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { md } from '@go-go-golems/ctk-workbench/page'
 import { runtime, send, stop, account, history } from './agent'
 import { preview, edit } from './session'
+import { manual } from './evaluate'
 import { benchmark } from './Panels'
 function Review({ proposal, ctx, discard }) {
   const [result, setResult] = useState('')
@@ -20,6 +21,7 @@ function Review({ proposal, ctx, discard }) {
   return (
     <section>
       <h4>Proposed change · from line {a + 1}</h4>
+      {proposal.doc && <p>{String(proposal.doc.summary ?? proposal.doc)}</p>}
       <pre className="diff">
         <del>{before.slice(a, before.length - b).join('\n')}</del>
         <ins>{after.slice(a, after.length - b).join('\n')}</ins>
@@ -55,12 +57,14 @@ function Review({ proposal, ctx, discard }) {
     </section>
   )
 }
-export function Agent({ ctx, file, bpm }) {
+export function Agent({ ctx, file, bpm, player }) {
   const [tabs, setTabs] = useState<any[]>([])
   const [thread, select] = useState<any>()
   const [messages, log] = useState<any[]>([])
   const [proposal, setProposal] = useState<any>()
   const [prompt, setPrompt] = useState('')
+  const [request, pending] = useState<any>()
+  const [mode, setMode] = useState('ask')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, warn] = useState('')
@@ -88,7 +92,7 @@ export function Agent({ ctx, file, bpm }) {
   }, [])
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
-  }, [messages, proposal])
+  }, [messages, proposal, request])
   async function switchTo(t?) {
     setProposal(null)
     select(t)
@@ -119,7 +123,7 @@ export function Agent({ ctx, file, bpm }) {
     if (!prompt.trim() || busy || loading) return
     const t = thread || {
       key: [
-        'pulse',
+        'pulseJS',
         crypto.randomUUID(),
         tier,
         effort,
@@ -147,11 +151,12 @@ export function Agent({ ctx, file, bpm }) {
         t,
         prompt,
         setAnswer,
-        (text) => setProposal({ id: ctx.id, text }),
+        (text, doc) => setProposal({ id: ctx.id, text, doc }),
         (step) => {
           steps.push(step)
           patch({ steps: [...steps] })
         },
+        { request: pending, mode, bpm, player },
       )
       setBusy(false)
       return
@@ -213,7 +218,7 @@ export function Agent({ ctx, file, bpm }) {
       {options.map(([k, name]) => (
         <button
           key={k}
-          disabled={!!thread}
+          disabled={busy || (label !== 'Mode' && !!thread)}
           aria-pressed={k === value}
           onClick={() => set(k)}
         >
@@ -277,6 +282,11 @@ export function Agent({ ctx, file, bpm }) {
             thread ? 'Start a new conversation to change model settings' : ''
           }
         >
+          {settings('Mode', mode, setMode, [
+            ['ask', 'Ask'],
+            ['auto', 'Auto'],
+            ['read', 'Read-only'],
+          ])}
           {member.models.length ? (
             <label>
               LunaRoute{' '}
@@ -316,6 +326,17 @@ export function Agent({ ctx, file, bpm }) {
         </div>
       )}
       <div className="transcript" ref={feed} role="log">
+        {runtime && (
+          <details>
+            <summary>eval · Workbench API</summary>
+            <pre>{manual}</pre>
+            <p>
+              Ask reviews every step. Auto runs trusted JavaScript immediately.
+              Read-only runs code and offline tests but blocks workbench
+              changes. These modes are not security sandboxes.
+            </p>
+          </details>
+        )}
         {notice && <p className="warning">{notice}</p>}
         {loading
           ? 'Loading conversation…'
@@ -361,11 +382,11 @@ export function Agent({ ctx, file, bpm }) {
               <details key={j}>
                 <summary>
                   <b>{s.name}</b>
-                  <code>{s.input.name || s.input.find || s.input.source}</code>
+                  <code>{s.input.code.split('\n')[0]}</code>
                   <small>{s.error ? 'Failed' : s.ms.toFixed(1) + ' ms'}</small>
                 </summary>
                 <pre>
-                  {JSON.stringify(s.input, null, 2)}
+                  {s.input.code}
                   {'\n'}
                   {s.result}
                 </pre>
@@ -378,6 +399,14 @@ export function Agent({ ctx, file, bpm }) {
             )}
           </div>
         ))}
+        {request && (
+          <article>
+            <h4>Run this JavaScript step?</h4>
+            <pre>{request.code}</pre>
+            <button onClick={() => request.resolve(true)}>Run this step</button>
+            <button onClick={() => request.resolve(false)}>Decline</button>
+          </article>
+        )}
         {proposal &&
           (proposal.id === ctx.id ? (
             <article>

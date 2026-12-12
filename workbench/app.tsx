@@ -433,7 +433,7 @@ function App() {
     Controls: report && <Parameters ctx={ctx} player={player} />,
     Docs: <Docs docs={docs} />,
     Perf: report && <Performance {...{ ctx, file, bpm, player, stats }} />,
-    Agent: <Agent {...{ ctx, file, bpm }} />,
+    Agent: <Agent {...{ ctx, file, bpm, player }} />,
     Notes: (
       <article>
         <h2>{bank[preset].name}</h2>

@@ -57,3 +57,41 @@ slop --server yolo push dist/slop --store pulse-app
 Only the manifest and hosted HTML go into that snapshot. The hosted page allows same-origin Slop requests. The standalone page disables network connections.
 
 Read the [intern guide](../ttmp/2026/12/12/PULSE-002--programmable-pulse-workbench-and-interactive-compiler-graphs/design-doc/01-from-javascript-to-sound-with-interactive-pulse-graphs.md) for design background and the [diary](../ttmp/2026/12/12/PULSE-002--programmable-pulse-workbench-and-interactive-compiler-graphs/reference/01-diary.md) for implementation decisions and measured results.
+
+## Agent examples
+
+The Slop session exposes one tool, `eval({code})`. Each snippet below is an async function body. The API is also visible under **eval · Workbench API**. Each step gets a fresh worker. Staged text persists across steps in a turn. Applying it remains a separate action.
+
+```js
+return lab.draft.grep(/feedback/)
+```
+
+```js
+return lab.rows().stage('Pulse')
+  .where(row => row.op === 'p.fmul')
+  .select().follow('inputs').list(row => row.text)
+```
+
+```js
+lab.draft.write(lab.example('Gain'))
+  .edit('0.7', '0.3')
+  .doc(({source}) => ({ summary: 'Gain study, ' + source.length + ' characters' }))
+const {report} = await lab.compile()
+return { bytes: report.wasmBytes, work: report.work }
+```
+
+```js
+lab.fragment(l => ({
+  peak: async feedback => (await l.benchmark({feedback})).metrics.peak
+}))
+const sweep = []
+for (const g of [0.2, 0.5, 0.7]) sweep.push([g, await lab.peak(g)])
+return sweep
+```
+
+```js
+lab.set('feedback', 0.44).display('Graph')
+return (await lab.profile({feedback: 0.44})).metrics.profile.functions
+```
+
+Agent tests render the synth offline. Graph and slider operations refer to the installed editor build. **Ask** requests approval before each step. **Auto** runs trusted steps immediately. **Read-only** blocks workbench edits and navigation but still executes JavaScript. Workers are not a security sandbox. Stop cancels a pending step. This version uses new thread keys because Slop fixes the system prompt when a session is created.

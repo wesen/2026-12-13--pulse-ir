@@ -379,3 +379,56 @@ Compare agent.ts and AgentPanel.tsx with apps/pinboard/js/agent.js in Slop. Comp
 
 Both servers received the same dist/slop folder. Local snapshot 3 revision 6, cloud snapshot 2 revision 4. Verified @guest view, effective member sample access and a monthly member allowance of 2000000 tokens. No cloud budget change.
 
+
+## Step 8: Replace the tool set with one async JavaScript eval and a workbench API
+
+After 878599a the user asked (verbatim) “ok, replace them all with eval() and use JS API according to previous principles, see also the skate workbench for an example of an eval() tool only agent.”
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Read PULSE-001 sources/formskate/app/ui/agent.jsx, especially runEval, Ask and the system prompt. Replaced all three schemas with eval. Added a disposable Worker, chained row and draft operations, live controls, dynamic review notes, fragments, compilation and offline tests.
+
+### Why
+
+Async JavaScript handles queries and parameter sweeps. A fresh Blob Worker keeps the single HTML CSP and makes a busy step terminable. The existing compiler preview channel keeps tests off the audio thread.
+
+### What worked
+
+scripts/06-slop.cjs asserted exactly one tool, approved a real body, selected p.fmul, changed feedback, staged Gain, compiled 144 bytes and counted 1500 blocks. Typecheck, check, build and public Chrome playback passed.
+
+### What didn't work
+
+The previous session keys retain Slop’s fixed three-tool prompt. The new pulseJS namespace leaves those sessions on the server but out of the new tabs.
+
+### What I learned
+
+The workbench can use one preview path for both the human review and agent tests. A test gets a full report locally and returns only selected fields to Slop.
+
+### What was tricky to build
+
+A fresh evaluator receives only the turn draft and current snapshot. UI actions use the original revision. Ask shows JavaScript before running. Read-only blocks workbench mutations, while computation still runs.
+
+### What warrants a second pair of eyes
+
+This is trusted code execution. The Worker has browser APIs. The scope is not a security sandbox. A model call has not been tested end to end with authenticated credentials.
+
+### What should be done in the future
+
+Document the API and local versus cloud deployment experience in the reports.
+
+### Code review instructions
+
+Read workbench/agent.ts, evaluate.ts, eval.worker.ts and session.ts. Follow scripts/06-slop.cjs through proposal review. The Form Skate reference supplies the 25 second step deadline.
+
+### Technical details
+
+Server snapshots after the eval change were local 4 revision 8 and yolo 3 revision 6. Both mounted pages ran Resonator at 48000 Hz. The first implementation push advanced origin/main to 878599a.
+

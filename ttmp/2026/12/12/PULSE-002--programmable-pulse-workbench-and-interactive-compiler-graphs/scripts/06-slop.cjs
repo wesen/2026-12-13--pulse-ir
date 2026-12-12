@@ -21,7 +21,7 @@ async function main() {
           if (name !== 'agent') throw Error(name)
           return {
             list: async () => [
-              { key: 'pulse:fixture:quick:auto', title: 'Earlier patch' },
+              { key: 'pulseJS:fixture:quick:auto', title: 'Earlier patch' },
             ],
             limits: async () => ({
               available: true,
@@ -38,14 +38,18 @@ async function main() {
               async send(prompt, { context, onText }) {
                 if (!JSON.parse(context).source) throw Error('no draft')
                 onText({ text: 'Reading example' })
-                const source = tools
-                  .find((t) => t.name === 'example')
-                  .execute({ name: 'Gain' })
-                return {
-                  text: tools
-                    .find((t) => t.name === 'propose')
-                    .execute({ source }),
-                }
+                if (tools.length !== 1 || tools[0].name !== 'eval')
+                  throw Error('Expected only eval')
+                const text = await tools[0].execute({
+                  code: `
+const row = lab.rows().stage("Pulse").where(r=>r.op==="p.fmul").select().first()
+lab.set('feedback',0.5).display('Graph')
+lab.draft.write(lab.example('Gain')).edit('0.7','0.3').doc(x=>({summary:'Gain study'}))
+const {report}=await lab.compile()
+const {metrics}=await lab.profile()
+return {op:row.op,bytes:report.wasmBytes,blocks:metrics.blocks}`,
+                })
+                return { text }
               },
             }),
           }
@@ -66,6 +70,9 @@ async function main() {
     await page.getByLabel('LunaRoute').selectOption('medium')
     await page.getByLabel('Message').fill('Use Gain')
     await page.getByText('Send', { exact: true }).click()
+    await page.getByText('Run this step').click()
+    await page.getByText('Gain study', { exact: true }).waitFor()
+    console.log(await page.locator('.message.assistant').innerText())
     await page.getByText('Compile preview', { exact: true }).click()
     console.log(
       await page

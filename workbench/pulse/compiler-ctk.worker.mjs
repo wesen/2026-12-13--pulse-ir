@@ -21,6 +21,13 @@ self.onmessage = ({ data, ports }) => {
     const report = inspect(artifact, data.controls ?? [], data)
     report.compileMs = performance.now() - start
     if (type === 'preview') {
+      if (data.trial) {
+        const metrics = data.trial.samples
+          ? measure(artifact, report, data.trial)
+          : undefined
+        ports[0].postMessage({ report, metrics })
+        return
+      }
       ports[0].postMessage(
         'Verified · ' +
           report.work +
