@@ -1,5 +1,10 @@
 import { policy, requireThat as check, fields } from './kernel'
-export function decode(text: string, dialect: string, keys: string[]) {
+export function decode(
+  text: string,
+  dialect: string,
+  keys: string[],
+  optional: string[] = [],
+) {
   check(
     typeof text === 'string' &&
       new TextEncoder().encode(text).length <= policy.wire,
@@ -7,7 +12,11 @@ export function decode(text: string, dialect: string, keys: string[]) {
   )
   const p = JSON.parse(text)
   check(
-    fields(p, ['dialect', ...keys]) && p.dialect === dialect + '/1',
+    fields(p, [
+      'dialect',
+      ...keys,
+      ...optional.filter((k) => p && Object.hasOwn(p, k)),
+    ]) && p.dialect === dialect + '/1',
     'Expected ' + dialect + '/1',
   )
   return p

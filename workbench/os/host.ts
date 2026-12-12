@@ -2,9 +2,9 @@ import { unpackText } from '@go-go-golems/ctk-workbench'
 import { blobText } from '@go-go-golems/ctk-workbench/page'
 import { policy } from './kernel'
 export const source = (name: string) => unpackText(blobText(name)!)
-export async function spawn(name: string) {
+export async function spawn(name: string, suffix = '') {
   const url = URL.createObjectURL(
-    new Blob([await source(name)], { type: 'text/javascript' }),
+    new Blob([await source(name), suffix], { type: 'text/javascript' }),
   )
   const worker = new Worker(url)
   worker.onerror = (e) => console.error(name, e.message, e.lineno, e.colno)
@@ -19,10 +19,16 @@ export function call(
   return new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel()
     const close = () => {
+      worker.removeEventListener('error', onError)
       port1.close()
       clearTimeout(timer)
       signal?.removeEventListener('abort', cancel)
     }
+    const onError = (event: ErrorEvent) => {
+      close()
+      reject(Error(event.message + ' at line ' + event.lineno))
+    }
+    worker.addEventListener('error', onError)
     const cancel = () => {
       close()
       reject(Error('Cancelled or timed out'))

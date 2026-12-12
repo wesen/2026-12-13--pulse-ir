@@ -6,6 +6,7 @@ await documentPage({
   styles: ['pulse.css', 'os/desktop.css'],
   hosted: 'patchos-slop',
   workers: {
+    author: 'os/author.worker.ts',
     evaluator: 'eval.worker.ts',
     aggregate: 'os/aggregate.worker.ts',
     frame: 'os/frame.worker.ts',

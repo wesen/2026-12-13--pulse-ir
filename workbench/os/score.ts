@@ -62,17 +62,22 @@ export function filter() {
   )
 }
 export function score(text: string) {
-  const s = decode(text, 'score', [
-    'steps',
-    'bpm',
-    'wave',
-    'hit',
-    'pitch',
-    'level',
-    'decay',
-    'transpose',
-    'mute',
-  ])
+  const s = decode(
+    text,
+    'score',
+    [
+      'steps',
+      'bpm',
+      'wave',
+      'hit',
+      'pitch',
+      'level',
+      'decay',
+      'transpose',
+      'mute',
+    ],
+    ['notes'],
+  )
   const n = integer(s.steps, 1, policy.steps),
     bpm = between(s.bpm, 40, 240)
   check(
@@ -83,14 +88,28 @@ export function score(text: string) {
   integer(s.transpose, -72, 72)
   check(Array.isArray(s.mute) && s.mute.length <= n, 'Mute list')
   s.mute.forEach((i) => integer(i, 0, n - 1))
+  const notes = Object.hasOwn(s, 'notes') ? s.notes : {}
+  check(
+    notes && typeof notes === 'object' && !Array.isArray(notes),
+    'Expected note overrides',
+  )
+  for (const [key, value] of Object.entries(notes)) {
+    check(String(integer(+key, 0, n - 1)) === key, 'Expected step index')
+    if (value !== null) integer(value as number, 24, 96)
+  }
   const e = expressions(['i'], n)
   const hit = e.compile(s.hit),
     pitch = e.compile(s.pitch),
     level = e.compile(s.level),
     decay = e.compile(s.decay)
   const events = Array.from({ length: n }, (_, i) => {
-    if (s.mute.includes(i) || !hit({ i })) return null
-    const midi = integer(pitch({ i }) + s.transpose, 24, 96)
+    if (s.mute.includes(i)) return null
+    const midi = Object.hasOwn(notes, i)
+      ? notes[i]
+      : hit({ i })
+        ? integer(pitch({ i }) + s.transpose, 24, 96)
+        : null
+    if (midi === null) return null
     return {
       hz: 440 * 2 ** ((midi - 69) / 12),
       wave: s.wave,

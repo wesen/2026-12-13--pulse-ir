@@ -204,3 +204,4 @@ for (const app of applications) {
   verifyAggregate(p.aggregate)
 }
 console.log('Applications', applications.length)
+import './roundtrip.mjs'

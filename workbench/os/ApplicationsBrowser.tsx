@@ -1,3 +1,4 @@
+import { printJS, authorDocs } from './author'
 import { useEffect, useRef, useState } from 'react'
 import { Editor } from '../Editor'
 import { applications } from './applications'
@@ -8,6 +9,7 @@ export function ApplicationsBrowser({ rack, close, start, edit }) {
     dialog.current!.showModal()
   }, [])
   const [selected, select] = useState(-1)
+  const [js, mode] = useState(true)
   const [kind, choose] = useState('score')
   const app = applications[selected]
   const programs = app?.project.programs ?? rack.programs
@@ -22,6 +24,9 @@ export function ApplicationsBrowser({ rack, close, start, edit }) {
         <strong>Applications</strong>
         <span>Source browser</span>
         <span className="sp" />
+        <button className="btn" onClick={() => mode(!js)}>
+          {js ? 'View JSON' : 'View JavaScript'}
+        </button>
         <button className="btn" onClick={close}>
           Close
         </button>
@@ -60,7 +65,7 @@ export function ApplicationsBrowser({ rack, close, start, edit }) {
                 aria-pressed={name === kind}
                 onClick={() => choose(name)}
               >
-                {name}.json
+                {name}.{js ? 'js' : 'json'}
               </button>
             ))}
           </div>
@@ -69,9 +74,10 @@ export function ApplicationsBrowser({ rack, close, start, edit }) {
               key={selected + kind}
               readOnly
               label={kind + ' source'}
-              text={programs[kind]}
+              js={js}
+              text={js ? printJS(kind, programs[kind]) : programs[kind]}
               preset={kind}
-              docs={[]}
+              docs={js ? authorDocs(kind) : []}
               sites={{}}
             />
           </div>

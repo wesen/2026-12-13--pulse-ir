@@ -51,3 +51,4 @@ Start with a counter that exercises real messaging and revocation. Next make Pla
 - [PATCHOS-010 · Project lifecycle and offline distribution](../PATCHOS-010--project-lifecycle-and-offline-distribution/index.md)
 - [PATCHOS-011 · Coding agent and Slop integration](../PATCHOS-011--coding-agent-and-slop-integration/index.md)
 - [PATCHOS-012 · Application browser and runnable problems](../PATCHOS-012--application-browser-and-runnable-problems/index.md)
+- [PATCHOS-013 · JavaScript builders and editable melodies](../PATCHOS-013--javascript-builders-and-editable-melodies/index.md)

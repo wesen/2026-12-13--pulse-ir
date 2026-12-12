@@ -1,3 +1,5 @@
+import { Melody } from './Melody'
+import { Source } from './Source'
 import { Agent } from '../AgentPanel'
 import { patchEnvironment } from './assistant'
 import { useState, useEffect, useRef } from 'react'
@@ -24,6 +26,9 @@ const workspace = createSlice({
     },
     edit(s, a) {
       s.drafts[s.kind] = a.payload
+    },
+    syncScore(s, a) {
+      s.drafts.score = a.payload
     },
     clear(s) {
       s.drafts = {}
@@ -170,7 +175,11 @@ export function Studio({ rack: r, refresh, title }) {
     try {
       const s = JSON.stringify({ ...score, ...next }, null, 2)
       await r.apply('score', s)
-      if (kind === 'score' && text === JSON.stringify(score, null, 2)) draft(s)
+      if (
+        r.programs.score === s &&
+        store.getState().drafts.score === JSON.stringify(score, null, 2)
+      )
+        store.dispatch(workspace.actions.syncScore(s))
     } catch (e) {
       r.error = String(e)
       refresh()
@@ -263,34 +272,13 @@ export function Studio({ rack: r, refresh, title }) {
           </span>
         </div>
         {r.ui.view.some((v) => v[2] === 'Play') && (
-          <>
-            <div className="steps">
-              {r.plan.events.map((e, i) => (
-                <button
-                  key={i}
-                  title={'Mute step ' + (i + 1)}
-                  className={
-                    (e ? 'hit ' : '') +
-                    (live &&
-                    Math.floor((tick * live.plan.bpm) / 30) %
-                      live.plan.events.length ===
-                      i
-                      ? 'now'
-                      : '')
-                  }
-                  onClick={() =>
-                    patch({
-                      mute: score.mute.includes(i)
-                        ? score.mute.filter((x) => x !== i)
-                        : [...score.mute, i],
-                    })
-                  }
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          </>
+          <Melody
+            plan={r.plan}
+            score={score}
+            live={live}
+            tick={tick}
+            patch={patch}
+          />
         )}
         <View
           {...r.ui}
@@ -381,61 +369,68 @@ export function Studio({ rack: r, refresh, title }) {
             Restore
           </button>
         </div>
-        <div className="tools">
-          <button className="btn" disabled={busy} onClick={() => run()}>
-            Verify
-          </button>
-          <button
-            className="btn solid"
-            disabled={busy || !accepted?.a}
-            onClick={() => run(true)}
-          >
-            Apply
-          </button>
-          {busy && !installing && (
-            <button className="btn" onClick={() => job.current?.abort()}>
-              Cancel
-            </button>
-          )}
-          <span>
-            {accepted?.error
-              ? 'Rejected'
-              : accepted?.apply
-                ? 'Applied'
-                : accepted?.a
-                  ? 'Verified'
-                  : text === r.programs[kind]
-                    ? 'Installed'
-                    : 'Draft'}{' '}
-            · r{r.revisions[kind]}
-          </span>
-        </div>
-        {accepted && (
-          <div className="readout">
-            {accepted.error ??
-              (accepted.a.view
-                ? accepted.a.view.length + ' widgets'
-                : (accepted.a.report ?? accepted.a).work + ' work units')}
-          </div>
-        )}
-        <Editor
-          js={false}
-          preset={kind}
+        <Source
+          kind={kind}
           text={text}
-          edit={draft}
-          docs={[]}
-          sites={{}}
-          ready={
-            kind === 'pulse' && (text === r.programs.pulse || !!accepted?.a)
-          }
-          site={kind === 'pulse' ? focus.site : null}
-          pick={(keys) => {
-            const row = report.rows.find(
-              (x) => x.stage === 'Pulse' && keys.includes(x.site),
-            )
-            if (row) choose(row)
-          }}
-        />
+          installed={r.programs[kind]}
+          draft={draft}
+        >
+          <div className="tools">
+            <button className="btn" disabled={busy} onClick={() => run()}>
+              Verify
+            </button>
+            <button
+              className="btn solid"
+              disabled={busy || !accepted?.a}
+              onClick={() => run(true)}
+            >
+              Apply
+            </button>
+            {busy && !installing && (
+              <button className="btn" onClick={() => job.current?.abort()}>
+                Cancel
+              </button>
+            )}
+            <span>
+              {accepted?.error
+                ? 'Rejected'
+                : accepted?.apply
+                  ? 'Applied'
+                  : accepted?.a
+                    ? 'Verified'
+                    : text === r.programs[kind]
+                      ? 'Installed'
+                      : 'Draft'}{' '}
+              · r{r.revisions[kind]}
+            </span>
+          </div>
+          {accepted && (
+            <div className="readout">
+              {accepted.error ??
+                (accepted.a.view
+                  ? accepted.a.view.length + ' widgets'
+                  : (accepted.a.report ?? accepted.a).work + ' work units')}
+            </div>
+          )}
+          <Editor
+            js={false}
+            preset={kind}
+            text={text}
+            edit={draft}
+            docs={[]}
+            sites={{}}
+            ready={
+              kind === 'pulse' && (text === r.programs.pulse || !!accepted?.a)
+            }
+            site={kind === 'pulse' ? focus.site : null}
+            pick={(keys) => {
+              const row = report.rows.find(
+                (x) => x.stage === 'Pulse' && keys.includes(x.site),
+              )
+              if (row) choose(row)
+            }}
+          />
+        </Source>
       </>
     ),
     'System Inspector': (

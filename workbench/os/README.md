@@ -16,7 +16,7 @@ For HTTP development run `tmux new-session -d -s patchos 'python3 -m http.server
 
 ## Listening and editing
 
-Click Play to enable audio. No authoring worker runs in the installed application. Click an active step to mute or restore it. Use Tone to change the running filter. Tempo and score changes replace the voice. Wet switches to dry monitoring. The instrument uses one mono voice with 128 samples per render call.
+Click Play to enable audio. No authoring worker runs in the installed application. Click an active step to mute or restore it. Click an empty step to insert C2. Use the pitch selector under each number to choose a note, a rest (–) or Auto to restore the formula. Use Tone to change the running filter. Tempo and score changes replace the voice. Wet switches to dry monitoring. The instrument uses one mono voice with 128 samples per render call.
 
 Choose a dialect, edit JSON and select Verify. Apply installs a verified change. Invalid drafts stay in the editor. Export saves installed programs only. Click an inspector event to select the causal root and open the program if the observed revision remains current. Clear the filter to resume browsing. Revoke Synth to deny future Play requests. Revocation alone leaves existing sound running. Destroy stops the application. Reset provisions the original project. Open project validates the file and asks for new grants before installing it silently.
 
@@ -55,3 +55,20 @@ return {tempo: plan.bpm, blocks: metrics.blocks}
 ```
 
 Use the second example with Score selected. Only Score and Pulse have offline audio measurements. The other dialects return their verifier summaries. This host disallows navigation and direct live changes from eval.
+
+## Applications and JavaScript
+
+Applications previews the installed code and six runnable problems. View JSON shows the service tree. Start application replaces the current project and drafts and opens the relevant program. Pair counter runs without sound. Use Play in the audio examples.
+
+In IR Studio choose JavaScript. Build JSON evaluates trusted code in a temporary worker and changes the draft. Verify and Apply install that tree. From JSON regenerates JS from the current JSON draft and replaces any custom JS. Project export stores installed trees only. Never build untrusted JavaScript.
+
+```js
+const accent = s => s.note(0, 43).note(2, null)
+return patch.score().steps(16).bpm(115).wave("triangle")
+  .hit(({mod}) => mod("i", 2))
+  .pitch(({add,mod}) => add(36, mod("i", 5)))
+  .level(0.5).decay(2).transpose(0).mute([])
+  .use(accent).doc(s => ({summary: s.bpm + " BPM"}))
+```
+
+Step indices in code start at zero. Overrides replace the transposed pitch with an absolute MIDI number from 24 through 96 or a rest. The mute mask takes priority. For the full API see os/author.ts, os/score.ts and pulse/programs.mjs. Each program in Applications has a runnable JS representation.

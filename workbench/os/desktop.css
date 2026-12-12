@@ -283,3 +283,25 @@ article button {
     display: none;
   }
 }
+.steps button,
+.steps select {
+  width: 100%;
+  padding: 5px 0;
+  text-align: center;
+}
+.steps select {
+  appearance: none;
+  cursor: pointer;
+  font: 11px var(--font-code);
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  border-top: 0;
+}
+.steps select.manual {
+  color: var(--rust);
+  font-weight: bold;
+}
+.steps {
+  grid-template-columns: repeat(auto-fit, minmax(26px, 1fr));
+}

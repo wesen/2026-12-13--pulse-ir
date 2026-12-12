@@ -157,7 +157,8 @@ export class Rack {
             this.frames++
           }
         } catch (e) {
-          this.error = String(e).replace(/^(Error: )+/, '')
+          if (this.voice.live === live)
+            this.error = String(e).replace(/^(Error: )+/, '')
         } finally {
           busy = false
         }
