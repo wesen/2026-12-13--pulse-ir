@@ -3,7 +3,7 @@ import { capture, changes } from './capture'
 import { source } from '../os/host'
 let sources: Promise<any> | undefined
 import { filter } from '../os/score'
-import { workflow, summarize } from './workflow'
+import { summarize } from './workflow'
 import { archive, unpack } from './archive'
 import { installed, persist, record, records, durable } from './files'
 function preference() {
@@ -28,7 +28,15 @@ import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
 import { snapshot, mount, watch, mode, scope } from './files'
-import { service, connect, author, verify, broker, services } from './runtime'
+import {
+  service,
+  connect,
+  author,
+  verify,
+  broker,
+  services,
+  delegate,
+} from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
 import { PatchSDK } from './sdk'
@@ -79,6 +87,8 @@ function windows() {
       title,
       hidden: !!hidden,
       owner: w.api.owner.id,
+      realm: w.model ? 'Worker' : 'Host',
+      subscriptions: w.session?.subscriptions?.size ?? 0,
       renderer: w.model ? 'view/1' : 'React',
       revision: w.revision ?? 0,
     }
@@ -95,6 +105,52 @@ function apps() {
     })),
   ]
 }
+service('hypertext', {
+  async open({ path, base }, c) {
+    const call = delegate(c)
+    if (path === 'patch://help/start')
+      return {
+        text: '# PatchOS field guide\n\n[Welcome](patch://workspace/Documents/Welcome.md) · [Applications](patch://apps) · [Programs](patch://programs)\n\n## Create a visual note\n\nDraw in Paint and save Study.png. Open Markdown and insert the picture. Save your note and enter its address here.\n\n    patch://workspace/Documents/Note.md\n\n## Make an instrument\n\nOpen App Studio to edit the example packages. Build and review permissions before playing.',
+      }
+    if (path === 'patch://apps' || path === 'patch://programs')
+      return {
+        plain: true,
+        text:
+          path === 'patch://apps'
+            ? (await call('registry', 'list', {}))
+                .map((a) => a.title)
+                .join('\n')
+            : [...bundles.values()]
+                .flatMap((b) => b.programs)
+                .map((p) => p.name + ' · ' + p.dialect)
+                .join('\n'),
+      }
+    if (/^https?:\/\//i.test(path)) return { external: new URL(path).href }
+    const file = await call('files', 'resolve', {
+      base,
+      path: decodeURIComponent(path.replace(/^patch:\/\/workspace\//, '/')),
+    })
+    if (file.mime.startsWith('image/')) return { image: file }
+    const n = await call('files', 'readText', { id: file.id })
+    return { text: n.text, plain: !n.name.endsWith('.md'), base: n.parent }
+  },
+})
+service('process', {
+  terminate: ({ owner }, c) => {
+    const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
+    if (!targets.length || owner === c.owner.id)
+      throw Error('Select another running process')
+    for (const [id] of targets) release(id, true)
+    return { owner, closed: targets.length }
+  },
+  revoke: ({ id }) => {
+    const g = broker.grants.find((g) => g.id === id)
+    if (!g) throw Error('Grant unavailable')
+    broker.revoke(g)
+    if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
+    return { revoked: id }
+  },
+})
 const manager = desktop({
   active,
   allocate,
@@ -121,6 +177,7 @@ const manager = desktop({
       version: b.manifest.version,
       source: b.source,
       view: program(w.model.view),
+      analysis: w.session.analysis,
       actions: w.model.handlers.map((h) => program(h.program)),
       ...w.commit,
     })
@@ -148,7 +205,7 @@ function release(id, force = false) {
   if (!entry || (!force && entry.ctx.canClose?.() === false)) return
   entry.session?.close()
   if (entry.event) broker.revoke(entry.event)
-  entry.ctx.discard?.()
+  if (!force) entry.ctx.discard?.()
   active.delete(id)
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
@@ -164,6 +221,10 @@ function allocate(app, input, directory) {
       rights: methods,
     }))
   const api = connect(m?.id ?? app.title, imports)
+  api.fault = (message) => {
+    problem(message)
+    for (const [id, w] of active) if (w.api === api) release(id, true)
+  }
   if (directory) {
     try {
       scope(api.owner.id, directory)
@@ -184,7 +245,7 @@ function allocate(app, input, directory) {
         record,
         records,
         filter,
-        workflow,
+
         summarize,
         theme: () => dispatch('theme'),
         archive: () => archive(store.getState().theme),
@@ -231,29 +292,30 @@ function allocate(app, input, directory) {
           const target = catalog.find((x) => x.title === title)
           if (target) open(target, input)
         },
-        inspect: () => ({
-          windows: windows(),
-          messages: capture.items(),
-          events: broker.events.slice(),
-          instruments: instruments(),
-          grants: broker.grants.map((g) => ({
-            owner: g.owner.id,
-            from: g.from,
-            to: g.to,
-            methods: g.methods,
-            valid: broker.valid(g),
-            id: g.id,
-          })),
-          programs: [...bundles.values()].flatMap((x) => x.programs),
-          packages: [...bundles.values()],
-        }),
-        revoke: (id) => {
-          const g = broker.grants.find((g) => g.id === id)
-          if (g) {
-            broker.revoke(g)
-            if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
-          }
-        },
+        programs: (dialect) =>
+          [...bundles.values()].flatMap((b) =>
+            b.programs.filter((p) => p.dialect === dialect),
+          ),
+        inspect:
+          app.component ===
+          catalog.find((a) => a.title === 'System Inspector')?.component
+            ? () => ({
+                windows: windows(),
+                messages: capture.items(),
+                events: broker.events.slice(),
+                instruments: instruments(),
+                grants: broker.grants.map((g) => ({
+                  owner: g.owner.id,
+                  from: g.from,
+                  to: g.to,
+                  methods: g.methods,
+                  valid: broker.valid(g),
+                  id: g.id,
+                })),
+                programs: [...bundles.values()].flatMap((x) => x.programs),
+                packages: [...bundles.values()],
+              })
+            : undefined,
         install: (b) => {
           if (b.manifest.requires.length) {
             request({ bundle: b, title: b.manifest.title }, true)

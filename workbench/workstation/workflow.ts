@@ -1,5 +1,13 @@
 import { pipe, t, reduce } from './sdk'
-import { evaluate, size, valid, limit, services } from './runtime'
+import {
+  service,
+  delegate,
+  evaluate,
+  size,
+  valid,
+  limit,
+  services,
+} from './runtime'
 import { policy, requireThat as check } from '../os/kernel'
 import { integer } from '../os/language'
 const traffic = reduce
@@ -72,7 +80,30 @@ function parse(line) {
   }
   return commands
 }
-export async function workflow(ctx, input, signal, progress) {
+const jobs = new Map<number, AbortController>()
+service('workflow', {
+  cancel: (_, c) => {
+    jobs.get(c.owner.id)?.abort()
+    return {}
+  },
+  async run({ input }, c) {
+    const id = c.owner.id
+    jobs.get(id)?.abort()
+    const job = new AbortController()
+    jobs.set(id, job)
+    const cancel = () => job.abort()
+    c.signal.addEventListener('abort', cancel)
+    try {
+      const result = await workflow({ call: delegate(c) }, input, job.signal)
+      job.signal.throwIfAborted()
+      return result
+    } finally {
+      c.signal.removeEventListener('abort', cancel)
+      if (jobs.get(id) === job) jobs.delete(id)
+    }
+  },
+})
+async function workflow(ctx, input, signal) {
   const fs = (k, v) => ctx.call('files', k, v)
   const resolve = (path) => fs('resolve', { base: 'root', path })
   const result = (rows, plan?) => ({ rows, plan })
@@ -99,8 +130,7 @@ export async function workflow(ctx, input, signal, progress) {
     if (cmd === 'cat' || cmd === 'open') {
       const n = await resolve(arg)
       if (cmd === 'open') {
-        ctx.openFile(n)
-        return result([n])
+        return { ...result([n]), open: n }
       }
       return result([(await fs('readText', { id: n.id })).text])
     }
@@ -201,7 +231,7 @@ export async function workflow(ctx, input, signal, progress) {
       rows.push(item)
       if (rows.length === max) break pages
     }
-    progress(count)
+    signal.throwIfAborted()
     if (cursor) await new Promise((resolve) => setTimeout(resolve, 0))
   } while (cursor)
   return result(rows, plan)

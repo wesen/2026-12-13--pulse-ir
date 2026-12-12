@@ -19,13 +19,9 @@ export function Terminal({ ctx }) {
     }
     say('Running')
     try {
-      const result = await ctx.workflow(
-        { ...ctx, openFile: (n) => ctx.open(association(n), n) },
-        input,
-        a.signal,
-        (n) => say(n + ' rows scanned'),
-      )
+      const result = await ctx.call('workflow', 'run', { input })
       if (!a.signal.aborted) {
+        if (result.open) ctx.open(association(result.open), result.open)
         set(result)
         say(result.rows.length + ' records')
         toggle(false)
@@ -67,6 +63,7 @@ export function Terminal({ ctx }) {
           type="button"
           onClick={() => {
             running.current?.abort()
+            ctx.call('workflow', 'cancel', {}).catch(ctx.error)
             say('Cancelled')
           }}
         >
@@ -85,14 +82,11 @@ export function Terminal({ ctx }) {
             {k}
           </button>
         ))}
-        {ctx
-          .inspect()
-          .programs.filter((p) => p.dialect === 'pipe/1')
-          .map((p, i) => (
-            <button key={i} onClick={() => run(p)}>
-              {p.name}
-            </button>
-          ))}
+        {ctx.programs('pipe/1').map((p, i) => (
+          <button key={i} onClick={() => run(p)}>
+            {p.name}
+          </button>
+        ))}
         <i />
         <button disabled={!data.plan} onClick={() => toggle(!wire)}>
           {wire ? 'Output' : 'Plan'}

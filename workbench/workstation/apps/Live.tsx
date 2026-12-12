@@ -51,15 +51,17 @@ export function Live({ ctx, windows }) {
         ) : data?.id === current?.id && data?.view ? (
           <>
             <div className="bar">
-              {['State', 'Widgets', 'View IR', 'Actions', 'Source'].map((k) => (
-                <button
-                  key={k}
-                  className={tab === k ? 'primary' : ''}
-                  onClick={() => select(k)}
-                >
-                  {k}
-                </button>
-              ))}
+              {['State', 'Widgets', 'View IR', 'Actions', 'CTK', 'Source'].map(
+                (k) => (
+                  <button
+                    key={k}
+                    className={tab === k ? 'primary' : ''}
+                    onClick={() => select(k)}
+                  >
+                    {k}
+                  </button>
+                ),
+              )}
             </div>
             <Code
               js={tab === 'Source'}
@@ -79,7 +81,9 @@ export function Live({ ctx, windows }) {
                       ? data.widgets
                       : tab === 'View IR'
                         ? data.view
-                        : data.actions
+                        : tab === 'CTK'
+                          ? data.analysis
+                          : data.actions
               }
             />
             <output>

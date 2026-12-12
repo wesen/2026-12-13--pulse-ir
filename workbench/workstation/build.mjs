@@ -27,6 +27,7 @@ await documentPage({
   styles: ['workstation/style.css'],
   resources: { sources: JSON.stringify(modules) },
   workers: {
+    model: 'workstation/model-compiler.worker.ts',
     builder: 'workstation/author.worker.ts',
     echo: 'workstation/echo.worker.ts',
     compiler: 'workstation/compiler.worker.ts',

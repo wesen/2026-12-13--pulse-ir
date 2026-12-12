@@ -15,6 +15,96 @@ const files = {
   Terminal: 'apps/Tools.tsx',
   Settings: 'apps/Settings.tsx',
 }
+function Processes({ snapshot, ctx, refresh }) {
+  const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
+  const [error, note] = useState('')
+  return (
+    <div className="process-table">
+      <div className="bar">
+        <strong>{owners.length} processes</strong>
+        <i />
+        <small>
+          {snapshot.windows.filter((w) => w.realm === 'Worker').length} model
+          workers · {snapshot.windows.length} windows
+        </small>
+      </div>
+      {error && <p>{error}</p>}
+      <table>
+        <thead>
+          <tr>
+            {['PID', 'Application', 'Realm', 'Resources', 'Grants', ''].map(
+              (k) => (
+                <th key={k}>{k}</th>
+              ),
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {owners.map((id: any) => {
+            const rows = snapshot.windows.filter((w) => w.owner === id)
+            const grants = snapshot.grants.filter(
+              (g) => g.valid && g.owner === id,
+            )
+            const voice = snapshot.instruments.find((v) => v.owner === id)
+            return (
+              <tr key={id}>
+                <td>#{id}</td>
+                <td>
+                  <strong>{rows.map((w) => w.title).join(' · ')}</strong>
+                  <br />
+                  <small>
+                    {rows
+                      .map(
+                        (w) =>
+                          'window ' +
+                          w.id +
+                          (w.revision ? ' / r' + w.revision : ''),
+                      )
+                      .join(', ')}
+                  </small>
+                </td>
+                <td>{rows[0].realm}</td>
+                <td>
+                  {voice?.live ? '● Playing · ' : ''}
+                  {rows.reduce((n, w) => n + w.subscriptions, 0)} streams
+                </td>
+                <td>{grants.map((g) => g.to).join(', ') || '—'}</td>
+                <td>
+                  {ctx.owner === id ? (
+                    <small>SELF</small>
+                  ) : (
+                    <button
+                      aria-label={'Terminate ' + rows[0].title}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            'Terminate ' +
+                              rows[0].title +
+                              ' and all its windows? Unsaved changes may be lost.',
+                          )
+                        )
+                          ctx
+                            .call('process', 'terminate', { owner: id })
+                            .then(refresh)
+                            .catch((e) => note(String(e)))
+                      }}
+                    >
+                      Terminate
+                    </button>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p>
+        Termination closes every window owned by the process and releases its
+        grants. Host tools share the desktop thread.
+      </p>
+    </div>
+  )
+}
 function Programs({ ctx, snapshot, initial }) {
   const [sources, setSources] = useState<any>({}),
     [target, pick] = useState(initial?.id ?? 'local.studio'),
@@ -342,17 +432,22 @@ export function Inspector({ ctx }) {
   return (
     <div className="page">
       <div className="bar">
-        {['Requests', 'Live UI', 'Programs', 'Permissions', 'Audio'].map(
-          (k) => (
-            <button
-              key={k}
-              onClick={() => select(k)}
-              className={tab === k ? 'primary' : ''}
-            >
-              {k}
-            </button>
-          ),
-        )}
+        {[
+          'Requests',
+          'Processes',
+          'Live UI',
+          'Programs',
+          'Permissions',
+          'Audio',
+        ].map((k) => (
+          <button
+            key={k}
+            onClick={() => select(k)}
+            className={tab === k ? 'primary' : ''}
+          >
+            {k}
+          </button>
+        ))}
         <i />
         <button onClick={() => pause(!paused)}>
           {paused ? 'Resume' : 'Pause'}
@@ -376,7 +471,9 @@ export function Inspector({ ctx }) {
         </button>
       </div>
       <div className="fill monitor">
-        {tab === 'Live UI' ? (
+        {tab === 'Processes' ? (
+          <Processes snapshot={snapshot} ctx={ctx} refresh={refresh} />
+        ) : tab === 'Live UI' ? (
           <Live ctx={ctx} windows={snapshot.windows} />
         ) : tab === 'Requests' ? (
           <Requests
@@ -400,8 +497,10 @@ export function Inspector({ ctx }) {
               <button
                 disabled={!g.valid}
                 onClick={() => {
-                  ctx.revoke(g.id)
-                  refresh()
+                  ctx
+                    .call('process', 'revoke', { id: g.id })
+                    .then(refresh)
+                    .catch(ctx.error)
                 }}
               >
                 {g.valid ? 'Revoke' : 'Revoked'}

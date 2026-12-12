@@ -44,7 +44,11 @@ export const catalog: any[] = [
   {
     title: 'Browser',
     component: Browser,
-    rights: { files: ['resolve', 'readText', 'read'] },
+    rights: {
+      hypertext: ['open'],
+      registry: ['list'],
+      files: ['resolve', 'readText', 'read'],
+    },
   },
   {
     title: 'Music Player',
@@ -63,6 +67,7 @@ export const catalog: any[] = [
     title: 'Terminal',
     component: Terminal,
     rights: {
+      workflow: ['run', 'cancel'],
       ui: ['list', 'inspect'],
       files: ['list', 'resolve', 'readText', 'mkdir'],
     },
@@ -79,7 +84,7 @@ export const catalog: any[] = [
     component: Inspector,
     width: 1010,
     height: 660,
-    rights: { ui: ['list', 'inspect'] },
+    rights: { ui: ['list', 'inspect'], process: ['terminate', 'revoke'] },
   },
   {
     title: 'Settings',

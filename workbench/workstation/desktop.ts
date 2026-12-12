@@ -1,5 +1,5 @@
 import { broker, service } from './runtime'
-import { mountModel } from './presentation'
+import { startProcess } from './process'
 import { requireThat as check } from '../os/kernel'
 
 export function desktop({
@@ -114,10 +114,10 @@ export function desktop({
   service('ui', {
     list: windows,
     inspect,
-    mount: ({ id, program }) => {
+    mount: async ({ id, program }, c) => {
       const w = entry(id)
       check(!w.session && w.model?.view === program, 'Invalid mount')
-      w.session = mountModel(
+      w.session = await startProcess(
         { bundle: w.app.bundle, model: w.model, input: w.ctx.input },
         w.api,
         (value) => {
@@ -125,6 +125,7 @@ export function desktop({
           w.revision = value.revision
           if (w.visible) dispatch('change', { id, revision: value.revision })
         },
+        c.signal,
       )
       return { id, program, revision: w.revision }
     },

@@ -897,3 +897,29 @@ header b {
 .ir .mini {
   width: 100%;
 }
+.process-table {
+  padding: 12px;
+}
+.process-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.process-table th {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.process-table td,
+.process-table th {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.process-table td:last-child {
+  text-align: right;
+}
+.process-table p {
+  opacity: 0.7;
+  font-size: 12px;
+}

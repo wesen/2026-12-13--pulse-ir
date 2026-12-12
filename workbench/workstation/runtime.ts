@@ -32,6 +32,12 @@ service('echo', {
 service('dialogs', {
   confirm: (x) => ({ confirmed: confirm(String(x.message)) }),
 })
+const clients = new Map<number, any>()
+export function delegate(c) {
+  const send = clients.get(c.owner.id)
+  check(send, 'Process closed')
+  return (alias, method, input) => send(alias, method, input, c)
+}
 export function connect(label: string, imports: any[]) {
   const owner = broker.owner()
   const cleanup = new Set<() => void>()
@@ -56,13 +62,18 @@ export function connect(label: string, imports: any[]) {
     )
     return g
   }
+  const send = (alias, method, x, parent?) =>
+    broker.send(grant(alias, method), method, x, parent)
+  clients.set(owner.id, send)
+  cleanup.add(() => clients.delete(owner.id))
   return {
     owner,
     close,
     cleanup,
     grant,
-    send: (alias, method, x, parent?) =>
-      broker.send(grant(alias, method), method, x, parent),
+    canSubmit: (count, parent) => broker.canSubmit(owner, count, parent),
+    fault: (message: string) => console.error(message),
+    send,
   }
 }
 export async function author(code) {
@@ -450,7 +461,7 @@ export function instance(bundle, model, api, update, report, input = null) {
       }
       parent.handler = model.handlers.find((h) => h.name === name).program
       execute(handler.code, env)
-      check(broker.canSubmit(api.owner, effects.length, parent), 'Mailbox full')
+      check(api.canSubmit(effects.length, parent), 'Mailbox full')
       stateOK(model.state, next)
       transition = {
         kind: handler.type,

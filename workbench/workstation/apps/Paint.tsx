@@ -37,7 +37,7 @@ export function Paint({ ctx }) {
       }
       const surface = await ctx.surface(
         c,
-        ctx.inspect().programs.filter((p) => p.dialect === 'brush/1'),
+        ctx.programs('brush/1'),
         controller.signal,
       )
       if (!live) {
