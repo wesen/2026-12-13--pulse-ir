@@ -7,7 +7,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/Browser.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/Files.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/Paint.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/graphics.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/sdk.ts
+      Note: Implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T15:42:24.308826765-05:00
@@ -70,3 +80,60 @@ Read design-doc and start with workbench/os/surface.tsx.
 ### Technical details
 
 GFX-01, GFX-02, WEB-01 are the primary gates.
+## Step 2. Implement graphics and local hypertext
+
+Built independent two-layer surfaces, stroke rollback and history, PNG interchange, image viewing and local hypertext.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-015 Step 1.
+
+**Assistant interpretation** Paint and reopen PNGs through scoped surfaces.
+
+**Inferred user intent** Resolve local pages and refresh referenced images.
+
+**Commit (code)** This entry accompanies the milestone implementation. See the next checkpoint or the parent changelog for its commit.
+
+### What I did
+
+- workbench/workstation/graphics.ts
+- workbench/workstation/apps/Paint.tsx
+- workbench/workstation/apps/Browser.tsx
+- workbench/workstation/apps/Files.tsx
+- workbench/workstation/sdk.ts
+
+### Why
+
+A user draws a curve in Paint, saves a PNG and embeds it in a Markdown note. The same note is open in Browser. Draw another curve and save again. Both previews should update. This exercise separates a mutable graphics surface, a committed file and a local resource locator. Each has a different lifetime and a different owner.
+
+### What worked
+
+Chrome drew three strokes, undid and redid, saved and reloaded a 960-wide PNG, blocked traversal, followed Welcome and loaded the relative Markdown image.
+
+### What didn't work
+
+The React focus update replaced anchors before click. Direct per-pixel expression decoding took 7.8–40.6 ms at radius 12 in two Chrome runs.
+
+### What I learned
+
+Kept link callbacks in a ref and bound numerical brush operations once per stamp. The final run measured 5.3, 4.5 and 2.4 ms. The 64 MiB undo budget permits at most one full 4096 square RGBA snapshot.
+
+### What was tricky to build
+
+Built independent two-layer surfaces, stroke rollback and history, PNG interchange, image viewing and local hypertext.
+
+### What warrants a second pair of eyes
+
+Extend built-in brush execution to verified guest brushes and CTK and add tiled history.
+
+### What should be done in the future
+
+Keep the remaining acceptance evidence open until it is demonstrated. Compose the sequencer using ordinary View and Action
+
+### Code review instructions
+
+Run pnpm typecheck and pnpm workstation under workbench. From the repository root run node with scripts/01-browser.cjs in this ticket followed by the path to Playwright. Inspect graphics.ts first.
+
+### Technical details
+
+GFX-01, GFX-02, WEB-01 · Handbook sections 9, 11.3, 12.4–5. Kept link callbacks in a ref and bound numerical brush operations once per stamp. The final run measured 5.3, 4.5 and 2.4 ms. The 64 MiB undo budget permits at most one full 4096 square RGBA snapshot.

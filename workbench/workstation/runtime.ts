@@ -125,6 +125,8 @@ export function valid(schema, x): boolean {
   }
 }
 export const functions = {
+  max: Math.max,
+  min: Math.min,
   field: (x, k) => {
     check(safe(k) && x != null && Object.hasOwn(x, k), 'Missing field ' + k)
     return x[k]

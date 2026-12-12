@@ -1,3 +1,4 @@
+import { surface } from './graphics'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -57,7 +58,7 @@ function close(id) {
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
 }
-function open(app, input?, directory?:string) {
+function open(app, input?, directory?: string) {
   const bundle = app.bundle,
     m = bundle?.manifest
   const imports =
@@ -82,6 +83,11 @@ function open(app, input?, directory?:string) {
       offset = active.size % 6
     const ctx: any = {
       watch,
+      surface,
+      apps: () => [
+        ...catalog.map((a) => a.title),
+        ...[...bundles.values()].map((x) => x.manifest.title),
+      ],
       mode: app.mode,
       error: console.error,
       id,
@@ -115,7 +121,9 @@ function open(app, input?, directory?:string) {
         if (g) broker.revoke(g)
       },
       install: (b) => {
-        if (b.manifest.requires.length) {request({bundle:b,title:b.manifest.title},true)}else{
+        if (b.manifest.requires.length) {
+          request({ bundle: b, title: b.manifest.title }, true)
+        } else {
           register(b)
           open({ bundle: b, title: b.manifest.title })
         }
@@ -144,18 +152,50 @@ function register(b) {
   verify(b)
   bundles.set(b.manifest.id, b)
 }
-let request:(app,install?:boolean)=>void
-function Permission({app,finish}){
- const folders=snapshot().filter(x=>!x.deleted&&x.kind==='directory')
- const need=app.bundle.manifest.requires.some(r=>r.source==='builtin:files')
- const [dir,select]=useState('Documents')
- const ref=React.useRef<HTMLDialogElement>(null)
- useEffect(()=>ref.current!.showModal(),[])
- return <dialog className="permission" ref={ref} onCancel={()=>finish(false)}>
- <small>PATCHOS / ACCESS REQUEST</small><h2>{app.title}</h2>
- {app.bundle.manifest.requires.map(r=><p key={r.name}><b>{r.source}</b><br/>{r.rights.join(" · ")}</p>)}
- {need&&<label>Allow access inside<select value={dir} onChange={e=>select(e.target.value)}>{folders.map(n=><option key={n.id} value={n.id}>{n.name} {n.id==='root'?'(whole workspace)':''}</option>)}</select></label>}
- <div className="line"><i/><button onClick={()=>finish(false)}>Cancel</button><button className="primary" onClick={()=>finish(true,need?dir:undefined)}>Allow and launch</button></div></dialog>
+let request: (app, install?: boolean) => void
+function Permission({ app, finish }) {
+  const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
+  const need = app.bundle.manifest.requires.some(
+    (r) => r.source === 'builtin:files',
+  )
+  const [dir, select] = useState('Documents')
+  const ref = React.useRef<HTMLDialogElement>(null)
+  useEffect(() => ref.current!.showModal(), [])
+  return (
+    <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
+      <small>PATCHOS / ACCESS REQUEST</small>
+      <h2>{app.title}</h2>
+      {app.bundle.manifest.requires.map((r) => (
+        <p key={r.name}>
+          <b>{r.source}</b>
+          <br />
+          {r.rights.join(' · ')}
+        </p>
+      ))}
+      {need && (
+        <label>
+          Allow access inside
+          <select value={dir} onChange={(e) => select(e.target.value)}>
+            {folders.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.name} {n.id === 'root' ? '(whole workspace)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="line">
+        <i />
+        <button onClick={() => finish(false)}>Cancel</button>
+        <button
+          className="primary"
+          onClick={() => finish(true, need ? dir : undefined)}
+        >
+          Allow and launch
+        </button>
+      </div>
+    </dialog>
+  )
 }
 class Boundary extends React.Component<any, any> {
   state = { error: '' }
@@ -241,8 +281,8 @@ function Window({ w, z }) {
 }
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
-  const [pending,ask]=useState<any>()
-  request=(app,install=false)=>ask({app,install})
+  const [pending, ask] = useState<any>()
+  request = (app, install = false) => ask({ app, install })
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
@@ -257,7 +297,8 @@ function Desktop() {
   ]
   const launch = (a, input?) => {
     try {
-      if(a.bundle?.manifest.requires.length)request(a);else open(a,input)
+      if (a.bundle?.manifest.requires.length) request(a)
+      else open(a, input)
       show(false)
       warn('')
     } catch (e) {
@@ -292,7 +333,21 @@ function Desktop() {
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>
       </header>
-      {pending&&<Permission app={pending.app} finish={(allow,dir)=>{ask(null);if(allow)try{if(pending.install)register(pending.app.bundle);open(pending.app,undefined,dir)}catch(e){warn(String(e))}}}/>}
+      {pending && (
+        <Permission
+          app={pending.app}
+          finish={(allow, dir) => {
+            ask(null)
+            if (allow)
+              try {
+                if (pending.install) register(pending.app.bundle)
+                open(pending.app, undefined, dir)
+              } catch (e) {
+                warn(String(e))
+              }
+          }}
+        />
+      )}
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>

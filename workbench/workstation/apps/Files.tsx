@@ -1,3 +1,10 @@
+function decoded(raw) {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
 import { useEffect, useRef, useState } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { javascript } from '@codemirror/lang-javascript'
@@ -284,6 +291,8 @@ for (const [rule, attr] of [
 }
 export function Preview({ text, base, ctx, navigate }) {
   const ref = useRef<HTMLDivElement>(null)
+  const route = useRef(navigate)
+  route.current = navigate
   useEffect(() => {
     const el = ref.current!
     let live = true
@@ -294,14 +303,14 @@ export function Preview({ text, base, ctx, navigate }) {
         a.href = '#'
         a.onclick = (e) => {
           e.preventDefault()
-          navigate(a.dataset.link)
+          route.current(a.dataset.link)
         }
       }
       for (const img of el.querySelectorAll('img')) {
         const raw = img.dataset.link
         if (!raw || raw.includes(':') || raw.startsWith('//')) continue
         ctx
-          .call('files', 'resolve', { base, path: decodeURIComponent(raw) })
+          .call('files', 'resolve', { base, path: decoded(raw) })
           .then((n) =>
             n.mime === 'image/png'
               ? ctx.call('files', 'read', { id: n.id })
@@ -330,7 +339,7 @@ export function Preview({ text, base, ctx, navigate }) {
       off()
       urls.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [text, base, ctx, navigate])
+  }, [text, base, ctx])
   return <article ref={ref} className="paper fill" />
 }
 function TextEditor({ initial, name, change, editor }) {

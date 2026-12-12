@@ -299,3 +299,18 @@ export const text = program('text', {
   },
 })
 Object.assign(PatchSDK, { query, text })
+export const brush = program('brush', {
+  footprint: (w, value) => (w.footprint = value),
+  pixel: (w, f) =>
+    (w.pixel = f({
+      dx: E('param', 'dx'),
+      dy: E('param', 'dy'),
+      pressure: E('param', 'pressure'),
+      params: context().params,
+      math: {
+        ...constructors('max min sub add mul div', (k, ...a) => E(k, ...a)),
+        rgba: (...values) => values,
+      },
+    })),
+})
+PatchSDK.brush = brush

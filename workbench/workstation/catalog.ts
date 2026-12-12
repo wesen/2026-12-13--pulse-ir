@@ -1,3 +1,5 @@
+import { Browser } from './apps/Browser'
+import { Paint, Viewer } from './apps/Paint'
 import { Builder } from './apps/Builder'
 import { Files, Document } from './apps/Files'
 import { fileRights } from './files'
@@ -21,6 +23,23 @@ export const catalog: any[] = [
       documents: ['transform'],
     },
   })),
+  {
+    title: 'Paint',
+    component: Paint,
+    rights: { files: ['read', 'createFile', 'write'] },
+    width: 940,
+    height: 675,
+  },
+  {
+    title: 'Image Viewer',
+    component: Viewer,
+    rights: { files: ['list', 'read'] },
+  },
+  {
+    title: 'Browser',
+    component: Browser,
+    rights: { files: ['resolve', 'readText', 'read'] },
+  },
   {
     title: 'App Studio',
     icon: '{ }',
