@@ -1,0 +1,116 @@
+.tools,
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--hair);
+}
+.tools.top {
+  padding: 14px;
+}
+.logo {
+  font: bold 24px Arial;
+  letter-spacing: -1.4px;
+  margin-right: 14px;
+}
+.logo span,
+[role='status'] {
+  color: var(--accent);
+}
+.readout {
+  font: 12px var(--font-code);
+  overflow-wrap: anywhere;
+}
+.monitor .readout {
+  border-top: 1px solid var(--hair);
+  border-bottom: 0;
+}
+.tools .btn,
+select {
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  padding: 6px 10px;
+  border-radius: 0;
+  font-weight: bold;
+  cursor: pointer;
+}
+.tools .btn.solid,
+.tools .btn:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tilebody > div,
+.monitor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.tilebody textarea,
+.tilebody pre {
+  margin: 0;
+  flex: 1;
+  border: none;
+  resize: none;
+  padding: 14px;
+  background: var(--code-bg);
+  color: var(--ink);
+  font: 13px/1.55 var(--font-code);
+  tab-size: 2;
+  overflow: auto;
+}
+.tilebody textarea {
+  white-space: pre;
+  outline-offset: -2px;
+}
+.monitor canvas {
+  width: 100%;
+  min-height: 100px;
+  flex: 1;
+  height: 0;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.tools input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.tools label:focus-within {
+  outline: 1px solid;
+}
+.tools input[type='range'] {
+  width: 84px;
+  vertical-align: middle;
+  accent-color: var(--ink);
+}
+article,
+.proof {
+  padding: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+article p,
+.proof p {
+  margin: 12px 0;
+  max-width: 60ch;
+}
+.proof table {
+  width: 100%;
+  text-align: left;
+  font: 12px/2 var(--font-code);
+  border-collapse: collapse;
+}
+.proof td {
+  border-top: 1px solid var(--hair);
+}

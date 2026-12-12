@@ -145,3 +145,60 @@ Compare sources/packages/pulse/src/ctk.mjs with workbench/pulse/src/ctk.mjs. Rea
 The probe used esbuild conditions ['ctk-source'] and a single worker bundle. The comparison runs both engines in one realm so the private provenance checks apply.
 
 **Build follow-up.** A simpler `pnpm check` using the esbuild CLI failed with `Could not resolve "@go-go-golems/compiler-toolkit"` from backend/src/wasm/pipeline.ts. Using --preserve-symlinks kept resolution inside workbench/node_modules and passed the same 17 cases. Adopted that option for both bundles in place of nodePaths.
+
+## Step 3: Make the experiment audible from disk
+
+Compiler checkpoint **4218982** supplied the kernels. I reused CTK's Dock, Kiln styles, compressed blobs and singleHtml. The resulting React page has a synth, local file input, dry monitoring, two analyser traces and a live connection to the compiled module.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Test both synthetic and file-backed listening in one artifact.
+
+**Inferred user intent** Make A/B comparisons while reading the IR.
+
+### What I did
+
+- Built React portals into the CTK tiles and separated Redux draft/report state from browser handles.
+- Rendered sixteen eighth notes to an AudioBuffer. Both sources loop through the same mono graph.
+- Used the ticket's scripts/01-listen.cjs to exercise the generated file directly. Reviewed the waveform screenshot.
+
+### Why
+
+A rendered phrase removes timer jitter and makes the file player the only transport. The toolkit dock already owns split, tab and layout state.
+
+### What worked
+
+- pnpm build emitted 471,797 bytes. Playwright 1.61.1 with Chrome 138.0.7204.168 reported Playing for synth and tone.wav at 48 kHz. The bypass label switched to Dry.
+- A 44.1 kHz mono, 16-bit, one-second 440 Hz fixture through Comb / metal gave positive scope peaks 0.30513 input and 0.45339 processed in the observed frame. These are sampled windows, not gain guarantees.
+
+### What didn't work
+
+- `pnpm build` with preserveSymlinks failed with `Could not resolve "scheduler"` inside react-dom-client.production.js. Restored nodePaths for the browser build so pnpm dependencies resolve normally. The compiler-only check retains preserveSymlinks.
+- `node $T/scripts/01-listen.cjs /home/manuel/.npm/_npx/420ff84f11983ee5/node_modules/playwright` initially hit `setsockopt: Operation not permitted (1)`. Escalated the same local check.
+- The file page compiled but reported `AbortError: Unable to load a worklet's module.` and the WAV wait reported `page.waitForFunction: Timeout 5000ms exceeded.` A data URL with data: in script-src worked. Removing the policy change reproduced the failure. Restoring it passed.
+
+### What I learned
+
+A successful worker install does not establish worklet loading. A playing label alone also says little about the signal. Sampling the existing analyser calls gave evidence of both signals.
+
+### What was tricky to build
+
+Detached tile bodies are rebuilt during layout changes. Stable portal elements preserve the editor. Player identity prevents a stale async load from claiming the current status.
+
+### What warrants a second pair of eyes
+
+Review build.mjs when updating the toolkit policy template. The data URL allowance applies to script-src. Never build a script from user JSON.
+
+### What should be done in the future
+
+Try a musician's recording by ear. The automated check measured digital samples only.
+
+### Code review instructions
+
+Open workbench/dist/pulse.html, load Comb / metal, toggle Wet, then select Lowering from Layout. Inspect Player.start and the monitor.
+
+### Technical details
+
+T is the ticket directory. The browser script takes a local Playwright package path. Prettier 3.5.3 formatted new UI and probe files. No toolkit source changes were needed.
