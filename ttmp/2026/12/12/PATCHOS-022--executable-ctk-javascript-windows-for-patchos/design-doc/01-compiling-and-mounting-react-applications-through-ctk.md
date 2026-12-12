@@ -1,7 +1,7 @@
 ---
 Title: Compiling and mounting React applications through CTK
 Ticket: PATCHOS-022
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: design-doc
@@ -12,11 +12,19 @@ RelatedFiles:
       Note: Source compiler
     - Path: repo://compiler-toolkit/apps/js/src/runtime.ts
       Note: Host execution
+    - Path: repo://workbench/bytecode.ts
+      Note: CTK transport and source positions
+    - Path: repo://workbench/workstation/ReactSession.tsx
+      Note: React host and scope lifetime
+    - Path: repo://workbench/workstation/apps/examples.ts
+      Note: Three complete JSX applications
     - Path: repo://workbench/workstation/desktop.ts
       Note: Mount boundary
+    - Path: repo://workbench/workstation/jsx.ts
+      Note: Component compiler
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-12-12T18:23:50.166373104-05:00
+Summary: How a JSX string becomes CTK bytecode, crosses ui.mount, calls real services and renders through React.
+LastUpdated: 2026-12-12T18:45:23.397046863-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -136,3 +144,85 @@ Commit the design, compiler and transport, service and renderer, then applicatio
 - A hostile-code sandbox needs isolation beyond the shared React host.
 - General npm imports and class components are outside the self-contained component grammar.
 - A Wasm backend for JS would require a host object interface. Audio retains its existing Wasm compilation.
+
+## Implementation notes and measured results
+
+### Read the running program
+
+Refresh the [local workstation](http://127.0.0.1:8173/patchos.html) or open `workbench/workstation/dist/patchos.html`. Launch Counter. Click Increment twice. Use the `</>` button in its title bar. The Inspector selects the live application instance. You can distinguish two otherwise identical counters by the window number and process ID.
+
+- **JSX** is the component source as received by the compiler. **Package** is the outer builder script. For example, the Synth Studio builder interpolates the initial notes before compiling the component. The JSX therefore contains the concrete initial values.
+- **Calls** shows the invocation count of each interpreted function. Select a name to inspect that function in **ign IR**. Expand a row with an origin to read the bytecode instruction and its offset within that function. Some compiler-generated operations have no bytecode source.
+- **Bytecode** groups instructions by function. Expand a row marked `L` to read the corresponding JSX line. The mapping uses CTK positions in Sucrase's output and relies on preserved line breaks. It does not recover original columns. YAML shows the full serialized value even when a section is selected.
+- **Assets** appears when a window's package also supplies programs for services. In Synth Studio, compare the Score under Assets with the Score sent on Play. The latter travels with the current pitch, gate and waveform arguments.
+
+![Opening an instruction at its JSX source](../sources/screenshots/022-bytecode.png)
+
+For request history, start **Capture bodies** before launching a new window. Select `desktop → ui.mount` and inspect Input. Under `$.executable` the request contains a complete `ctk-js/1` object. The accompanying program name remains the reference into the bound bundle. A closed window cannot answer `ui.inspect`. Previously recorded requests remain readable until eviction or clearing. Stop capture when finished. Captures can include application text and file contents.
+
+### Exact representation at the service boundary
+
+The diagram below abbreviates the first function. Instruction symbols refer to operands whose names CTK preserves, such as a runtime operation. Both the instructions and the position records are arrays in the wire format.
+
+```text
+ui.mount
+  id                  window number
+  program             "@main/react"
+  executable
+    name              "@main/react"
+    dialect           "ctk-js/1"
+    wire
+      jsx             inner script
+      root            address of main
+      strict          CTK strictness flag
+      functions[]
+        id, name, address, key
+        parameterCount, registerCount
+        constants, handlers
+        positions[]   [bytecode offset, transformed JS offset, JSX line]
+        code[]        [offset, size, opcode, scale, operands, symbols]
+```
+
+The browser compiler is pinned to the JS frontend in the CTK submodule. `workbench/toolkit.mjs` rewrites only the synchronous hashing dependency during browser bundling. A toolkit upgrade should review this hook and the bytecode table together. Rebuild installed executable packages if their bytecode differs. The checked version deliberately refuses to execute a stored artifact that no longer matches the compiler output for its JSX. Startup leaves an incompatible registration out of the launcher and reports the diagnostic to the console.
+
+The registry assigns each registration a generation. The desktop passes that number on launch, and the registry compares it with the resolved package. This prevents an old consent dialog from approving an intervening replacement with the same ID. Shipped examples without permissions can run immediately. Other executable packages require approval even with an empty service list. The stored outer source is available for editing. Building it is a separate trusted action.
+
+### Code tour
+
+| Path under workbench | Entry point | Review question |
+| --- | --- | --- |
+| `workstation/sdk.ts` | `app().react` | Which window names the program? |
+| `workstation/runtime.ts` | `author`, `checkPackage`, `compileWindows` | Is the input an author script or a serialized package? |
+| `workstation/jsx.ts` | `compileComponent` | Were any nested functions refused? |
+| `bytecode.ts` | `encode`, `decode`, `bytecodeListing` | How does the pinned opcode table recover instruction types? |
+| `workstation/desktop.ts` | `registry.launch`, `desktop.openWindow`, `ui.mount` | Does the cloned executable match the selected window? |
+| `workstation/ReactSession.tsx` | `startReact` | What can a component call, and what closes with its window? |
+| `workstation/main.tsx` | `windows`, `allocate`, `release` | Where is the stable element stored? |
+| `workstation/apps/Live.tsx` | `ComponentProgram` | Which values are snapshots and which change with execution? |
+| `workstation/apps/Data.tsx` | `packageLanguage`, `Code` | How do template strings and IR listings share the viewer? |
+| `workstation/apps/examples.ts` | `examples` | How do the three components express user interactions? |
+| `workstation/apps/views.ts` | `viewExamples`, `instrumentPrograms` | Which Score and Frame resources are shared with the declarative demos? |
+
+### Reproduce the measurements
+
+Run the following commands from the repository root with the submodule checked out and pnpm dependencies installed. The browser script takes a local Playwright module directory and starts Chrome in an offline, disposable context.
+
+```sh
+cd workbench
+pnpm typecheck
+pnpm workstation
+pnpm check:workstation
+pnpm check:os
+cd ..
+node ttmp/2026/12/12/PATCHOS-022--*/scripts/01-components.cjs /path/to/playwright
+```
+
+The final packed file measured 2,037,568 bytes, up 562,104 bytes from the pre-ticket page. The table measures UTF-8 JSON for the executable wire alone. It excludes the outer manifest, capture metadata and any additional Score or Frame resource.
+
+| Application | Translated functions | Wire bytes |
+| --- | ---: | ---: |
+| Counter | 5 | 7,359 |
+| Inventory | 24 | 53,142 |
+| Synth Studio | 22 | 49,988 |
+
+The measured programs fit the original program budget without changing kernel limits. The browser exercised the actual React dispatcher, IndexedDB file services, synth compiler and AudioWorklet. The Calls table counts interpreter entries. It does not establish a CPU percentage or a per-function execution time. See the [diary](../reference/01-diary.md) for the screenshot sequence and failure notes.

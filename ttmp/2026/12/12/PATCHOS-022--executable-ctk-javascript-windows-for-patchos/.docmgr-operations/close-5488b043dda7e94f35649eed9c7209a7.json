@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "02f8ad8af952ccfd4b69383eb0dce686bac534bab7bda1d816db49195749a508",
+  "request": {
+    "ticket": "PATCHOS-022",
+    "status": "complete",
+    "intent": "",
+    "entry": "Completed the CTK React runtime and three app ports. Verified function navigation, file and audio services, offline authoring, trust review and restore. Guide and diary include measurements and screenshots."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-5488b043dda7e94f35649eed9c7209a7",
+    "state": "committed",
+    "created_at": "2026-12-12T23:45:12.341200217Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "d83dde9911ff5a620c1e6efd4bd16e9e629e0a39054a18ed4d89d3ab4175bf39",
+      "index.md": "f2fcef68e2a780d46808d17b1ff7e6d0c82b3c32b61bff1c107310ed66bf4a56"
+    },
+    "after": {
+      "changelog.md": "2d7f46e86033700d2f406129c46fb76ca80f4b36a42c4ec3be312b3078e44738",
+      "index.md": "ec89bd0a2de8425494cf5dc7a3783e0b210e75cdc518038502aef1cb05fb5eb5"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "d83dde9911ff5a620c1e6efd4bd16e9e629e0a39054a18ed4d89d3ab4175bf39",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKRGVzaWduZWQgZXhlY3V0YWJsZSBSZWFjdCB3aW5kb3dzLCBicm93c2VyIHBhY2thZ2luZywgaW5zcGVjdGlvbiBhbmQgdGhlIHRydXN0IGJvdW5kYXJ5LgoKIyMgMjAyNi0xMi0xMgoKQWRkZWQgb2ZmbGluZSBKU1ggY29tcGlsYXRpb24sIHZlcmlmaWVkIENUSyB0cmFuc3BvcnQgYW5kIGNoZWNrcyBmb3Igc3RvcmVkIGV4ZWN1dGFibGVzLgoKIyMgMjAyNi0xMi0xMgoKQWRkZWQgdHJ1c3RlZCBDVEsgUmVhY3Qgc2Vzc2lvbnMsIGdyYW50LXNjb3BlZCBjYWxscywgcHJvZ3JhbS1hd2FyZSBtb3VudCByZXF1ZXN0cyBhbmQgbGl2ZSBpbnN0cnVjdGlvbiBpbnNwZWN0aW9uLiBWZXJpZmllZCBpbmRlcGVuZGVudCBDb3VudGVyIGxhdW5jaGVzLgoKIyMgMjAyNi0xMi0xMgoKUG9ydGVkIEludmVudG9yeSBhbmQgU3ludGggU3R1ZGlvLCBhZGRlZCBtaXhlZCBKU1ggZWRpdGluZywgcmV0YWluZWQgVmlldyBJUiBleGFtcGxlcyBhbmQgdmVyaWZpZWQgcmVhbCBzZXJ2aWNlIHJvdXRlcyBwbHVzIHBhY2thZ2Ugcm91bmQgdHJpcHMgaW4gb2ZmbGluZSBDaHJvbWUuCgojIyAyMDI2LTEyLTEyCgpDb21wbGV0ZWQgdGhlIENUSyBSZWFjdCBydW50aW1lIGFuZCB0aHJlZSBhcHAgcG9ydHMuIFZlcmlmaWVkIGZ1bmN0aW9uIG5hdmlnYXRpb24sIGZpbGUgYW5kIGF1ZGlvIHNlcnZpY2VzLCBvZmZsaW5lIGF1dGhvcmluZywgdHJ1c3QgcmV2aWV3IGFuZCByZXN0b3JlLiBHdWlkZSBhbmQgZGlhcnkgaW5jbHVkZSBtZWFzdXJlbWVudHMgYW5kIHNjcmVlbnNob3RzLgo="
+    },
+    {
+      "path": "index.md",
+      "before": "f2fcef68e2a780d46808d17b1ff7e6d0c82b3c32b61bff1c107310ed66bf4a56",
+      "after": "LS0tClRpdGxlOiBFeGVjdXRhYmxlIENUSyBKYXZhU2NyaXB0IHdpbmRvd3MgZm9yIFBhdGNoT1MKVGlja2V0OiBQQVRDSE9TLTAyMgpTdGF0dXM6IGNvbXBsZXRlClRvcGljczoKICAgIC0gcHVsc2UKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6CiAgICAtIFBhdGg6IHJlcG86Ly93b3JrYmVuY2gvd29ya3N0YXRpb24vUmVhY3RTZXNzaW9uLnRzeAogICAgICBOb3RlOiBDVEsgY29tcG9uZW50IGV4ZWN1dGlvbgogICAgLSBQYXRoOiByZXBvOi8vd29ya2JlbmNoL3dvcmtzdGF0aW9uL2FwcHMvQnVpbGRlci50c3gKICAgICAgTm90ZTogQXV0aG9yaW5nIGFuZCBpbXBvcnQKICAgIC0gUGF0aDogcmVwbzovL3dvcmtiZW5jaC93b3Jrc3RhdGlvbi9tYWluLnRzeAogICAgICBOb3RlOiBSZWdpc3RyYXRpb24gYW5kIHBlcm1pc3Npb24gcmV2aWV3CiAgICAtIFBhdGg6IHJlcG86Ly93b3JrYmVuY2gvd29ya3N0YXRpb24vcnVudGltZS50cwogICAgICBOb3RlOiBQYWNrYWdlIHByZXBhcmF0aW9uCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogRXhlY3V0YWJsZSBDVEsgUmVhY3QgYXBwbGljYXRpb25zIHdpdGggYSBicm93c2VyIGNvbXBpbGVyLCB3aW5kb3ctc2NvcGVkIHNlcnZpY2VzIGFuZCBsaXZlIElSIGluc3BlY3Rpb24uCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTEyVDE4OjQ1OjEyLjM0MTEzNDUyNC0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBFeGVjdXRhYmxlIENUSyBKYXZhU2NyaXB0IHdpbmRvd3MgZm9yIFBhdGNoT1MKCiMjIE92ZXJ2aWV3CgpDb21waWxlIHRydXN0ZWQgUmVhY3QgY29tcG9uZW50cyBpbnNpZGUgdGhlIG9mZmxpbmUgd29ya3N0YXRpb24sIHNlbmQgQ1RLIGJ5dGVjb2RlIHRocm91Z2ggdGhlIGJyb2tlciBhbmQgaW5zcGVjdCBleGVjdXRpb24gaW4gdGhlIHJ1bm5pbmcgZGVza3RvcC4gVXNlIENvdW50ZXIsIEludmVudG9yeSBhbmQgU3ludGggU3R1ZGlvIGFzIGludGVncmF0aW9uIGNhc2VzLiBLZWVwIHRoZSBkZWNsYXJhdGl2ZSBVSSBhbmQgc3BlY2lhbGl6ZWQgc2VydmljZSBwcm9ncmFtcyBhdmFpbGFibGUuCgotIFtEZXNpZ24gYW5kIGltcGxlbWVudGF0aW9uIGd1aWRlXShkZXNpZ24tZG9jLzAxLWNvbXBpbGluZy1hbmQtbW91bnRpbmctcmVhY3QtYXBwbGljYXRpb25zLXRocm91Z2gtY3RrLm1kKQotIFtJbnZlc3RpZ2F0aW9uIGRpYXJ5XShyZWZlcmVuY2UvMDEtZGlhcnkubWQpCi0gW1Rhc2tzXSh0YXNrcy5tZCkKLSBbQ2hhbmdlIGhpc3RvcnldKGNoYW5nZWxvZy5tZCkK"
+    }
+  ]
+}

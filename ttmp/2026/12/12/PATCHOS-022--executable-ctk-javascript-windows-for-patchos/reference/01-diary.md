@@ -1,16 +1,22 @@
 ---
 Title: Diary
 Ticket: PATCHOS-022
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-patchos/scripts/01-components.cjs
+      Note: Offline integration exercise
+    - Path: repo://workbench/workstation/apps/Live.tsx
+      Note: Program browser and counts
+    - Path: repo://workbench/workstation/check.ts
+      Note: Transport and translation checks
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-12-12T18:23:50.270853573-05:00
+Summary: Compiler, runtime, application ports and offline Chrome evidence with screenshots.
+LastUpdated: 2026-12-12T18:45:23.552905017-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -24,13 +30,15 @@ I traced the existing named mount through the desktop and read the previous CTK 
 
 ### Prompt Context
 
-**User prompt** > ok, Create a new ticket + design doc, then implement and commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)
+**User prompt**
+
+> ok, Create a new ticket + design doc, then implement and commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)
 
 **Assistant interpretation** Implement the CTK JS runtime proposed immediately before this request, including three applications and inspection.
 
 **Inferred user intent** Write normal components and see what crosses the UI service boundary.
 
-**Commit (code)** Design checkpoint based on dbec3a7.
+**Commit (code)** 6503a67 · Design checkpoint based on dbec3a7.
 
 ### What I did
 
@@ -84,7 +92,7 @@ I wired the compiler into the offline packaging process. The new author operatio
 
 **Inferred user intent** Capture and inspect an executable object independent of any open desktop window.
 
-**Commit (code)** Design 6503a67. Compiler changes are included with this entry.
+**Commit (code)** a9f2cd4 · Compile JSX offline and package CTK JavaScript bytecode.
 
 ### What I did
 
@@ -100,7 +108,7 @@ The browser needs synchronous function keys. CTK derives them from SHA-256, so t
 
 ### What didn't work
 
-`cd workbench && pnpm typecheck` first reported `workstation/sdk.ts(243,5): error TS1005: \',\' expected.` Fixed the method separator. The next run reported `TS2307: Cannot find module \'@go-go-golems/compiler-toolkit\'` and `TS2591: Cannot find name \'node:crypto\'` in the submodule. Added workbench paths to the linked packages, Acorn and Node declarations. The deliberate unsupported input reported `load at line 1: CTK cannot compile an async function`.
+`cd workbench && pnpm typecheck` first reported `workstation/sdk.ts(243,5): error TS1005: ',' expected.` Fixed the method separator. The next run reported `TS2307: Cannot find module '@go-go-golems/compiler-toolkit'` and `TS2591: Cannot find name 'node:crypto'` in the submodule. Added workbench paths to the linked packages, Acorn and Node declarations. The deliberate unsupported input reported `load at line 1: CTK cannot compile an async function`.
 
 ### What I learned
 
@@ -138,7 +146,7 @@ The desktop now submits an executable object on a real ui.mount call. The UI ser
 
 **Inferred user intent** See real application code and understand what is executing in a window.
 
-**Commit (code)** Compiler a9f2cd4. This checkpoint adds the component session and Inspector.
+**Commit (code)** aa4b93c · Mount CTK React windows and expose bytecode, ign origins and runtime calls.
 
 ### What I did
 
@@ -192,7 +200,7 @@ Inventory and Synth Studio now use the executable mount path. The earlier View I
 
 **Inferred user intent** Exercise storage, streams, audio and editing across the full application lifecycle.
 
-**Commit (code)** aa4b93c added the host and Counter. This step includes the other component ports and the expanded browser exercise.
+**Commit (code)** 2a53885 · Run Inventory and Synth Studio on CTK and edit embedded JSX in App Studio.
 
 ### What I did
 
@@ -233,3 +241,79 @@ Run `node ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-pat
 ### Technical details
 
 The runtime counts function invocations. For the observed Studio run React invoked the Studio function nine times and Step 144 times. Sixteen controls per render explain the relationship. The table does not measure CPU time.
+
+## Step 5. Trace execution back to the JSX and close the ticket
+
+The last pass makes the larger programs navigable. The shared printer can start a new section for each function and attach an origin to an instruction. The browser check follows those links from live calls to ign and from bytecode to JSX.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Leave a browsable demonstration and an exact path to reproduce it.
+
+**Inferred user intent** Review the source and behavior of a running program without reading every field in the wire format.
+
+**Commit (code)** 2a53885 · Inventory, Synth Studio and JSX editing. 82c4ae7 · Instruction and function navigation.
+
+### What I did
+
+Added function-level sections to bytecode, click-through from the call table, and inline source disclosure. Marked an imported package as such in the selector. Validated the single-file page and recorded nine captures from its offline Chrome run.
+
+### Why
+
+The initial listing contained every function together. A named function filter shortens the route from a high call count to the corresponding code. An origin attaches explanatory text only to rows for which CTK actually recorded a position.
+
+### What worked
+
+`pnpm typecheck`, `pnpm workstation`, `pnpm check:workstation` and `pnpm check:os` passed. The ticket script passed all five groups and reported no page exceptions. The final Inventory wire is 53,142 bytes after the update count label change. The three apps translated 51 functions altogether. The local URL served the same bytes as the packed page.
+
+### What didn't work
+
+The first permission screenshot showed the previous Counter selector after importing Proof. I changed the selector to display Imported package. The final browser run repeated the export and import, rejection, approval, grant and restore checks.
+
+### What I learned
+
+Function invocation counts include updater closures, component invocations and iterator callbacks. A call to Step is a render of one cell. It does not count an output audio sample.
+
+### What was tricky to build
+
+CTK stores source locations on individual instructions. The viewer shows those exact locations where present. An ign instruction identifies the originating bytecode offset within a named function. Some synthetic instructions have no additional detail.
+
+### What warrants a second pair of eyes
+
+The application receives native React and other host objects. Only launch trusted packages. CTK fuel and the broker support bounded individual operations, while this shared-thread model cannot preempt arbitrary host execution.
+
+### What should be done in the future
+
+Keep the browser bundle hook and the serialization contract in review together during CTK upgrades. Native async functions remain future compiler work.
+
+### Code review instructions
+
+Start with the guide and the package examples. Launch a fresh Counter while recording bodies. Inspect the actual Input and try a function from Calls. Rebuild with `pnpm workstation` in workbench and run the browser exercise from Step 4.
+
+### Technical details
+
+The final HTML measured 2,037,568 bytes. `curl -fsS http://127.0.0.1:8173/patchos.html | cmp - workbench/workstation/dist/patchos.html` returned success. SHA-256 was `45c871ed425dfadea8cbbe2daec2c2b1d53c46c43a032a777aba298c07b92cca`. Rebuilds can change the packed bytes.
+
+#### Source and execution
+
+![App Studio highlights JSX inside the package](../sources/screenshots/022-builder.png)
+
+![Launch consent for an imported executable](../sources/screenshots/022-trust.png)
+
+![Captured mount input with its executable](../sources/screenshots/022-mount.png)
+
+![Bytecode row expanded to show the JSX line](../sources/screenshots/022-bytecode.png)
+
+![An ign operation and its originating bytecode](../sources/screenshots/022-ign.png)
+
+#### Service behavior
+
+![Inventory after two observed directory writes](../sources/screenshots/022-inventory.png)
+
+![Synth Studio playing the edited sequence](../sources/screenshots/022-studio.png)
+
+![The captured Score sent to the synth](../sources/screenshots/022-score.png)
+
+![Live per-function counts for Synth Studio](../sources/screenshots/022-calls.png)

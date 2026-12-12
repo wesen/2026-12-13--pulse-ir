@@ -1,16 +1,24 @@
 ---
 Title: Executable CTK JavaScript windows for PatchOS
 Ticket: PATCHOS-022
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/ReactSession.tsx
+      Note: CTK component execution
+    - Path: repo://workbench/workstation/apps/Builder.tsx
+      Note: Authoring and import
+    - Path: repo://workbench/workstation/main.tsx
+      Note: Registration and permission review
+    - Path: repo://workbench/workstation/runtime.ts
+      Note: Package preparation
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-12-12T18:23:50.058985164-05:00
+Summary: Executable CTK React applications with a browser compiler, window-scoped services and live IR inspection.
+LastUpdated: 2026-12-12T18:45:12.341134524-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
