@@ -78,3 +78,33 @@ Run node on scripts/01-trace.mjs from the repository root after installing the w
 ### Technical details
 
 The synthetic line numbers are one-based operation ordinals within a block. The live proof uses zero-based indices. The probe re-emits kept trees solely to observe locations discarded by the pipeline. The proposed product emits once.
+
+## Step 2: Publish the intern guide
+
+I used the clicked multiply and ring read as the entry points for the guide. The PDF can be read independently of the captured HTML. The examples distinguish source position, data dependency, compiler origin and measured execution.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Deliver an implementable design and offline reading copy.
+
+**Inferred user intent** Give an intern a reliable sequence for adding traceable authoring and inspection.
+
+### Evidence and commits
+
+- Experiment commit ae3a356 contains the captured reader, sources and initial diary.
+- `docmgr doctor --ticket PULSE-002 --stale-after 30` reported All checks passed.
+- `remarquee upload bundle` with depth-two table of contents exited 0.
+
+```text
+OK: uploaded PULSE-002 From JavaScript to Sound.pdf -> /ai/2026/12/12/PULSE-002
+```
+
+### Noteworthy decisions or failures
+
+The PDF is the guide. Browser interactions stay in the ticket's HTML companion. Cloud delivery is confirmed, physical tablet sync unobserved.
+
+### Remaining requirements and next action
+
+No remaining design or delivery tasks. Product implementation is future work.

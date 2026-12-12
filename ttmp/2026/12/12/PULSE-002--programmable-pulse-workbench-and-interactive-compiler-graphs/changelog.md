@@ -1,0 +1,17 @@
+# Changelog
+
+## 2026-12-12
+
+- Initial workspace created
+
+## 2026-12-12
+
+Measured CTK origin links, recovered instruction locations experimentally, profiled two kernels and added a clickable trace companion.
+
+## 2026-12-12
+
+Delivered the intern guide to /ai/2026/12/12/PULSE-002 with a local interactive companion in design-doc/trace.html.
+
+## 2026-12-12
+
+Ticket closed
