@@ -13,6 +13,7 @@ type Entry = {
   deleted: boolean
   blob: Blob
 }
+let updates: BroadcastChannel | undefined
 let db: IDBDatabase | undefined,
   nodes = new Map<string, Entry>()
 const listeners = new Set<() => void>()
@@ -70,11 +71,13 @@ const seed = () => [
 ]
 function loadDB() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open('patchos.workstation', 2)
+    const r = indexedDB.open('patchos.workstation', 3)
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains('nodes'))
         r.result.createObjectStore('nodes', { keyPath: 'id' })
-      r.result.createObjectStore('packages', { keyPath: 'manifest.id' })
+      r.result.createObjectStore('journal', { keyPath: 'key' })
+      if (!r.result.objectStoreNames.contains('packages'))
+        r.result.createObjectStore('packages', { keyPath: 'manifest.id' })
     }
     r.onsuccess = () => {
       r.result.onversionchange = () => r.result.close()
@@ -83,7 +86,23 @@ function loadDB() {
     r.onerror = () => reject(r.error)
   })
 }
+const journal = new Map<string, any>()
+export const records = () => Array.from(journal.values())
+export function record(key, value?) {
+  if (value) journal.set(key, { key, ...value })
+  else journal.delete(key)
+  if (!db) return Promise.resolve()
+  return new Promise<void>((resolve, reject) => {
+    const tx = db!.transaction('journal', 'readwrite')
+    const store = tx.objectStore('journal')
+    if (value) store.put(journal.get(key))
+    else store.delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+  })
+}
 let apps: any[] = []
+export const durable = () => !!db
 export const installed = () => apps.slice()
 export async function persist(b) {
   if (db)
@@ -98,6 +117,14 @@ export async function persist(b) {
 export async function mount() {
   try {
     db = await loadDB()
+    await new Promise<void>((resolve, reject) => {
+      const req = db!.transaction('journal').objectStore('journal').getAll()
+      req.onsuccess = () => {
+        for (const r of req.result) journal.set(r.key, r)
+        resolve()
+      }
+      req.onerror = () => reject(req.error)
+    })
     apps = await new Promise((resolve, reject) => {
       const req = db!.transaction('packages').objectStore('packages').getAll()
       req.onsuccess = () => resolve(req.result)
@@ -109,6 +136,16 @@ export async function mount() {
   await edit((tree) => {
     if (!tree.size) for (const n of seed()) tree.set(n.id, n)
   })
+  if (db && typeof BroadcastChannel !== 'undefined') {
+    updates = new BroadcastChannel('patchos.nodes')
+    updates.onmessage = () => {
+      const req = db!.transaction('nodes').objectStore('nodes').getAll()
+      req.onsuccess = () => {
+        nodes = new Map(req.result.map((n) => [n.id, n]))
+        changed()
+      }
+    }
+  }
 }
 function validate(tree: Map<string, Entry>) {
   const names = new Set<string>()
@@ -157,6 +194,7 @@ function edit<T>(
   fn: (tree: Map<string, Entry>) => T,
   signal?: AbortSignal,
   packages?: any[],
+  saved: any[] = [],
 ): Promise<T> {
   const stage = (old: Map<string, Entry>) => {
     signal?.throwIfAborted()
@@ -167,14 +205,18 @@ function edit<T>(
   }
   if (!db) {
     const r = stage(nodes)
-    if (packages) apps = packages
+    if (packages) {
+      apps = packages
+      journal.clear()
+      for (const r of saved) journal.set(r.key, r)
+    }
     nodes = r.tree
     changed()
     return Promise.resolve(r.result)
   }
   return new Promise((resolve, reject) => {
     const tx = db!.transaction(
-        packages ? ['nodes', 'packages'] : ['nodes'],
+        packages ? ['nodes', 'packages', 'journal'] : ['nodes'],
         'readwrite',
       ),
       store = tx.objectStore('nodes'),
@@ -192,8 +234,13 @@ function edit<T>(
     }
     tx.oncomplete = () => {
       signal?.removeEventListener('abort', abort)
-      if (packages) apps = packages
+      if (packages) {
+        apps = packages
+        journal.clear()
+        for (const r of saved) journal.set(r.key, r)
+      }
       nodes = after.tree
+      if (after.result !== undefined || packages) updates?.postMessage(null)
       changed()
       resolve(after.result)
     }
@@ -203,6 +250,9 @@ function edit<T>(
         after = stage(before)
         if (packages) {
           const target = tx.objectStore('packages')
+          const log = tx.objectStore('journal')
+          log.clear()
+          for (const r of saved) log.put(r)
           target.clear()
           for (const b of packages) target.put(b)
         }
@@ -217,7 +267,7 @@ function edit<T>(
   })
 }
 export const snapshot = () => Array.from(nodes.values())
-export const restore = (entries: Entry[], packages) =>
+export const restore = (entries: Entry[], packages, saved) =>
   edit(
     (tree) => {
       tree.clear()
@@ -228,6 +278,7 @@ export const restore = (entries: Entry[], packages) =>
     },
     undefined,
     packages,
+    saved,
   )
 const meta = ({ blob, ...n }: Entry) => ({ ...n, size: blob.size })
 export function resolvePath(

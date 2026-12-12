@@ -382,8 +382,15 @@ export function Document({ ctx }) {
   const editor = useRef<EditorView | null>(null),
     busy = useRef(false),
     generation = useRef(0)
+  const [key] = useState(
+    () => ctx.input?.draft?.key ?? 'draft/' + crypto.randomUUID(),
+  )
+  const clear = () => ctx.record(key).catch(ctx.error)
   const [saving, setSaving] = useState(false)
   function change(s) {
+    ctx
+      .record(key, { name, text: s, mode: ctx.mode })
+      .catch(() => note('Recovery unavailable · save now'))
     generation.current++
     mark(true)
     note('Edited')
@@ -396,6 +403,7 @@ export function Document({ ctx }) {
       const content = await n.blob.text()
       set(n)
       rename(n.name)
+      clear()
       write(content)
       mark(false)
       stale(false)
@@ -406,10 +414,21 @@ export function Document({ ctx }) {
     }
   }
   useEffect(() => {
-    if (ctx.input) read(ctx.input.id)
+    if (ctx.input?.draft) {
+      const d = ctx.input.draft
+      rename(d.name)
+      write(d.text)
+      loaded(1)
+      mark(true)
+      note('Recovered draft · save as a new file')
+    } else if (ctx.input) read(ctx.input.id)
     else loaded(1)
   }, [])
-  ctx.canClose = () => !saving && (!dirty || confirm('Discard unsaved edits?'))
+  ctx.canClose = () => {
+    if (saving || (dirty && !confirm('Discard unsaved edits?'))) return false
+    return true
+  }
+  ctx.discard = clear
   async function save(copy = false) {
     if (busy.current) return
     const version = generation.current
@@ -431,6 +450,7 @@ export function Document({ ctx }) {
       rename(n.name)
       stale(false)
       if (version === generation.current) {
+        clear()
         mark(false)
         note('Saved · r' + n.contentRev)
       }
@@ -496,6 +516,30 @@ export function Document({ ctx }) {
           </button>
         )}
         <button onClick={transform}>Quote lines</button>
+        <button
+          title="Copy selection or document to the desktop clipboard"
+          onClick={() => {
+            const r = editor.current?.state.selection.main
+            ctx
+              .call('clipboard', 'writeText', {
+                text: r && !r.empty ? text.slice(r.from, r.to) : text,
+              })
+              .then(() => note('Copied'))
+              .catch((e) => note(String(e)))
+          }}
+        >
+          Copy
+        </button>
+        <button
+          onClick={() =>
+            ctx
+              .call('clipboard', 'readText', {})
+              .then((r) => insert(r.text))
+              .catch((e) => note(String(e)))
+          }
+        >
+          Paste
+        </button>
         <button aria-pressed={preview} onClick={() => toggle(!preview)}>
           Preview
         </button>

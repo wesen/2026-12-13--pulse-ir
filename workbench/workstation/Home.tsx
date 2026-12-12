@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { snapshot, watch } from './files'
+import { snapshot, watch, records } from './files'
 import { association } from './apps/Files'
 const symbols = {
   Files: 'M2 6h8l2 3h10v11H2z M2 9h10',
@@ -87,6 +87,27 @@ export function Home({ apps, launch }) {
         })}
       </div>
       <div className="recent">
+        {records()
+          .filter((r) => r.key.startsWith('draft/'))
+          .map((d) => (
+            <button
+              key={d.key}
+              onClick={() =>
+                launch(
+                  apps.find(
+                    (a) =>
+                      a.title ===
+                      (d.mode === 'md' ? 'Markdown' : 'Code Editor'),
+                  ),
+                  { draft: d },
+                )
+              }
+            >
+              <strong>Recover {d.name}</strong>
+              <i />
+              <small>{d.text.length} characters</small>
+            </button>
+          ))}
         <div className="line">
           <small>RECENT FILES</small>
           <i />

@@ -1,4 +1,4 @@
-import { snapshot, restore, quota, installed } from './files'
+import { snapshot, restore, quota, installed, records } from './files'
 import { verify } from './runtime'
 import { requireThat as check } from '../os/kernel'
 const format = 'patchos.workspace/1'
@@ -22,7 +22,7 @@ export async function archive(theme) {
   }
   const table = Array.from(blobs, ([digest, b]) => ({ digest, size: b.size }))
   const manifest = new Blob([
-    JSON.stringify({ format, nodes, table, packages, theme }),
+    JSON.stringify({ format, nodes, table, packages, theme, saved: records() }),
   ])
   check(manifest.size <= manifestLimit, 'Workspace metadata too large')
   const prefix = new DataView(new ArrayBuffer(4))
@@ -78,6 +78,28 @@ export async function unpack(input: Blob) {
       entries.some((n) => n.id === id && n.kind === 'directory'),
       'Missing workspace folder',
     )
-  await restore(entries, m.packages)
+  check(
+    Array.isArray(m.saved) &&
+      new Set(m.saved.map((r) => r.key)).size === m.saved.length,
+    'Duplicate journal records',
+  )
+  for (const r of m.saved) {
+    check(
+      (r.key === 'bookmarks' &&
+        Array.isArray(r.items) &&
+        r.items.every(
+          (x) =>
+            typeof x.path === 'string' &&
+            (!x.base || typeof x.base === 'string'),
+        )) ||
+        (typeof r.key === 'string' &&
+          r.key.startsWith('draft/') &&
+          typeof r.text === 'string' &&
+          typeof r.name === 'string' &&
+          ['md', 'code'].includes(r.mode)),
+      'Invalid journal entry',
+    )
+  }
+  await restore(entries, m.packages, m.saved)
   return m
 }

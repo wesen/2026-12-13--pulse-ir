@@ -15,3 +15,7 @@ OK: uploaded PATCHOS-016 - Files and revisioned documents.pdf -> /ai/2026/12/12/
 ## 2026-12-12
 
 Offline Chrome preserved UTF-8 on reload, detected competing writes, saved the losing draft separately and restored Inventory.
+
+## 2026-12-12
+
+Stored a journal of text drafts and browser bookmarks and carried them through workspace restore.

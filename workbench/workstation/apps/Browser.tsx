@@ -6,7 +6,9 @@ export function Browser({ ctx }) {
     [at, go] = useState(0),
     [address, set] = useState(''),
     [page, show] = useState<any>({}),
-    [marks, bookmark] = useState<any[]>([])
+    [marks, bookmark] = useState<any[]>(
+      () => ctx.records().find((r) => r.key === 'bookmarks')?.items ?? [],
+    )
   const current = stack[at]
   function visit(path, base = 'root') {
     change([...stack.slice(0, at + 1), { path, base }])
@@ -84,7 +86,18 @@ export function Browser({ ctx }) {
           onChange={(e) => set(e.target.value)}
         />
         <button>Go</button>
-        <button type="button" onClick={() => bookmark([...marks, current])}>
+        <button
+          type="button"
+          onClick={() => {
+            const same = (m) =>
+              m.path === current.path && m.base === current.base
+            const items = marks.some(same)
+              ? marks.filter((m) => !same(m))
+              : [...marks, current]
+            bookmark(items)
+            ctx.record('bookmarks', { items }).catch(ctx.error)
+          }}
+        >
           ☆
         </button>
       </form>

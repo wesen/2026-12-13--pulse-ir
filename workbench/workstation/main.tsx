@@ -1,7 +1,7 @@
 import { filter } from '../os/score'
 import { workflow, summarize } from './workflow'
 import { archive, unpack } from './archive'
-import { installed, persist } from './files'
+import { installed, persist, record, records, durable } from './files'
 function preference() {
   try {
     return localStorage.getItem('patchos.theme') === 'dark' ? 'dark' : 'light'
@@ -59,7 +59,11 @@ const slice = createSlice({
 const store = configureStore({ reducer: slice.reducer })
 const dispatch = (name, payload?) =>
   store.dispatch(slice.actions[name](payload))
-store.subscribe(() => remember(store.getState().theme))
+let lastTheme = store.getState().theme
+store.subscribe(() => {
+  const theme = store.getState().theme
+  if (theme !== lastTheme) remember((lastTheme = theme))
+})
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 let serial = 0
@@ -73,6 +77,7 @@ function download(name, data) {
 function close(id) {
   const entry = active.get(id)
   if (!entry || entry.ctx.canClose?.() === false) return
+  entry.ctx.discard?.()
   active.delete(id)
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
@@ -102,6 +107,8 @@ function open(app, input?, directory?: string) {
       offset = active.size % 6
     const ctx: any = {
       watch,
+      record,
+      records,
       filter,
       workflow,
       summarize,
@@ -113,7 +120,15 @@ function open(app, input?, directory?: string) {
         const m = await unpack(file)
         remember(m.theme)
         for (const x of active.values()) x.api.close()
-        location.reload()
+        if (durable()) location.reload()
+        else {
+          for (const id of active.keys()) dispatch('remove', id)
+          active.clear()
+          bundles.clear()
+          await loadPackages()
+          if (store.getState().theme !== m.theme) dispatch('theme')
+          else dispatch('focus', -1)
+        }
       },
       surface,
       Scope,
@@ -442,15 +457,13 @@ function start() {
     </Provider>,
   )
 }
-mount()
-  .then(() =>
-    Promise.allSettled(Object.values(examples).map((code) => author(code))),
+async function loadPackages() {
+  const list = await Promise.allSettled(
+    Object.values(examples).map((code) => author(code)),
   )
-  .then((list) => {
-    for (const r of list)
-      if (r.status === 'fulfilled') register(r.value)
-      else console.error(r.reason)
-    for (const b of installed()) register(b)
-  })
-  .catch(console.error)
-  .finally(start)
+  for (const r of list)
+    if (r.status === 'fulfilled') register(r.value)
+    else console.error(r.reason)
+  for (const b of installed()) register(b)
+}
+mount().then(loadPackages).catch(console.error).finally(start)

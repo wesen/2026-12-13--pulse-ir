@@ -25,6 +25,7 @@ export const catalog: any[] = [
     rights: {
       files: ['list', 'read', 'createFile', 'resolve', 'write'],
       documents: ['transform'],
+      clipboard: ['writeText', 'readText'],
     },
   })),
   {

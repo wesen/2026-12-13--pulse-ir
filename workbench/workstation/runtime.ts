@@ -484,3 +484,17 @@ export function instance(bundle, model, api, update, report, input = null) {
     },
   }
 }
+// This clipboard is private to the running desktop. Native clipboard access remains with the browser.
+let clipboard = ''
+service('clipboard', {
+  readText: () => ({ text: clipboard }),
+  writeText: ({ text }) => {
+    check(
+      typeof text === 'string' && size(text) <= limit,
+      'Clipboard text exceeds message limit',
+    )
+    clipboard = text
+    return {}
+  },
+})
+guestServices.add('clipboard')

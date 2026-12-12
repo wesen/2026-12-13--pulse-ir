@@ -131,3 +131,57 @@ Run pnpm typecheck and pnpm workstation under workbench. From the repository roo
 ### Technical details
 
 FS-01, FS-02, DOC-01 · Handbook sections 7–8, 12.2–3. Installed markdown-it and checked escaping. Replaced the directory prompt with explicit permission UI and repeated the interaction.
+
+## Step 3. Recover private drafts and notify peer tabs
+
+Stored a journal of text drafts and browser bookmarks and carried them through workspace restore.
+
+### Prompt Context
+
+**User prompt** “make sure this is a slick OS, visually and implementation wise. we are breaking new ground, no quality compromise”
+
+**Assistant interpretation** Recover private drafts and notify peer tabs.
+
+**Inferred user intent** Keep the workbench programmable and legible.
+
+**Commit (code)** See the parent changelog for the implementation commit.
+
+### What I did
+
+Added a journal store to the versioned IndexedDB database, a desktop text clipboard, and change notifications.
+
+### Why
+
+An unsaved document has no file ID yet. A random per-editor key also separates losing drafts of the same file.
+
+### What worked
+
+Gallery recovered Session.md after reload, saved it, watched Phase.png appear in a second tab and reopened the illustrated note from a bookmark.
+
+### What didn't work
+
+The first gallery script created an implicit one-page context. Playwright required an explicit context for two tabs.
+
+### What I learned
+
+The channel probe delivered a change message. Each peer re-reads committed nodes instead of accepting a message as file data.
+
+### What was tricky to build
+
+Recovery opens a new unsaved document so it cannot blindly overwrite a newer revision.
+
+### What warrants a second pair of eyes
+
+Review recovery with more than one concurrently active tab and backup during edits.
+
+### What should be done in the future
+
+Handle disk-full prompts and long-lived journal cleanup.
+
+### Code review instructions
+
+See PATCHOS-019 scripts/02-gallery.cjs, files.ts and archive.ts.
+
+### Technical details
+
+The manifest includes journal entries. Recovery text and bookmark entries undergo schema checks before the database transaction.
