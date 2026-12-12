@@ -5,6 +5,8 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: pulse
+      description: Pulse IR and browser audio
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

@@ -1,0 +1,9 @@
+{
+  "name":"@go-go-golems/ctk-pulse",
+  "version":"0.0.1",
+  "private":true,
+  "type":"module",
+  "exports":{".":"./src/index.mjs","./ctk":"./src/ctk.mjs"},
+  "scripts":{"test":"node --test test/pulse.test.mjs", "test:ctk":"node --conditions=ctk-source --test test/ctk.test.mjs", "demo":"node examples/build.mjs"},
+  "dependencies":{"@go-go-golems/compiler-toolkit":"0.3.0","@go-go-golems/ctk-mid":"0.1.0","@go-go-golems/ctk-backend":"0.1.0"}
+}
