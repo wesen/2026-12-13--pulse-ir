@@ -1,7 +1,7 @@
 ---
 Title: Audio service and voice lifecycle
 Ticket: PATCHOS-005
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:49.790549116-05:00
+LastUpdated: 2026-12-12T13:18:57.031216735-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

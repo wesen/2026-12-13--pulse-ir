@@ -4,5 +4,5 @@ await documentPage({
   title: 'PatchOS / Service desktop',
   entry: 'os/main.tsx',
   styles: ['pulse.css', 'os/desktop.css'],
-  workers: { ui: 'os/ui.worker.ts' },
+  workers: {compiler:'os/compiler.worker.ts',processor:'pulse/processor.worklet.mjs', ui: 'os/ui.worker.ts' },
 })

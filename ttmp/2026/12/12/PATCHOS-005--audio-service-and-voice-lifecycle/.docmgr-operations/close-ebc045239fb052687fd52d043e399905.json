@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "9bdb7077a6fdb5107b9b5fea47d9bd7518f84b96a1b67b926ce275a373d19525",
+  "request": {
+    "ticket": "PATCHOS-005",
+    "status": "complete",
+    "intent": "",
+    "entry": "Ticket closed"
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-ebc045239fb052687fd52d043e399905",
+    "state": "committed",
+    "created_at": "2026-12-12T18:18:57.031264763Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "d506927d1931ba2b6ba4bd094345ece77aa3542a65d457b32fc0a5b933c591c5",
+      "index.md": "3147130b8ff075e6f169c7445d57f7e946b68877542dc0ed336d528cb524bb22"
+    },
+    "after": {
+      "changelog.md": "e7c2945cb30b98b54b329f47b76eb9d5cedf37500a628a2c3edfc3dcdb255ad9",
+      "index.md": "96bafa26c0e15eb35e0b20aa73fc9e509b0e4da473f9d5936c7c1cf9a8bae423"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "d506927d1931ba2b6ba4bd094345ece77aa3542a65d457b32fc0a5b933c591c5",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKSW1wbGVtZW50ZWQgYW5kIGNoZWNrZWQgQXVkaW8gc2VydmljZSBhbmQgdm9pY2UgbGlmZWN5Y2xlLiBWYXVsdCByZXBvcnQgODA5MDJjYS4KCiMjIDIwMjYtMTItMTIKClRpY2tldCBjbG9zZWQK"
+    },
+    {
+      "path": "index.md",
+      "before": "3147130b8ff075e6f169c7445d57f7e946b68877542dc0ed336d528cb524bb22",
+      "after": "LS0tClRpdGxlOiBBdWRpbyBzZXJ2aWNlIGFuZCB2b2ljZSBsaWZlY3ljbGUKVGlja2V0OiBQQVRDSE9TLTAwNQpTdGF0dXM6IGNvbXBsZXRlClRvcGljczoKICAgIC0gcHVsc2UKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6IFtdCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogIiIKTGFzdFVwZGF0ZWQ6IDIwMjYtMTItMTJUMTM6MTg6NTcuMDMxMjE2NzM1LTA1OjAwCldoYXRGb3I6ICIiCldoZW5Ub1VzZTogIiIKLS0tCgojIEF1ZGlvIHNlcnZpY2UgYW5kIHZvaWNlIGxpZmVjeWNsZQoKV2hlbiBpcyBhIG5ldyBhdWRpbyBwcm9jZXNzb3Igc2FmZSB0byBoZWFyPyBTZWUgdGhlIFtkZXNpZ25dKGRlc2lnbi1kb2MvMDEtYXVkaW8tc2VydmljZS1hbmQtdm9pY2UtbGlmZWN5Y2xlLm1kKSwgW2RpYXJ5XShyZWZlcmVuY2UvMDEtZGlhcnkubWQpIGFuZCBbdGFza3NdKHRhc2tzLm1kKS4K"
+    }
+  ]
+}

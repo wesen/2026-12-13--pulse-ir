@@ -61,3 +61,42 @@ async function installed() {
   console.log('Counter reply', k.events.at(-1)?.phase)
 }
 installed()
+import { Voice } from './voice'
+import { installCTK } from '../pulse/src/ctk.mjs'
+async function voices() {
+  const k = new Kernel(),
+    owner = k.owner()
+  let release
+  const v = new Voice(
+    k,
+    async () => new Promise((res) => (release = res)),
+    '',
+    () => {},
+  )
+  const g = k.grant(owner, 'Synth', 'Audio', ['Prepare', 'Stop'])
+  const p = k
+    .send(g, 'Prepare', {
+      wire: '{}',
+      revision: 1,
+      tone: 0.2,
+      plan: { events: [null], division: '1/8', bpm: 120 },
+    })
+    .then(
+      () => false,
+      () => true,
+    )
+  await k.send(g, 'Stop', null)
+  release({})
+  requireThat((await p) && !v.staged && !v.live, 'Late install')
+  for (const preset of presets.filter((x) =>
+    ['Gain / 1', 'Average / 4'].includes(x.name),
+  )) {
+    const a = installCTK(JSON.stringify(preset.program))
+    const instance = new WebAssembly.Instance(a.module, {})
+    ;(instance.exports.process as Function)()
+    console.log(preset.name, a.bytes.length)
+  }
+  rejects(() => installCTK('{}'))
+  console.log('Stop discarded late candidate')
+}
+voices()
