@@ -531,7 +531,7 @@ export function author(
       function arm(f) {
         const start = n,
           entry = wire.block(uid(), [], [], wire.ret()),
-          args = [],
+          args:any[] = [],
           cache = new Map()
         block = entry
         fn.blocks.push(block)
@@ -600,7 +600,7 @@ export function author(
         else {
           c.slot = alloc('f32', 1)
           if (c.smoothing) {
-            const previous = storage(new Memory().initial(c.value))
+            const previous:any = storage(new Memory().initial(c.value))
             smoothers.push(() => {
               const next = previous
                 .read()

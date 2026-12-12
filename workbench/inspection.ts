@@ -15,6 +15,8 @@ export type Row = {
   inputs: number[]
   users: number[]
   history: string[]
+  incoming?: number[]
+  slot?: number
   region?: string
   callee?: string
 }
@@ -100,6 +102,7 @@ export function inspect(a: any, controls: Control[], meta: any = {}): Report {
             ref: x.ref,
             text: String(x),
             op: x.kind,
+            slot: fn.params.indexOf(x),
             site: x.loc?.where ?? rows[from[0]]?.site,
             origins: from,
             inputs: [],
@@ -115,6 +118,27 @@ export function inspect(a: any, controls: Control[], meta: any = {}): Report {
   for (const [x, id] of ids) {
     rows[id].inputs = x.args.map((a) => ids.get(a)).filter(Number.isInteger)
     for (const i of rows[id].inputs) rows[i].users.push(id)
+  }
+  // A helper parameter has no SSA operand inside its own function. Keep
+  // call-site arguments separate from local uses and compiler origins.
+  for (const [x, id] of ids) {
+    const row = rows[id]
+    if (row.stage !== 'Pulse') continue
+    if (row.callee) {
+      const target = source.fns.find((f) => f.name === row.callee)
+      target.params.forEach((p, i) => {
+        const index = i - (row.op === 'p.repeat' ? 1 : 0)
+        if (index >= 0)
+          (rows[ids.get(p)].incoming ??= []).push(row.inputs[index])
+      })
+    }
+    if (x.op.terminator)
+      for (const edge of x.edges ?? []) {
+        edge.block.params.forEach((p, i) => {
+          const item = rows[ids.get(p)]
+          if (item) (item.incoming ??= []).push(ids.get(edge.args[i]))
+        })
+      }
   }
   for (const f of emitted.funcs) {
     f.body.forEach((ins, i) => {
@@ -145,7 +169,11 @@ export function inspect(a: any, controls: Control[], meta: any = {}): Report {
       r.type !== 'f32' ||
       r.base < 1024 ||
       r.base + 4 > 1024 + v.stateBytes ||
-      !Number.isFinite(c.value)
+      !Number.isFinite(c.value) ||
+      !Number.isFinite(c.min) ||
+      !Number.isFinite(c.max) ||
+      Number(c.value) < c.min! ||
+      Number(c.value) > c.max!
     )
       throw Error('Invalid control ' + c.name)
     return { ...c, base: r.base }
@@ -155,7 +183,7 @@ export function inspect(a: any, controls: Control[], meta: any = {}): Report {
     bindings.filter((c) => c.slot).length
   )
     throw Error('Duplicate control binding')
-  function resolve(slots = []) {
+  function resolve(slots: any[] = []) {
     return slots.map((s) => {
       const region = v.regions.find((r) => r.mode === 'rw' && r.name === s.slot)
       if (!region) throw Error('Unknown state slot')
@@ -201,9 +229,14 @@ export function measure(
   let module = a.module,
     layout
   if (profile) {
-    const { ir, shell } = lowerToMid(a.verified)
+    const { ir, shell } = lowerToMid(a.verified) as {
+      ir: ReturnType<typeof lowerToMid>['ir']
+      shell: Parameters<typeof emitModule>[0]
+    }
     layout = profileMid(ir, shell, { mode: 'blocks' })
-    module = new WebAssembly.Module(encode(emitModule(shell, ir).module))
+    module = new WebAssembly.Module(
+      encode(emitModule(shell, ir).module).slice(),
+    )
   }
   const { memory, process: run } = new WebAssembly.Instance(module, {})
     .exports as any
@@ -241,9 +274,28 @@ export function measure(
     mem.fill(0)
     initialize()
   }
+  // A single short loop often fits in a few clock ticks. Accumulate until
+  // two endpoint ticks represent at most 1% of the observed interval.
+  let tick = 0
+  if (!profile) {
+    const then = performance.now()
+    do {
+      tick = performance.now() - then
+    } while (tick === 0)
+  }
+  let passes = 0,
+    elapsed = 0
   const start = performance.now()
-  loop()
-  const ms = performance.now() - start
+  do {
+    if (passes) {
+      mem.fill(0)
+      initialize()
+    }
+    loop()
+    passes++
+    elapsed = performance.now() - start
+  } while (!profile && elapsed < 200 * tick)
+  const ms = elapsed / passes
   for (const x of rendered) {
     if (!Number.isFinite(x)) {
       invalid++
@@ -257,6 +309,7 @@ export function measure(
     rate,
     blocks,
     ms,
+    passes,
     values,
     peak,
     clips,

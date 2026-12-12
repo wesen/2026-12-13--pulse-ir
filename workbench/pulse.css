@@ -114,3 +114,254 @@ article p,
 .proof td {
   border-top: 1px solid var(--hair);
 }
+:root {
+  --blue: #285977;
+  --green: #346243;
+  --rust: #994822;
+  --violet: #744c80;
+  --focus: #e0edf6;
+  --linked: #f6efd8;
+}
+:root[data-theme='dark'] {
+  --blue: #99c7ef;
+  --green: #ade0ac;
+  --rust: #ffbc89;
+  --violet: #dcb8ed;
+  --focus: #294355;
+  --linked: #49432d;
+}
+.readout.ok {
+  color: var(--ink-2);
+}
+.tools.mini {
+  padding: 6px 10px;
+  gap: 6px;
+}
+.mini .btn,
+.mini select,
+.parameters select {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.mini input {
+  width: 110px;
+}
+input:not([type='range']):not([type='file']) {
+  border: 1px solid var(--hair);
+  padding: 5px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.sourceEditor,
+.cm-editor,
+.rows,
+.graphPane {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.cm-editor {
+  height: 100%;
+  font-size: 13px;
+  background: var(--code-bg);
+  color: var(--ink);
+}
+.cm-editor .cm-scroller {
+  font-family: var(--font-code);
+  line-height: 1.65;
+}
+.cm-editor .cm-gutters,
+.cm-editor .cm-tooltip,
+.cm-editor .cm-panels {
+  background: var(--bg);
+  color: var(--ink-2);
+  border-color: var(--hair);
+}
+.cm-editor .cm-tooltip {
+  padding: 6px;
+  max-width: 300px;
+}
+.cm-editor .cm-cursor {
+  border-left-color: var(--ink);
+}
+.cm-editor .cm-line.trace-line,
+.rows .selected,
+.nodeBtn.active {
+  background: var(--focus);
+  box-shadow: inset 3px 0 var(--blue);
+}
+.cm-editor .cm-activeLine {
+  background: var(--fill);
+}
+.rows {
+  position: relative;
+  background: var(--code-bg);
+  padding: 6px 0;
+}
+.rows button,
+.jump {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+  text-align: left;
+  border: 0;
+  font: 12px/1.6 var(--font-code);
+  padding: 3px 10px;
+  background: transparent;
+  color: var(--ink);
+}
+.rows button:hover,
+.jump:hover,
+.nodeBtn:hover {
+  background: var(--fill-2);
+}
+.rows button small {
+  display: inline-block;
+  width: 40px;
+  color: var(--ink-2);
+}
+.rows .linked {
+  background: var(--linked);
+}
+.tk-k {
+  color: var(--blue);
+}
+.tk-e {
+  color: var(--violet);
+}
+.tk-n {
+  color: var(--rust);
+}
+.tk-s {
+  color: var(--green);
+}
+.blockLabel,
+h4 {
+  font: bold 11px Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  margin: 12px 0 7px;
+}
+.blockLabel {
+  margin-left: 12px;
+  color: var(--rust);
+}
+.jump {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--rule);
+  padding: 5px 0;
+}
+.formula,
+.big {
+  font: 14px/1.5 var(--font-code);
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.big {
+  font: bold 26px Arial;
+}
+.graphPane {
+  padding: 14px;
+  background: radial-gradient(var(--grid-major) 0.8px, transparent 1px);
+  background-size: 14px 14px;
+}
+.neighborhood,
+.patch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  min-width: max-content;
+}
+.nodeBtn {
+  display: block;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  padding: 9px;
+  font: bold 12px var(--font-code);
+  margin: 4px 0;
+  text-align: left;
+}
+.nodeBtn small {
+  display: block;
+  color: var(--ink-2);
+  padding-top: 4px;
+  font-weight: 400;
+}
+.graphPane summary {
+  cursor: pointer;
+  padding: 6px;
+}
+.graphPane svg {
+  display: block;
+  margin: auto;
+}
+.graphPane [data-ref] {
+  cursor: pointer;
+}
+.parameters {
+  padding: 0 12px;
+}
+.metric,
+.control label,
+.control > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.control,
+.metric {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+}
+.control input {
+  flex: 1;
+  min-width: 40px;
+  accent-color: var(--blue);
+  margin: 10px 0;
+}
+.control small,
+.muted {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.control output {
+  font: 12px var(--font-code);
+}
+.control p {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--blue);
+}
+.control select {
+  margin: 8px 0;
+}
+article section {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
+article code {
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .tools.top {
+    gap: 4px;
+    padding: 5px;
+  }
+  .tools.top .btn,
+  .tools.top select {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .logo {
+    font-size: 16px;
+  }
+  .readout {
+    font-size: 10px;
+  }
+}

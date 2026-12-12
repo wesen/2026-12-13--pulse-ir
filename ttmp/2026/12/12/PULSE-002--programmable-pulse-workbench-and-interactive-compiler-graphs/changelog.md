@@ -23,3 +23,7 @@ Capture compiler lineage and profile actual Wasm
 ## 2026-12-12
 
 Build the fluent author API and audio control path
+
+## 2026-12-12
+
+Link the CodeMirror editor, controls, graphs and performance dock

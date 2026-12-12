@@ -1,30 +1,58 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import {
-  configureStore,
-  createSlice,
-  type PayloadAction,
-} from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
-import { unpackText } from '@go-go-golems/ctk-workbench'
-import { Dock, R, C, T, blobText } from '@go-go-golems/ctk-workbench/page'
+import { Dock, R, C, T } from '@go-go-golems/ctk-workbench/page'
 import { Player, notes } from './audio'
-import { presets } from './presets'
+import { Editor } from './Editor'
+import { Listing, Why, Graph, linkedRows } from './Trace'
+import { Parameters, Docs, Performance, Proof, Agent } from './Panels'
+import {
+  boot,
+  bank,
+  store,
+  type State,
+  compile,
+  select,
+  dispatch,
+  actions,
+  edit,
+  kernel,
+  bytes,
+  processorURL,
+} from './session'
 
-const titles = ['Monitor', 'Wire JSON', 'Pulse IR', 'Mid IR', 'Proof', 'Notes']
-const slots = titles.map(() => document.createElement('div'))
+const slots = Object.fromEntries(
+  [
+    'Code',
+    'Monitor',
+    'Controls',
+    'Why',
+    'Pulse',
+    'Mid',
+    'Wasm',
+    'Graph',
+    'Proof',
+    'Perf',
+    'Docs',
+    'Wire',
+    'Notes',
+    'Agent',
+  ].map((k) => [k, document.createElement('div')]),
+)
+const editorTabs = ['Code', 'Wire', 'Docs', 'Notes', 'Agent']
+const traceTabs = ['Pulse', 'Mid', 'Wasm', 'Graph', 'Proof', 'Perf']
 const dock = new Dock({
   root: document.querySelector('main')!,
-  key: 'pulse.layout',
+  key: 'pulse.studio',
   initial: 'listen',
   views: Object.fromEntries(
-    titles.map((title, i) => [
+    Object.entries(slots).map(([title, node]) => [
       title,
       {
         title,
         render(el: HTMLElement) {
-          el.replaceChildren(slots[i])
+          el.replaceChildren(node)
         },
       },
     ]),
@@ -32,11 +60,27 @@ const dock = new Dock({
   layouts: {
     listen: {
       title: 'Listen',
-      about: 'Code beside live audio',
+      about: 'Code, signal and live controls',
       make: () =>
         R([
-          T(['Wire JSON', 'Notes'], 0.38),
-          C([T(['Monitor']), T(['Pulse IR', 'Mid IR', 'Proof'])], 0.62),
+          T(editorTabs.slice(), 0.36),
+          C(
+            [
+              R([T(['Monitor'], 0.64), T(['Controls', 'Why'], 0.36)]),
+              T(traceTabs.slice()),
+            ],
+            0.64,
+          ),
+        ]),
+    },
+    trace: {
+      title: 'Trace',
+      about: 'Follow a value through the compiler',
+      make: () =>
+        R([
+          T(editorTabs.slice()),
+          C([T(['Graph', 'Monitor']), T(['Why', 'Controls', 'Proof', 'Perf'])]),
+          C([T(['Pulse']), T(['Mid', 'Wasm'])]),
         ]),
     },
     inspect: {
@@ -44,111 +88,17 @@ const dock = new Dock({
       about: 'Compare compiler stages',
       make: () =>
         R([
-          T(['Pulse IR']),
-          T(['Mid IR']),
-          C([T(['Monitor']), T(['Proof', 'Wire JSON', 'Notes'])]),
+          T(['Pulse', 'Code', 'Wire']),
+          T(['Mid', 'Wasm']),
+          C([
+            T(['Graph', 'Monitor', 'Controls']),
+            T(['Why', 'Proof', 'Perf', 'Docs', 'Notes', 'Agent']),
+          ]),
         ]),
     },
   },
 })
 dock.build()
-
-type Report = {
-  pulse: string
-  mid: string
-  work: number
-  stateBytes: number
-  wasmBytes: number
-  analysisSteps: number
-  accesses: {
-    at: string
-    op: string
-    lo: number
-    hi: number
-    region: string
-    length: number
-  }[]
-}
-const editor = createSlice({
-  name: 'editor',
-  initialState: {
-    text: '',
-    preset: 0,
-    id: 0,
-    status: 'Starting',
-    report: null as Report | null,
-  },
-  reducers: {
-    edit(s, a: PayloadAction<{ text: string; preset: number }>) {
-      Object.assign(s, a.payload)
-      s.report = null
-      s.status = 'Edited'
-      s.id++
-    },
-    compiling(s) {
-      s.status = 'Compiling'
-      s.report = null
-      s.id++
-    },
-    accepted(s, a: PayloadAction<Report>) {
-      s.report = a.payload
-      s.status = 'Compiled'
-    },
-    failed(s, a: PayloadAction<string>) {
-      s.report = null
-      s.status = a.payload
-    },
-  },
-})
-const store = configureStore({ reducer: editor.reducer })
-const { dispatch, getState } = store
-const actions = editor.actions
-let worker: Worker,
-  kernel: WebAssembly.Module | null = null,
-  processorURL = ''
-function compile() {
-  if (!worker) return
-  kernel = null
-  dispatch(actions.compiling())
-  const { id, text } = getState()
-  worker.postMessage({ type: 'install', id, wire: text })
-}
-function select(i: number) {
-  dispatch(
-    actions.edit({
-      preset: i,
-      text: JSON.stringify(presets[i].program, null, 2),
-    }),
-  )
-  compile()
-}
-async function boot() {
-  async function script(id: string) {
-    const code = await unpackText(blobText(id)!)
-    return URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
-  }
-  processorURL =
-    'data:text/javascript;charset=utf-8,' +
-    encodeURIComponent(await unpackText(blobText('processor')!))
-  worker = new Worker(await script('compiler'))
-  worker.onerror = (e) =>
-    dispatch(actions.failed(e.message || 'Compiler failed'))
-  worker.onmessage = ({ data }) => {
-    if (data.id !== getState().id) return
-    if (data.type === 'installed') {
-      kernel = data.module
-      dispatch(actions.accepted(data.report))
-    } else dispatch(actions.failed(data.error))
-  }
-  select(0)
-}
-window.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    e.preventDefault()
-    compile()
-  }
-})
-
 function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -195,15 +145,17 @@ function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
           ? Math.floor(
               (((player.ctx.currentTime - player.started) / player.duration) %
                 1) *
-                notes.length,
+                (player.sequence?.events.length ?? notes.length),
             )
           : -1
-        notes.forEach((n, i) => {
+        const pattern =
+          player?.sequence?.events?.map((e) => e?.midi ?? 41) ?? notes
+        pattern.forEach((n, i) => {
           g.fillStyle = active === i ? accent : ink
           g.fillRect(
-            (i * w) / notes.length + 1,
+            (i * w) / pattern.length + 1,
             h - 4 - (n - 41) * 0.55,
-            w / notes.length - 2,
+            w / pattern.length - 2,
             3 + (n - 41) * 0.55,
           )
         })
@@ -216,9 +168,36 @@ function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
 }
 
 function App() {
-  const { text, preset, id, status, report } = useSelector(
-    (s: ReturnType<typeof getState>) => s,
-  )
+  const state = useSelector((s: State) => s)
+  const { text, preset, id, status, report, js, sites, docs, values } = state
+  const [stats, setStats] = useState<any>()
+  const [fn, setFn] = useState('step')
+  const focus = report?.rows[state.focus]
+  useEffect(() => {
+    if (focus) setFn(focus.fn)
+  }, [focus])
+  const choose = (r) => dispatch(actions.choose([r.id]))
+  const pick = (keys) => {
+    const ids = keys
+      .map(
+        (key) =>
+          report?.rows.find((r) => r.stage === 'Pulse' && r.site === key)?.id,
+      )
+      .filter(Number.isInteger)
+    if (ids?.length) dispatch(actions.choose(ids))
+  }
+  const ctx = {
+    ...state,
+    focus,
+    choose,
+    pick,
+    related: report ? linkedRows(report, focus) : new Set(),
+    bytes,
+    fn: report?.blocks['Pulse/' + fn] ? fn : 'process',
+    setFn,
+    open: (v) => dock.open(v),
+  }
+
   const [player, setPlayer] = useState<Player | null>(null)
   const [audio, setAudio] = useState('Stopped')
   const [dry, setDry] = useState(false),
@@ -236,7 +215,17 @@ function App() {
     if (!kernel) return
     stop()
     try {
-      const p = new Player()
+      setStats(null)
+      const p = new Player({
+        id,
+        controls: report!.controls,
+        values,
+        initial: report!.initial,
+        sequence: state.sequence,
+        stats: (data) => {
+          if (active.current === p) setStats(data)
+        },
+      })
       active.current = p
       setPlayer(p)
       setAudio('Loading')
@@ -254,7 +243,7 @@ function App() {
           'Playing #' +
             id +
             ' · ' +
-            presets[preset].name +
+            bank[preset].name +
             ' · ' +
             p.ctx.sampleRate +
             ' Hz',
@@ -264,146 +253,165 @@ function App() {
       setAudio(String(e))
     }
   }
-  const panels = [
-    <section className="monitor">
-      <div className="tools">
-        <button
-          className="btn"
-          onClick={() => {
-            stop()
-            setFile(null)
-          }}
-        >
-          Synth
-        </button>
-        <label className="btn">
-          Open WAV
-          <input
-            type="file"
-            accept=".wav,audio/wav"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) {
-                stop()
-                setFile(f)
-              }
-              e.target.value = ''
+
+  useEffect(() => {
+    if (!player) return
+    const tick = () =>
+      player.node?.port.postMessage({ type: 'stats', id: player.revision })
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [player])
+  const panels = {
+    Monitor: (
+      <section className="monitor">
+        <div className="tools">
+          <button
+            className="btn"
+            onClick={() => {
+              stop()
+              setFile(null)
             }}
-          />
-        </label>
-        {file ? (
-          <strong>{file.name}</strong>
-        ) : (
+          >
+            Synth
+          </button>
+          <label className="btn">
+            Open WAV
+            <input
+              type="file"
+              accept=".wav,audio/wav"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) {
+                  stop()
+                  setFile(f)
+                }
+                e.target.value = ''
+              }}
+            />
+          </label>
+          {file ? (
+            <strong>{file.name}</strong>
+          ) : (
+            <label>
+              Tempo{' '}
+              <input
+                type="range"
+                min="60"
+                max="180"
+                value={bpm}
+                onChange={(e) => {
+                  stop()
+                  setBpm(+e.target.value)
+                }}
+              />{' '}
+              {bpm} BPM
+            </label>
+          )}
+          <span className="sp" />
+          <button
+            className={'btn ' + (dry ? 'solid' : '')}
+            onClick={() => {
+              player?.bypass(!dry)
+              setDry(!dry)
+            }}
+          >
+            {dry ? 'Dry · bypassed' : 'Wet · Pulse'}
+          </button>
           <label>
-            Tempo{' '}
+            Level{' '}
             <input
               type="range"
-              min="60"
-              max="180"
-              value={bpm}
+              value={volume}
+              min="0"
+              max="1"
+              step=".01"
               onChange={(e) => {
-                stop()
-                setBpm(+e.target.value)
+                const v = +e.target.value
+                setVolume(v)
+                if (player) player.master.gain.value = v
               }}
-            />{' '}
-            {bpm} BPM
+            />
           </label>
-        )}
-        <span className="sp" />
-        <button
-          className={'btn ' + (dry ? 'solid' : '')}
-          onClick={() => {
-            player?.bypass(!dry)
-            setDry(!dry)
+        </div>
+        <Scope player={player} synth={!file} />
+        <div className="readout">{audio}</div>
+      </section>
+    ),
+
+    Code: (
+      <>
+        <div className="tools mini">
+          <strong>{js ? 'JavaScript' : 'Pulse JSON'}</strong>
+          <span className="sp" />
+          <button className="btn" onClick={() => select(preset)}>
+            Restore
+          </button>
+          <button className="btn" onClick={() => dock.open('Docs')}>
+            API
+          </button>
+        </div>
+        <Editor
+          {...{
+            text,
+            js,
+            sites,
+            preset,
+            docs,
+            pick,
+            edit,
+            ready: !!report,
+            site: focus?.site,
           }}
-        >
-          {dry ? 'Dry · bypassed' : 'Wet · Pulse'}
-        </button>
-        <label>
-          Level{' '}
-          <input
-            type="range"
-            value={volume}
-            min="0"
-            max="1"
-            step=".01"
-            onChange={(e) => {
-              const v = +e.target.value
-              setVolume(v)
-              if (player) player.master.gain.value = v
+        />
+      </>
+    ),
+    Wire: report && (
+      <>
+        <div className="tools mini">
+          <button
+            className="btn"
+            onClick={() => {
+              edit(state.wire, false)
+              compile()
+              dock.open('Code')
             }}
-          />
-        </label>
-      </div>
-      <Scope player={player} synth={!file} />
-      <div className="readout">{audio}</div>
-    </section>,
-    <textarea
-      aria-label="Pulse JSON"
-      spellCheck={false}
-      value={text}
-      onChange={(e) => {
-        kernel = null
-        dispatch(actions.edit({ text: e.target.value, preset }))
-      }}
-    />,
-    <pre>{report?.pulse ?? status}</pre>,
-    <pre>{report?.mid ?? status}</pre>,
-    <div className="proof">
-      {report ? (
-        <>
-          <h2>Admission / #{id}</h2>
-          <p>
-            {report.analysisSteps} analysis steps · {report.wasmBytes} Wasm
-            bytes
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Site</th>
-                <th>Access</th>
-                <th>Index</th>
-                <th>Length</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.accesses.map((a) => (
-                <tr key={a.at}>
-                  <td>{a.at}</td>
-                  <td>
-                    {a.op} {a.region}
-                  </td>
-                  <td>
-                    {a.lo}…{a.hi}
-                  </td>
-                  <td>{a.length}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      ) : (
-        status
-      )}
-    </div>,
-    <article>
-      <h2>{presets[preset].name}</h2>
-      <p>{presets[preset].note}</p>
-      <p>
-        Choose a preset to replace the editor and compile. Load &amp; play
-        starts a fresh loop. Click Wet to hear the dry signal. Changing source
-        or tempo stops the player.
-      </p>
-      <p>
-        Edit Wire JSON, press Ctrl/⌘ + Enter, then compare Pulse IR and Mid IR.
-        Proof lists the index ranges. Playback keeps its own revision until you
-        load again.
-      </p>
-      <button className="btn" onClick={() => select(preset)}>
-        Restore preset
-      </button>
-    </article>,
-  ]
+          >
+            Edit as raw JSON
+          </button>
+        </div>
+        <pre>{state.wire}</pre>
+      </>
+    ),
+    Pulse: report && <Listing stage="Pulse" ctx={ctx} />,
+    Mid: report && <Listing stage="Mid" ctx={ctx} />,
+    Wasm: report && <Listing stage="Wasm" ctx={ctx} />,
+    Why: report && <Why ctx={ctx} />,
+    Graph: report && <Graph ctx={ctx} />,
+    Proof: report && <Proof ctx={ctx} />,
+    Controls: report && <Parameters ctx={ctx} player={player} />,
+    Docs: <Docs docs={docs} />,
+    Perf: report && <Performance {...{ ctx, file, bpm, player, stats }} />,
+    Agent: <Agent {...{ ctx, file, bpm }} />,
+    Notes: (
+      <article>
+        <h2>{bank[preset].name}</h2>
+        <p>{bank[preset].note}</p>
+        <p>
+          Choose Load &amp; play to hear the current build. Toggle Wet to
+          bypass. Live controls update this revision. Changes marked Rebuild
+          need a new load.
+        </p>
+        <p>
+          Click Trace, then choose a source line or instruction. Follow inputs
+          and users in Graph. Use Back to return.
+        </p>
+        <p>
+          Ctrl/⌘ + Enter compiles. Ctrl + Space offers completions. Presets
+          replace edits. Only run JavaScript you trust.
+        </p>
+      </article>
+    ),
+  }
   return (
     <>
       <div className="tools top">
@@ -415,13 +423,13 @@ function App() {
           value={preset}
           onChange={(e) => select(+e.target.value)}
         >
-          {presets.map((p, i) => (
+          {bank.map((p, i) => (
             <option key={i} value={i}>
               {p.name}
             </option>
           ))}
         </select>
-        <button className="btn" onClick={compile}>
+        <button className="btn" onClick={() => compile()}>
           Compile
         </button>
         <button className="btn solid" disabled={!report} onClick={play}>
@@ -429,6 +437,16 @@ function App() {
         </button>
         <button className="btn" disabled={!player} onClick={stop}>
           ■ Stop
+        </button>
+        <button
+          className="btn"
+          disabled={!state.history.length}
+          onClick={() => dispatch(actions.back())}
+        >
+          ← Back
+        </button>
+        <button className="btn" onClick={() => dock.applyLayout('trace')}>
+          Trace
         </button>
         <span className="sp" />
         <button
@@ -448,7 +466,7 @@ function App() {
           ◐ Theme
         </button>
       </div>
-      <div className="readout" role="status">
+      <div className={'readout ' + (report ? 'ok' : '')} role="status">
         CTK / #{id} · {status}{' '}
         {report &&
           ' · ' +
@@ -459,7 +477,9 @@ function App() {
             report.wasmBytes +
             ' B Wasm'}
       </div>
-      {panels.map((panel, i) => createPortal(panel, slots[i], titles[i]))}
+      {Object.entries(panels).map(([title, panel]) =>
+        createPortal(panel ?? <article>{status}</article>, slots[title], title),
+      )}
     </>
   )
 }

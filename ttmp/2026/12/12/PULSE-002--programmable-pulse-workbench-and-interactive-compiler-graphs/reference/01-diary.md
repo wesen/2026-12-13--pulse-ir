@@ -214,3 +214,56 @@ Start at examples.ts and the helper and branch functions in builder.ts. Read pro
 
 The existing 12-parameter profile leaves ten captures after i and acc. Extra control reads can occur inside the helper.
 
+
+## Step 5: Link the CodeMirror editor, controls, graphs and performance dock
+
+With the builder checkpoint 5db3037 in place, I connected the page to its author Worker and tested the actual file in Chrome. The listener and inspected revision remained separate when I rebuilt a delay.
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Added the session broker, CodeMirror JS and wire modes, controls, Docs, Agent, Why, Perf and Trace views. Reused CTK cfgSvg and highlight. Measured actual audio blocks and added typed checks.
+
+### Why
+
+One shared selection keeps the IR, Wasm, editor and graph synchronized. The worker returns a bounded program's full snapshot rather than keeping a second on-demand transport.
+
+### What worked
+
+Chrome 138 clicked the ring expression, selected the load and linked Wasm multiply 33. Revision 2 kept playing while revision 3 used a 256-slot ring. Profile counted 192000 step calls for a four-second phrase. pnpm typecheck passes.
+
+### What didn't work
+
+`node $T/scripts/05-studio.cjs /home/manuel/.npm/_npx/420ff84f11983ee5/node_modules/playwright` first returned `page.waitForFunction: Timeout 4000ms exceeded` on the ring read. Screenshot showed p.const. `pnpm exec tsc --pretty false` initially returned `TS2554: Expected 1 arguments, but got 0` and array buffer and inferred shell type errors. Initialized the ref, used ordinary ArrayBuffers, and typed the Wasm shell. `pnpm typecheck` later caught `Property 'getChild' does not exist on type '{ from: number; to: number; }'`. Kept the actual syntax node type.
+
+### What I learned
+
+A source line can build multiple instructions. Choose the innermost expression and its final operation. Keep alternatives in Why.
+
+### What was tricky to build
+
+Runtime author frames need the exact generated prefix line count. JSON mapping must include the entire object for clicks and highlight its property line.
+
+### What warrants a second pair of eyes
+
+The first timing run lasted only 1.2 ms. The benchmark now accumulates 200 timer ticks so two endpoints cost at most one percent of the total for that resolution.
+
+### What should be done in the future
+
+Finish connected agent setup, authoring ergonomics and final browser verification.
+
+### Code review instructions
+
+Read session.ts then Editor.tsx and Trace.tsx. The browser probe takes a Playwright package path.
+
+### Technical details
+
+The local assistant provides deterministic commands. The optional connected path uses an explicitly supplied MessagePort. The dry and wet branches continue rendering during source inspection.
+
