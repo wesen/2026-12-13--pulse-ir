@@ -377,9 +377,16 @@ export function instance(bundle, model, api, update, report, input = null) {
   let transition: any = { kind: 'mount', program: model.view }
   const timers = new Map(),
     epochs = new Map()
-  api.cleanup.add(() => timers.forEach(clearTimeout))
+  let live = true
+  function close() {
+    live = false
+    timers.forEach(clearTimeout)
+    timers.clear()
+    api.cleanup.delete(close)
+  }
+  api.cleanup.add(close)
   function turn(name, event: any = null, parent?, capture: any = null) {
-    if (!api.owner.live) return
+    if (!live || !api.owner.live) return
     try {
       parent ??= {
         owner: api.owner,
@@ -500,6 +507,7 @@ export function instance(bundle, model, api, update, report, input = null) {
   }
   return {
     turn,
+    close,
     get transition() {
       return transition
     },

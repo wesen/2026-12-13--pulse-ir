@@ -1,89 +1,52 @@
 import { Scope } from './Scope'
-import {
-  useReducer,
-  useLayoutEffect,
-  useState,
-  useEffect,
-  useMemo,
-} from 'react'
-import { evaluate, instance } from './runtime'
-export function View({ bundle, model, api, input, commit }) {
-  const [, refresh] = useReducer((x) => x + 1, 0)
-  const [error, report] = useState('')
-  const host = useMemo(
-    () => instance(bundle, model, api, refresh, report, input),
-    [model, api],
+import { useState, useRef } from 'react'
+// Hold an edit locally until the most recent change is acknowledged. Earlier
+// service replies must not replace characters that have not been sent yet.
+function Field({ as: Tag = 'input', value, onChange, ...props }: any) {
+  const [draft, edit] = useState<string>()
+  const last = useRef(0)
+  return (
+    <Tag
+      {...props}
+      value={draft ?? value}
+      onChange={(e) => {
+        const seq = ++last.current
+        if (props.type !== 'checkbox') edit(e.target.value)
+        Promise.resolve(onChange(e)).finally(() => {
+          if (seq === last.current) edit(undefined)
+        })
+      }}
+    />
   )
-  useEffect(() => {
-    if (model.handlers.some((h) => h.name === 'mount')) host.turn('mount')
-  }, [host])
-  const [tabs, setTabs] = useState<Record<string, number>>({})
-  const widgets: any[] = []
-  const { state } = host.env
-  useLayoutEffect(() => {
-    commit({ state, transition: host.transition, widgets })
-  }, [host, state, tabs])
-  function render(n, env, parent = ''): any {
+}
+export function View({ snapshot, send, owner }) {
+  const [error, report] = useState('')
+  function render(n): any {
     if (!n) return null
-    if (--env.fuel.left < 0) throw Error('View work exceeded')
-    const { kind, key, options: p, events, children } = n
-    const val = evaluate(n.value, env)
-    const emit = (name, event: any = null) => {
-      const binding = events[name]
-      if (!binding) return
-      try {
-        report('')
-        host.turn(
-          binding.handler,
-          binding.payload === undefined
-            ? event
-            : evaluate(binding.payload, {
-                ...env,
-                event,
-                fuel: { left: 20000 },
-              }),
-        )
-      } catch (e) {
-        report(String(e))
-      }
+    const {
+      kind,
+      key,
+      options: p,
+      value: val,
+      events,
+      active,
+      children,
+      path,
+    } = n
+    function emit(name, event: any = null) {
+      if (!Object.hasOwn(events, name) && kind !== 'tabs') return
+      report('')
+      return send({ path, name, event }).catch((e) => report(String(e)))
     }
-    const path = parent + '/' + key
-    const nested = () => children.map((c) => render(c, env, path))
     const attr = {
-      disabled: !!evaluate(p.disabled, env),
+      disabled: p.disabled,
       title: p.tooltip,
       'aria-label': p.ariaLabel ?? p.label,
     }
     const label = String(p.label ?? '')
-    if (evaluate(p.hidden, env)) return null
-    const active = kind === 'button' ? !!evaluate(p.active, env) : undefined
-    const widget = {
-      path,
-      kind,
-      value:
-        kind === 'surface'
-          ? val?.name
-          : kind === 'list'
-            ? val?.length
-            : (val ?? undefined),
-      active,
-      disabled: attr.disabled || undefined,
-      bindings: Object.keys(events).length
-        ? Object.fromEntries(
-            Object.entries<any>(events).map(([k, v]) => [k, v.handler]),
-          )
-        : undefined,
-    }
-    widgets.push(widget)
+    const nested = () => children.map(render)
     switch (kind) {
-      case 'when':
-        return render(children[val ? 0 : 1], env, path)
       case 'list': {
-        if (
-          val.length > p.max ||
-          new Set(val.map((x) => x[p.keyBy])).size !== val.length
-        )
-          throw Error('Invalid list')
         return (
           <div
             key={key}
@@ -97,18 +60,8 @@ export function View({ bundle, model, api, input, commit }) {
                 : undefined
             }
           >
-            {val.map((x, i) => (
-              <div key={x[p.keyBy]}>
-                {render(
-                  children[0],
-                  {
-                    ...env,
-                    ['item' + p.depth]: x,
-                    ['index' + p.depth]: i,
-                  },
-                  path + '[' + x[p.keyBy] + ']',
-                )}
-              </div>
+            {children.map((row) => (
+              <div key={row.key}>{render(row.child)}</div>
             ))}
           </div>
         )
@@ -133,7 +86,7 @@ export function View({ bundle, model, api, input, commit }) {
         return (
           <label key={key}>
             {label}
-            <input
+            <Field
               {...attr}
               type={
                 kind === 'input'
@@ -170,7 +123,8 @@ export function View({ bundle, model, api, input, commit }) {
       case 'textarea':
       case 'editor':
         return (
-          <textarea
+          <Field
+            as="textarea"
             key={key}
             {...attr}
             value={val}
@@ -236,34 +190,24 @@ export function View({ bundle, model, api, input, commit }) {
           </table>
         )
       case 'surface':
-        return (
-          <Scope key={key} owner={api.owner.id} program={val ?? undefined} />
-        )
+        return <Scope key={key} owner={owner} program={val ?? undefined} />
       case 'richText':
         return <p key={key}>{String(val)}</p>
       case 'progress':
         return <progress key={key} value={val} max={p.max} />
-      case 'tabs': {
-        const selected = tabs[path] ?? 0
+      case 'tabs':
         return (
           <div key={key}>
             <div>
-              {children.map((c, i) => (
-                <button
-                  key={c.key}
-                  onClick={() => {
-                    setTabs({ ...tabs, [path]: i })
-                    emit('change', { key: c.key })
-                  }}
-                >
-                  {c.key}
+              {p.keys.map((k) => (
+                <button key={k} onClick={() => emit('change', { key: k })}>
+                  {k}
                 </button>
               ))}
             </div>
-            {render(children[selected], env, path)}
+            {nested()}
           </div>
         )
-      }
       default:
         return (
           <div
@@ -286,7 +230,8 @@ export function View({ bundle, model, api, input, commit }) {
   try {
     return (
       <div className="package">
-        {render(host.root, host.env)}
+        {render(snapshot.tree)}
+        {snapshot.error && <output>{snapshot.error}</output>}
         {error && <output>{error}</output>}
       </div>
     )

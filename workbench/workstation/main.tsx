@@ -1,3 +1,4 @@
+import { desktop } from './desktop'
 import { capture, changes } from './capture'
 import { source } from '../os/host'
 let sources: Promise<any> | undefined
@@ -84,8 +85,29 @@ function windows() {
   })
 }
 // Inspector rights are reserved for trusted desktop tools. UI snapshots contain local model data.
-service('ui', {
-  list: () => windows(),
+function apps() {
+  return [
+    ...catalog,
+    ...Array.from(bundles.values(), (bundle) => ({
+      title: bundle.manifest.title,
+      bundle,
+      description: bundle.manifest.id,
+    })),
+  ]
+}
+const manager = desktop({
+  active,
+  allocate,
+  apps,
+  release,
+  dispatch,
+  windows,
+  resolve: (id) => apps().find((a) => manager.key(a) === id),
+  focusId: () =>
+    store
+      .getState()
+      .wins.filter((w) => !w.hidden)
+      .at(-1)?.id,
   inspect: ({ id }) => {
     const w = active.get(id)
     if (!w) throw Error('Window closed')
@@ -104,6 +126,16 @@ service('ui', {
     })
   },
 })
+let warnUser: (message: string) => void = console.error
+function problem(e) {
+  warnUser(String(e))
+}
+function open(app, input?, directory?) {
+  return manager.open(app, input, directory).catch(problem)
+}
+function close(id) {
+  return manager.control('close', id).catch(problem)
+}
 function download(name, data) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]))
@@ -111,15 +143,17 @@ function download(name, data) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 0)
 }
-function close(id) {
+function release(id, force = false) {
   const entry = active.get(id)
-  if (!entry || entry.ctx.canClose?.() === false) return
+  if (!entry || (!force && entry.ctx.canClose?.() === false)) return
+  entry.session?.close()
+  if (entry.event) broker.revoke(entry.event)
   entry.ctx.discard?.()
   active.delete(id)
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
 }
-function open(app, input?, directory?: string) {
+function allocate(app, input, directory) {
   const bundle = app.bundle,
     m = bundle?.manifest
   const imports =
@@ -138,118 +172,115 @@ function open(app, input?, directory?: string) {
       throw e
     }
   }
-  for (const model of bundle?.models ?? [null]) {
-    const id = ++serial,
-      win = m?.windows.find((x) => x.name === model.window),
-      offset = active.size % 6
-    const ctx: any = {
-      commit: (value) => {
-        const w = active.get(id)
-        if (w) {
-          w.revision = (w.revision ?? 0) + 1
-          w.commit = value
-        }
-      },
-      watch,
-      record,
-      records,
-      filter,
-      workflow,
-      summarize,
-      theme: () => dispatch('theme'),
-      archive: () => archive(store.getState().theme),
-      restore: async (file) => {
-        if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
-          throw Error('Restore cancelled')
-        const m = await unpack(file)
-        remember(m.theme)
-        for (const x of active.values()) x.api.close()
-        if (durable()) location.reload()
-        else {
-          for (const id of active.keys()) dispatch('remove', id)
-          active.clear()
-          bundles.clear()
-          await loadPackages()
-          if (store.getState().theme !== m.theme) dispatch('theme')
-          else dispatch('focus', -1)
-        }
-      },
-      surface,
-      Scope,
-      unlock,
-      capture,
-      changes,
-      sources: () => (sources ??= source('sources').then(JSON.parse)),
-      compile: (wire, signal, trial) =>
-        api.send('compiler', 'compile', { wire, trial }),
-      apps: () => [
-        ...catalog.map((a) => a.title),
-        ...[...bundles.values()].map((x) => x.manifest.title),
-      ],
-      mode: app.mode,
-      error: console.error,
-      id,
-      owner: api.owner.id,
-      call: api.send,
-      dispose: api.cleanup,
-      build: author,
-      verify,
-      download,
-      close: () => close(id),
-      input,
-      open: (title, input?) => {
-        const target = catalog.find((x) => x.title === title)
-        if (target) open(target, input)
-      },
-      inspect: () => ({
-        windows: windows(),
-        messages: capture.items(),
-        events: broker.events.slice(),
-        instruments: instruments(),
-        grants: broker.grants.map((g) => ({
-          owner: g.owner.id,
-          from: g.from,
-          to: g.to,
-          methods: g.methods,
-          valid: broker.valid(g),
-          id: g.id,
-        })),
-        programs: [...bundles.values()].flatMap((x) => x.programs),
-        packages: [...bundles.values()],
-      }),
-      revoke: (id) => {
-        const g = broker.grants.find((g) => g.id === id)
-        if (g) {
-          broker.revoke(g)
-          if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
-        }
-      },
-      install: (b) => {
-        if (b.manifest.requires.length) {
-          request({ bundle: b, title: b.manifest.title }, true)
-        } else {
-          void savePackage(b)
-          open({ bundle: b, title: b.manifest.title })
-        }
-      },
-    }
-    active.set(id, { app, model, api, ctx })
-    const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
-      height = Math.min(win?.height ?? app.height ?? 570, innerHeight - 132)
-    dispatch('open', {
-      id,
-      title: win?.title ?? app.title,
-      x: Math.max(
-        0,
-        Math.min(
-          innerWidth - width,
-          Math.max(190, (innerWidth - width) / 2) + offset * 22,
+  return {
+    app,
+    api,
+    create(model) {
+      const id = ++serial,
+        win = m?.windows.find((x) => x.name === model.window),
+        offset = active.size % 6
+      const ctx: any = {
+        watch,
+        record,
+        records,
+        filter,
+        workflow,
+        summarize,
+        theme: () => dispatch('theme'),
+        archive: () => archive(store.getState().theme),
+        restore: async (file) => {
+          if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
+            throw Error('Restore cancelled')
+          const m = await unpack(file)
+          remember(m.theme)
+          for (const x of active.values()) x.api.close()
+          if (durable()) location.reload()
+          else {
+            for (const id of active.keys()) dispatch('remove', id)
+            active.clear()
+            bundles.clear()
+            await loadPackages()
+            if (store.getState().theme !== m.theme) dispatch('theme')
+            else dispatch('focus', -1)
+          }
+        },
+        surface,
+        Scope,
+        unlock,
+        capture,
+        changes,
+        sources: () => (sources ??= source('sources').then(JSON.parse)),
+        compile: (wire, signal, trial) =>
+          api.send('compiler', 'compile', { wire, trial }),
+        apps: () => [
+          ...catalog.map((a) => a.title),
+          ...[...bundles.values()].map((x) => x.manifest.title),
+        ],
+        mode: app.mode,
+        error: console.error,
+        id,
+        owner: api.owner.id,
+        call: api.send,
+        dispose: api.cleanup,
+        build: author,
+        verify,
+        download,
+        close: () => close(id),
+        input,
+        open: (title, input?) => {
+          const target = catalog.find((x) => x.title === title)
+          if (target) open(target, input)
+        },
+        inspect: () => ({
+          windows: windows(),
+          messages: capture.items(),
+          events: broker.events.slice(),
+          instruments: instruments(),
+          grants: broker.grants.map((g) => ({
+            owner: g.owner.id,
+            from: g.from,
+            to: g.to,
+            methods: g.methods,
+            valid: broker.valid(g),
+            id: g.id,
+          })),
+          programs: [...bundles.values()].flatMap((x) => x.programs),
+          packages: [...bundles.values()],
+        }),
+        revoke: (id) => {
+          const g = broker.grants.find((g) => g.id === id)
+          if (g) {
+            broker.revoke(g)
+            if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
+          }
+        },
+        install: (b) => {
+          if (b.manifest.requires.length) {
+            request({ bundle: b, title: b.manifest.title }, true)
+          } else {
+            void savePackage(b)
+            open({ bundle: b, title: b.manifest.title })
+          }
+        },
+      }
+      active.set(id, { app, model, api, ctx })
+      const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
+        height = Math.min(win?.height ?? app.height ?? 570, innerHeight - 132)
+      return {
+        id,
+        title: win?.title ?? app.title,
+        x: Math.max(
+          0,
+          Math.min(
+            innerWidth - width,
+            Math.max(190, (innerWidth - width) / 2) + offset * 22,
+          ),
         ),
-      ),
-      y: Math.min(Math.max(0, innerHeight - height - 102), 38 + offset * 28),
-      width,
-      height,
-    })
+        y: Math.min(Math.max(0, innerHeight - height - 102), 38 + offset * 28),
+        width,
+        height,
+      }
+    },
   }
 }
 async function savePackage(b) {
@@ -262,6 +293,8 @@ async function savePackage(b) {
 }
 function register(b) {
   verify(b)
+  if (b.manifest.id.startsWith('native:'))
+    throw Error('Reserved application ID')
   bundles.set(b.manifest.id, b)
 }
 let request: (app, install?: boolean) => void
@@ -326,7 +359,8 @@ function Window({ w, z }) {
   const { ctx, app, api, model } = active.get(w.id)
   const Component = app.component
   const change = (x) => dispatch('change', { id: w.id, ...x })
-  const zoom = () => change({ max: !w.max })
+  const zoom = () =>
+    manager.control('maximize', w.id, { max: !w.max }).catch(problem)
   return (
     <section
       className="window"
@@ -338,7 +372,7 @@ function Window({ w, z }) {
           ? { inset: 0 }
           : { left: w.x, top: w.y, width: w.width, height: w.height }),
       }}
-      onPointerDownCapture={() => dispatch('focus', w.id)}
+      onPointerDownCapture={() => manager.focus(w.id)?.catch(problem)}
     >
       <div
         className="title"
@@ -357,7 +391,14 @@ function Window({ w, z }) {
               ),
               y: Math.max(0, Math.min(innerHeight - 140, ev.clientY - y)),
             })
-          bar.onlostpointercapture = () => (bar.onpointermove = null)
+          bar.onlostpointercapture = () => {
+            bar.onpointermove = null
+            const latest = store.getState().wins.find((x) => x.id === w.id)
+            if (latest && (latest.x !== w.x || latest.y !== w.y))
+              manager
+                .control('setBounds', w.id, { x: latest.x, y: latest.y })
+                .catch(problem)
+          }
         }}
       >
         <span className="dot" />
@@ -379,7 +420,10 @@ function Window({ w, z }) {
             &lt;/&gt;
           </button>
         )}
-        <button title="Minimize" onClick={() => change({ hidden: true })}>
+        <button
+          title="Minimize"
+          onClick={() => manager.control('minimize', w.id).catch(problem)}
+        >
           −
         </button>
         <button title="Maximize" onClick={zoom}>
@@ -393,11 +437,9 @@ function Window({ w, z }) {
         <Boundary>
           {model ? (
             <View
-              commit={ctx.commit}
-              api={api}
-              bundle={app.bundle}
-              model={model}
-              input={ctx.input}
+              snapshot={active.get(w.id).commit}
+              send={(data) => manager.event(w.id, data)}
+              owner={api.owner.id}
             />
           ) : (
             <Component ctx={ctx} />
@@ -414,15 +456,8 @@ function Desktop() {
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
-  const apps = [
-    ...catalog,
-    ...Array.from(bundles.values(), (bundle) => ({
-      title: bundle.manifest.title,
-      icon: '◇',
-      bundle,
-      description: bundle.manifest.id,
-    })),
-  ]
+  warnUser = warn
+  const listed = apps()
   const launch = (a, input?) => {
     try {
       if (a.bundle?.manifest.requires.length) request(a)
@@ -440,7 +475,7 @@ function Desktop() {
       if (e.key === 'Escape') show(false)
       if (e.altKey && e.key === 'w' && list.length) close(list.at(-1).id)
       if (e.altKey && e.key === 'Tab' && list.length)
-        dispatch('focus', list[0].id)
+        manager.focus(list[0].id)?.catch(problem)
     }
     window.addEventListener('keydown', key)
     return () => {
@@ -496,14 +531,14 @@ function Desktop() {
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>
-          {apps.map((a, i) => (
+          {listed.map((a, i) => (
             <button key={i} onClick={() => launch(a)} title={a.description}>
               <Icon name={a.title} />
               {a.title}
             </button>
           ))}
         </aside>
-        {!wins.some((w) => !w.hidden) && <Home apps={apps} launch={launch} />}
+        {!wins.some((w) => !w.hidden) && <Home apps={listed} launch={launch} />}
         {wins.map((w, i) => (
           <Window key={w.id} w={w} z={i} />
         ))}
@@ -519,7 +554,7 @@ function Desktop() {
           <button
             key={w.id}
             className={!w.hidden && wins.at(-1) === w ? 'primary' : ''}
-            onClick={() => dispatch('focus', w.id)}
+            onClick={() => manager.focus(w.id)?.catch(problem)}
           >
             {w.title}
           </button>
