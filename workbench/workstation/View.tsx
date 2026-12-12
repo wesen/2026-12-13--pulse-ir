@@ -1,3 +1,4 @@
+import { Scope } from './Scope'
 import { useReducer, useState, useEffect, useMemo } from 'react'
 import { evaluate, instance } from './runtime'
 export function View({ bundle, model, api, input }) {
@@ -52,7 +53,18 @@ export function View({ bundle, model, api, input }) {
         )
           throw Error('Invalid list')
         return (
-          <div key={key}>
+          <div
+            key={key}
+            className={p.columns ? 'matrix' : ''}
+            style={
+              p.columns
+                ? {
+                    gridTemplateColumns:
+                      'repeat(' + Math.min(64, p.columns) + ',minmax(0,1fr))',
+                  }
+                : undefined
+            }
+          >
             {val.map((x, i) => (
               <div key={x[p.keyBy]}>
                 {render(children[0], {
@@ -67,7 +79,12 @@ export function View({ bundle, model, api, input }) {
       }
       case 'button':
         return (
-          <button key={key} {...attr} onClick={() => emit('click')}>
+          <button
+            key={key}
+            className={evaluate(p.active, env) ? 'primary' : ''}
+            {...attr}
+            onClick={() => emit('click')}
+          >
             {String(val)}
           </button>
         )
@@ -182,6 +199,8 @@ export function View({ bundle, model, api, input }) {
             </tbody>
           </table>
         )
+      case 'surface':
+        return <Scope key={key} owner={api.owner.id} />
       case 'richText':
         return <p key={key}>{String(val)}</p>
       case 'progress':

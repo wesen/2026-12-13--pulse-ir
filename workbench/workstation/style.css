@@ -671,3 +671,40 @@ header b {
   object-fit: contain;
   flex-shrink: 0;
 }
+.scope {
+  width: 100%;
+  min-height: 94px;
+  border-radius: 5px;
+  background: #17222b;
+}
+.matrix {
+  display: grid;
+  gap: 10px;
+}
+.matrix .column {
+  padding: 7px;
+  gap: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.matrix input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font: 15px monospace;
+}
+.matrix button.primary {
+  background: var(--blue);
+  color: white;
+  border-color: transparent;
+}
+.matrix > div:nth-child(4n + 1) {
+  border-left: 3px solid var(--accent);
+}
+.matrix button {
+  font: 600 13px monospace;
+}
+.package .row > span {
+  font-weight: 600;
+}

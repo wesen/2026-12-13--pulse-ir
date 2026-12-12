@@ -1,3 +1,4 @@
+import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
 import { broker, connect, verify, instance } from './runtime'

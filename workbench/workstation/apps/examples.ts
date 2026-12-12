@@ -65,4 +65,59 @@ publish(app("local.inventory").title("Inventory")
  .require("storage",{iface:"directory/1",source:"builtin:files",rights:["resolve","readText","createFile","write"]})
  .require("dialog",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
  .ui("main",form).build())`
-export const examples = { Counter: counter, Inventory: inventory }
+export const synth = `const {app,ui,act,t,score}=PatchSDK
+const step=t.record({id:t.u32,midi:t.u32,on:t.bool})
+const line=[36,43,48,39,36,51,43,46,41,48,53,44,39,46,51,43]
+const notes=line.map((midi,i)=>({id:i+1,midi,on:i%4!==3}))
+const pattern=score.program("Pulse line").ticksPerBeat(480)
+ .limits({maxTicks:3840,maxNotes:16,maxWork:2000})
+ .generate(b=>b.repeat(16,16,(c,i)=>{
+   const row=c.params.notes.atProven(i)
+   c.if(row.field("on"),d=>d.emitNote({tick:i.mul(240),duration:210,
+    midi:row.field("midi"),velocity:c.choose(i.and(3).eq(0),.85,.58),wave:c.params.wave}))
+ }))
+const m=ui.model("instrument").state({
+ notes:t.array(step,16),wave:t.string(12),tone:t.f32,bpm:t.u32,status:t.string(512)
+},{notes,wave:"saw",tone:.22,bpm:112,status:"Ready"})
+const reply={ok:"ready",error:"error",latest:"transport"}
+m.on("play",act.event(t.unit).run(b=>{
+ b.set("status","Preparing…")
+ b.request(b.cap("audio"),"play",{score:b.program("line"),params:{notes:b.get("notes"),wave:b.get("wave")},tone:b.get("tone"),bpm:b.get("bpm")},reply)
+})).on("stop",act.event(t.unit).run(b=>b.request(b.cap("audio"),"stop",{},reply)))
+.on("ready",act.reply("synth/1","play",t.unit).run(b=>b.set("status",b.result.field("status"))))
+.on("error",act.failure(t.unit).run(b=>b.set("status",b.event.field("message"))))
+for(const [key,type] of Object.entries({tone:t.f32,bpm:t.u32,wave:t.string(12)}))
+ m.on(key,act.event(t.record({value:type})).run(b=>{
+ b.set(key,b.event.field("value"))
+ if(key==="tone")b.send(b.cap("audio"),"setParam",{value:b.get(key)})
+ else b.set("status","Press Play to apply")
+ }))
+m.on("edit",act.event(step).run(b=>{
+ b.set("notes",b.get("notes").replace(b.event.field("id").sub(1),b.event))
+ b.set("status","Press Play to apply")
+}))
+m.view(v=>v.column("panel",{},[
+ v.row("transport",{},[v.text("status",v.get("status")),
+ v.button("play","▶ Play",{active:true}).on("click","play"),v.button("stop","Stop").on("click","stop")]),
+ v.surface("waveform",null),
+ v.row("settings",{},[
+ v.select("wave",v.get("wave"),["saw","square","triangle","sine"],{label:"Wave"}).on("change","wave"),
+ v.slider("tempo",v.get("bpm"),{label:"BPM",min:60,max:190}).on("change","bpm"),
+ v.slider("tone",v.get("tone"),{label:"Tone",min:.01,max:1,step:.01}).on("change","tone")]),
+ v.text("help","STEP   /   Toggle the gate above each MIDI pitch"),
+ v.list("notes",v.get("notes"),{columns:8,keyBy:"id",max:16,item:r=>{
+ const id=r.field("id"),midi=r.field("midi"),on=r.field("on")
+ return v.column("step",{},[
+ v.button("gate",id.formatInt(),{active:on}).on("click","edit",{id,midi,on:on.not()}),
+ v.input("pitch",midi,{type:"number",min:0,max:127,ariaLabel:"Pitch"}).on("change","edit",{id,midi:v.event("value"),on})
+ ])
+ }})
+]))
+publish(app("local.studio").title("Synth Studio").window("main",{title:"Synth Studio",width:880,height:564})
+ .require("audio",{iface:"synth/1",source:"builtin:synth",rights:["play","stop","setParam"]})
+ .program("line",pattern).ui("main",m).build())`
+export const examples = {
+  Counter: counter,
+  Inventory: inventory,
+  'Synth Studio': synth,
+}

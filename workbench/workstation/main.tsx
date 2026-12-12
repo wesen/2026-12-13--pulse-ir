@@ -1,3 +1,5 @@
+import { Scope } from './Scope'
+import { unlock, instruments, compile } from './instrument'
 import { surface } from './graphics'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
@@ -84,6 +86,9 @@ function open(app, input?, directory?: string) {
     const ctx: any = {
       watch,
       surface,
+      Scope,
+      unlock,
+      compile,
       apps: () => [
         ...catalog.map((a) => a.title),
         ...[...bundles.values()].map((x) => x.manifest.title),
@@ -105,6 +110,7 @@ function open(app, input?, directory?: string) {
       },
       inspect: () => ({
         events: broker.events,
+        instruments: instruments(),
         grants: broker.grants.map((g) => ({
           owner: g.owner.id,
           from: g.from,
@@ -340,6 +346,12 @@ function Desktop() {
             ask(null)
             if (allow)
               try {
+                if (
+                  pending.app.bundle.manifest.requires.some(
+                    (r) => r.source === 'builtin:synth',
+                  )
+                )
+                  void unlock()
                 if (pending.install) register(pending.app.bundle)
                 open(pending.app, undefined, dir)
               } catch (e) {

@@ -4,25 +4,32 @@ export const notes = [
 ]
 export function phrase(ctx: BaseAudioContext, bpm: number, sequence?: any) {
   if (sequence?.events) {
+    const timed = sequence.seconds !== undefined
     const step = Math.round(
-      (ctx.sampleRate * 240) / bpm / Number(sequence.division.split('/')[1]),
+      (ctx.sampleRate * 240) /
+        bpm /
+        (timed ? 8 : Number(sequence.division.split('/')[1])),
     )
     if (
       !Number.isFinite(step) ||
       step <= 0 ||
-      step * sequence.events.length > ctx.sampleRate * 60 * 4
+      (!timed && step * sequence.events.length > ctx.sampleRate * 60 * 4)
     )
       throw Error('Use a phrase up to four minutes long')
     const buffer = ctx.createBuffer(
       1,
-      step * sequence.events.length,
+      timed
+        ? Math.ceil(sequence.seconds * ctx.sampleRate)
+        : step * sequence.events.length,
       ctx.sampleRate,
     )
     const data = buffer.getChannelData(0)
     sequence.events.forEach((e, n) => {
       if (!e) return
-      for (let i = 0; i < step; i++) {
-        const t = i / step,
+      const start = timed ? Math.round(e.start * buffer.length) : n * step
+      const length = timed ? Math.round(e.length * buffer.length) : step
+      for (let i = 0; i < length; i++) {
+        const t = i / length,
           cycle = ((i * e.hz) / ctx.sampleRate) % 1
         const tone =
           e.wave === 'saw'
@@ -34,7 +41,7 @@ export function phrase(ctx: BaseAudioContext, bpm: number, sequence?: any) {
               : e.wave === 'triangle'
                 ? 1 - 4 * Math.abs(cycle - 0.5)
                 : Math.sin(cycle * Math.PI * 2)
-        data[n * step + i] =
+        data[start + i] +=
           tone * e.level * Math.min(1, t * 40) * (1 - t) ** e.decay
       }
     })
@@ -65,6 +72,12 @@ export class Player {
   revision: number
   values: any
   constructor(public session: any) {
+    this.ctx = session.context ?? new AudioContext()
+    this.dry = this.ctx.createGain()
+    this.wet = this.ctx.createGain()
+    this.master = this.ctx.createGain()
+    this.input = this.ctx.createAnalyser()
+    this.output = this.ctx.createAnalyser()
     this.sequence = session.sequence
     this.revision = session.id
     this.values = { ...session.values }
@@ -73,15 +86,17 @@ export class Player {
     this.values[name] = value
     this.node?.port.postMessage({ type: 'set', id: this.revision, name, value })
   }
-  ctx = new AudioContext()
-  dry = this.ctx.createGain()
-  wet = this.ctx.createGain()
-  master = this.ctx.createGain()
-  input = this.ctx.createAnalyser()
-  output = this.ctx.createAnalyser()
+  ctx: AudioContext
+  dry: GainNode
+  wet: GainNode
+  master: GainNode
+  input: AnalyserNode
+  output: AnalyserNode
+  src?: AudioBufferSourceNode
   started = 0
   duration = 0
   stopped = false
+  cancelReady?: () => void
 
   bypass(on: boolean) {
     const now = this.ctx.currentTime
@@ -95,8 +110,21 @@ export class Player {
     }
   }
   stop() {
+    if (this.stopped) return
+    this.cancelReady?.()
     this.stopped = true
-    void this.ctx.close()
+    if (this.src?.buffer) {
+      try {
+        this.src.stop()
+      } catch {
+        /* not yet started */
+      }
+    }
+    this.src?.disconnect()
+    this.node?.disconnect()
+    this.node?.port.close()
+    this.master.disconnect()
+    if (!this.session.context) void this.ctx.close()
   }
   async start(
     url: string,
@@ -109,7 +137,7 @@ export class Player {
   ) {
     const ctx = this.ctx
     await ctx.resume()
-    await ctx.audioWorklet.addModule(url)
+    if (!this.session.context) await ctx.audioWorklet.addModule(url)
     if (this.stopped) return
     const buffer = file
       ? await ctx.decodeAudioData(await file.arrayBuffer())
@@ -131,6 +159,7 @@ export class Player {
     })
     this.node = node
     const src = ctx.createBufferSource()
+    this.src = src
     src.buffer = buffer
     src.loop = true
     this.duration = buffer.duration
@@ -149,6 +178,7 @@ export class Player {
     this.master.connect(ctx.destination)
     node.onprocessorerror = () => fail('Audio processor failed')
     await new Promise<void>((resolve, reject) => {
+      this.cancelReady = () => reject(Error('Playback cancelled'))
       node.port.onmessage = ({ data }) => {
         if (data.type === 'stats') this.session.stats(data)
         else if (data.type === 'ready') resolve()
@@ -160,6 +190,7 @@ export class Player {
     })
     if (this.stopped) return
     this.started = ctx.currentTime
+    this.cancelReady = undefined
     src.start(this.started)
   }
 }

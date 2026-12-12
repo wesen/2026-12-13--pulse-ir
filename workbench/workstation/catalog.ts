@@ -1,3 +1,4 @@
+import { Music } from './apps/Music'
 import { Browser } from './apps/Browser'
 import { Paint, Viewer } from './apps/Paint'
 import { Builder } from './apps/Builder'
@@ -39,6 +40,12 @@ export const catalog: any[] = [
     title: 'Browser',
     component: Browser,
     rights: { files: ['resolve', 'readText', 'read'] },
+  },
+  {
+    title: 'Music Player',
+    component: Music,
+    rights: { files: ['list', 'read'], player: ['play', 'setParam', 'stop'] },
+    height: 355,
   },
   {
     title: 'App Studio',

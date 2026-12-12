@@ -1,0 +1,180 @@
+import { Player } from '../audio'
+import { filter } from '../os/score'
+import { between, integer } from '../os/language'
+import { policy, requireThat as check } from '../os/kernel'
+import { call, source, spawn } from '../os/host'
+import { service, guestServices, dispose, evaluate } from './runtime'
+export function renderScore(program, params, bpm) {
+  const { limits, ticksPerBeat, code } = program.wire
+  const events: any[] = []
+  between(bpm, 40, 240)
+  const ticks = integer(limits.maxTicks, 1, Number.MAX_SAFE_INTEGER)
+  const seconds =
+    (ticks * 60) / integer(ticksPerBeat, 1, Number.MAX_SAFE_INTEGER) / bpm
+  check(seconds <= policy.seconds, 'Score too long')
+  const fuel = { left: integer(limits.maxWork, 1, policy.work) }
+  function run(code, env) {
+    for (const [op, a, b, c, d] of code) {
+      check(--fuel.left >= 0, 'Score work exceeded')
+      const x = evaluate(a, env)
+      if (op === 'repeat') {
+        integer(x, 0, integer(b, 0, policy.work))
+        for (let i = 0; i < x; i++) {
+          check(--fuel.left >= 0, 'Repeat work exceeded')
+          run(c, { ...env, ['index' + d]: i })
+        }
+      } else if (op === 'if') run(x ? b : c, env)
+      else {
+        check(
+          op === 'emitNote' &&
+            events.length < Math.min(limits.maxNotes, policy.steps),
+          'Note limit',
+        )
+        const { tick, duration, midi, wave, velocity } = x
+        integer(tick, 0, ticks - 1)
+        integer(duration, 1, ticks - tick)
+        integer(midi, 0, 127)
+        check(
+          ['saw', 'sine', 'triangle', 'square'].includes(wave),
+          'Unknown waveform',
+        )
+        events.push({
+          start: tick / ticks,
+          length: duration / ticks,
+          hz: 440 * 2 ** ((midi - 69) / 12),
+          wave,
+          level: between(velocity, 0, 1),
+          decay: 1.5,
+        })
+      }
+    }
+  }
+  run(code, { params, fuel })
+  return { seconds, events }
+}
+let context: AudioContext | undefined, processor: Promise<void> | undefined
+export function unlock() {
+  context ??= new AudioContext()
+  return context.resume()
+}
+async function setup() {
+  await context!.audioWorklet.addModule(
+    'data:text/javascript;charset=utf-8,' +
+      encodeURIComponent(await source('processor')),
+  )
+}
+export async function compile(wire, signal?, trial?) {
+  const worker = await spawn('compiler')
+  try {
+    return await call(worker, { wire, trial }, signal)
+  } finally {
+    worker.terminate()
+  }
+}
+type Voice = {
+  serial: number
+  active?: Player
+  pending?: Player
+  stats?: any
+  tone: number
+  artifact?: any
+  error?: string
+}
+const voices = new Map<number, Voice>()
+export const observe = (id: number) => voices.get(id)
+function stop(v: Voice) {
+  v.serial++
+  v.pending?.stop()
+  v.active?.stop()
+  v.active = v.pending = undefined
+}
+function get(c) {
+  const id = c.owner.id
+  if (!voices.has(id)) {
+    const voice = { serial: 0, tone: 0.18 }
+    voices.set(id, voice)
+    dispose.get(id)!.add(() => {
+      stop(voice)
+      voices.delete(id)
+    })
+  }
+  return voices.get(id)!
+}
+async function play(x, c, file?: File) {
+  check(context?.state === 'running', 'Enable audio from the desktop')
+  const v = get(c),
+    id = ++v.serial
+  v.pending?.stop()
+  v.tone = between(x.tone, 0.01, 1)
+  const sequence = file ? null : renderScore(x.score, x.params, x.bpm)
+  const wire = x.effect ? JSON.stringify(x.effect.wire) : filter()
+  const [artifact] = await Promise.all([
+    compile(wire, c.signal),
+    (processor ??= setup().catch((e) => {
+      processor = undefined
+      throw e
+    })),
+  ])
+  const module = await WebAssembly.compile(artifact.bytes)
+  const live = () => !c.signal.aborted && v.serial === id
+  check(live(), 'Superseded')
+  const player = new Player({
+    context,
+    sequence,
+    id,
+    controls: artifact.report.controls,
+    initial: [],
+    values: { tone: v.tone },
+    stats: (data) => {
+      if (v.active === player) v.stats = data
+    },
+  })
+  v.pending = player
+  const cancel = () => player.stop()
+  c.signal.addEventListener('abort', cancel, { once: true })
+  try {
+    await player.start('', module, file ?? null, x.bpm, 0, false, (message) => {
+      if (v.active === player) {
+        stop(v)
+        v.error = message
+      }
+    })
+    check(live(), 'Superseded')
+    v.active?.stop()
+    v.active = player
+    v.pending = undefined
+    v.error = ''
+    v.artifact = artifact
+    player.master.gain.value = 0.15
+    return { status: 'Playing', bytes: artifact.bytes.length, id }
+  } catch (e) {
+    cancel()
+    throw e
+  } finally {
+    c.signal.removeEventListener('abort', cancel)
+  }
+}
+const controls = {
+  stop: (_, c) => {
+    stop(get(c))
+    return { status: 'Stopped' }
+  },
+  setParam: ({ value }, c) => {
+    const v = get(c)
+    v.tone = between(value, 0.01, 1)
+    v.pending?.update('tone', value)
+    v.active?.update('tone', value)
+    return {}
+  },
+}
+service('synth', { ...controls, play: (x, c) => play(x, c) })
+guestServices.add('synth')
+service('player', { ...controls, play: (x, c) => play(x, c, x.file) })
+export const instruments = () =>
+  Array.from(voices, ([owner, v]) => ({
+    owner,
+    live: !!v.active,
+    stats: v.stats,
+    bytes: v.artifact?.bytes.length,
+    error: v.error,
+  }))

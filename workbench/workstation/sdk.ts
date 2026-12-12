@@ -314,3 +314,8 @@ export const brush = program('brush', {
     })),
 })
 PatchSDK.brush = brush
+export const score = program('score', {
+  ticksPerBeat: (w, n) => (w.ticksPerBeat = n),
+  generate: (w, fn) => (w.code = block(fn)),
+})
+PatchSDK.score = score

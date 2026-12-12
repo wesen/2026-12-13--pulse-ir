@@ -7,7 +7,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/Scope.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/View.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/examples.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/instrument.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/sdk.ts
+      Note: Implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T15:42:26.776619537-05:00
@@ -70,3 +80,61 @@ Read design-doc and start with workbench/os/voice.ts.
 ### Technical details
 
 UI-03, AUDIO-01, AUDIO-02 are the primary gates.
+## Step 2. Implement programmable instruments and audio
+
+Built a regular Synth Studio package, Score note emitter, per-owner transport, shared Web Audio context, looping file player and output monitor. Reused the Pulse Player in workbench/audio.ts.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-015 Step 1.
+
+**Assistant interpretation** Compose the sequencer using ordinary View and Action.
+
+**Inferred user intent** Run Score and verified Pulse with lifecycle controls.
+
+**Commit (code)** This entry accompanies the milestone implementation. See the next checkpoint or the parent changelog for its commit.
+
+### What I did
+
+- workbench/workstation/instrument.ts
+- workbench/workstation/Scope.tsx
+- workbench/workstation/View.tsx
+- workbench/workstation/sdk.ts
+- workbench/workstation/apps/examples.ts
+- workbench/workstation/apps/Music.tsx
+
+### Why
+
+In the previous desktop, a host component built the grid and the UI interpreter knew four messages. A slider could send SetTone because the host had explicitly registered that method. A waveform button could not express its request. This milestone moves the decision about what the button means into the application. The underlying signal path explains why the requests have different effects.
+
+### What worked
+
+Offline Chrome edited a pitch, gate and waveform, measured peak 0.342 at 48000 Hz through 180 bytes of Wasm after 24 worklet blocks, moved Tone and verified Stop during preparation returned idle.
+
+### What didn't work
+
+A Blob worklet failed offline. The first statistics request omitted the mandatory revision, showing zero blocks despite a nonzero scope.
+
+### What I learned
+
+Reused the data URL form from os/rack.ts and sent the active revision. Each started player owns its nodes and pending ready promise. A generation guard rejects superseded compiles.
+
+### What was tricky to build
+
+Built a regular Synth Studio package, Score note emitter, per-owner transport, shared Web Audio context, looping file player and output monitor. Reused the Pulse Player in workbench/audio.ts.
+
+### What warrants a second pair of eyes
+
+Add dynamic stream subscriptions, static Score index proofs and independent audio fixture comparison.
+
+### What should be done in the future
+
+Keep the remaining acceptance evidence open until it is demonstrated. Run inspectable typed workflows and service reports
+
+### Code review instructions
+
+Run pnpm typecheck and pnpm workstation under workbench. From the repository root run node with scripts/01-browser.cjs in this ticket followed by the path to Playwright. Inspect instrument.ts first.
+
+### Technical details
+
+UI-03, AUDIO-01, AUDIO-02 · Handbook sections 10, 12.7. Reused the data URL form from os/rack.ts and sent the active revision. Each started player owns its nodes and pending ready promise. A generation guard rejects superseded compiles.
