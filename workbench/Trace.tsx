@@ -29,6 +29,19 @@ function download(bytes: Uint8Array) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
+export function InstructionText({
+  text,
+  wasm = false,
+}: {
+  text: string
+  wasm?: boolean
+}) {
+  return (
+    <span
+      dangerouslySetInnerHTML={{ __html: highlight(text, wasm ? 'wat' : 'ir') }}
+    />
+  )
+}
 export function Listing({ stage, ctx }) {
   const { report, focus, related, choose, bytes, fn, setFn } = ctx
   const [hex, setHex] = useState(false),
@@ -126,11 +139,7 @@ export function Listing({ stage, ctx }) {
                     <small>
                       {wasm ? r.ref : (r.site?.split('/').at(-1) ?? '·')}
                     </small>
-                    <span
-                      dangerouslySetInnerHTML={{
-                        __html: highlight(r.text, wasm ? 'wat' : 'ir'),
-                      }}
-                    />
+                    <InstructionText text={r.text} wasm={wasm} />
                     {!r.site && wasm && <small> ·</small>}
                   </button>
                 </div>

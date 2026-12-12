@@ -783,6 +783,60 @@ header b {
   background: var(--ink);
   color: var(--bg);
 }
+.ctk-format {
+  display: flex;
+}
+.ctk-format button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+.ctk-format button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+.expression-listing {
+  --tok-key: var(--ink);
+  --tok-str: var(--green);
+  --tok-num: var(--rust);
+  --tok-expr: var(--blue);
+  --tok-punc: var(--muted);
+}
+.expression-listing .blockLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.expression-listing .rows button {
+  display: grid;
+  grid-template-columns: 6ch 9ch 1ch minmax(0, 1fr);
+  gap: 1.5ch;
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 0;
+}
+.expression-listing .result-id {
+  color: var(--blue);
+  font-weight: 600;
+}
+.expression-listing .result-type {
+  color: var(--violet);
+}
+.expression-listing .rows button.linked {
+  box-shadow: inset 3px 0 var(--blue);
+}
+.expression-listing .rows button.selected {
+  background: var(--blue);
+  color: var(--bg);
+}
+.expression-listing .selected span {
+  color: inherit;
+}
+.expression-listing .empty-program {
+  padding: 10px 14px;
+}
 .neighborhood {
   display: flex;
   gap: 7px;
