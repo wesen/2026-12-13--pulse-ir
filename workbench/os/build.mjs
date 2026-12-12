@@ -5,6 +5,7 @@ await documentPage({
   entry: 'os/main.tsx',
   styles: ['pulse.css', 'os/desktop.css'],
   workers: {
+    aggregate: 'os/aggregate.worker.ts',
     frame: 'os/frame.worker.ts',
     score: 'os/score.worker.ts',
     compiler: 'os/compiler.worker.ts',

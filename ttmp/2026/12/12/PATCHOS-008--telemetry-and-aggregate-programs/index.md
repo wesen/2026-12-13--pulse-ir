@@ -1,7 +1,7 @@
 ---
 Title: Telemetry and aggregate programs
 Ticket: PATCHOS-008
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:50.998192888-05:00
+LastUpdated: 2026-12-12T13:23:19.710919417-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

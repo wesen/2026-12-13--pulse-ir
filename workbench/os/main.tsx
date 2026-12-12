@@ -16,6 +16,7 @@ function Desktop() {
   return (
     <article>
       <h1>PatchOS</h1>
+      <output>{rack.counts.join(' / ')}</output>
       {rack.error}
       {rack.ui && (
         <View

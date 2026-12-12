@@ -165,3 +165,11 @@ rejects(() =>
       .replace('"i"', '"forbidden"'),
   ),
 )
+import { aggregate, verifyAggregate } from './aggregate'
+const counts = verifyAggregate(aggregate)
+const batch = ['queued', 'dispatch', 'reply'].map(
+  (phase, seq) => ({ phase, seq, to: 'Audio' }) as any,
+)
+requireThat(counts.reduce(batch)[2] === 1, 'Count all phases?')
+const total = verifyAggregate(aggregate.replace('"dispatch"', '1'))
+console.log('Dispatch vs all', counts.reduce([]), total.reduce(batch))

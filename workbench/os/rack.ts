@@ -1,3 +1,4 @@
+import { aggregate } from './aggregate'
 import { scope } from './frame'
 import { Kernel, policy, empty, requireThat as check } from './kernel'
 import { spawn, call, source } from './host'
@@ -23,10 +24,14 @@ export class Rack {
   }
   draw: (data: any) => void = () => {}
   frames = 0
+  counts: number[] = []
+  dropped = 0
+  telemetry: any
+  private poll: any
   private timer: any
   frameGrant: any
   async init() {
-    for (const name of ['ui', 'score', 'frame', 'compiler']) {
+    for (const name of ['ui', 'score', 'frame', 'aggregate', 'compiler']) {
       const worker = await spawn(name)
       if (this.closed) {
         worker.terminate()
@@ -103,6 +108,43 @@ export class Rack {
       },
       Math.ceil(1000 / policy.frames),
     )
+    this.counts = (
+      await this.rpc('aggregate', { text: aggregate, apply: true })
+    ).values
+    const queue: any[] = []
+    this.k.endpoint('Telemetry', {
+      Reduce: {
+        check: (m) => Array.isArray(m.rows) && m.rows.length <= policy.history,
+        run: (m, c) => this.rpc('aggregate', m, c.signal),
+      },
+    })
+    this.telemetry = this.k.grant(this.owner, 'Inspector', 'Telemetry', [
+      'Reduce',
+    ])
+    this.k.observe = (row) => {
+      if (row.to === 'Telemetry' || row.owner !== this.owner.id) return
+      if (queue.length >= policy.history) {
+        queue.shift()
+        this.dropped++
+      }
+      const { detail, ...metadata } = row
+      queue.push(metadata)
+    }
+    let reading = false
+    this.poll = setInterval(async () => {
+      if (reading || !queue.length || !this.k.valid(this.telemetry)) return
+      reading = true
+      try {
+        this.counts = await this.k.send(this.telemetry, 'Reduce', {
+          rows: queue.splice(0),
+        })
+      } catch (e) {
+        this.error = String(e)
+      } finally {
+        reading = false
+        this.update()
+      }
+    }, 1000 / policy.telemetry)
     this.ui = await this.rpc('ui', { text: controls, apply: true })
     this.update()
   }
@@ -128,6 +170,7 @@ export class Rack {
     }
   }
   close() {
+    clearInterval(this.poll)
     clearInterval(this.timer)
     this.closed = true
     this.k.destroy(this.owner)
