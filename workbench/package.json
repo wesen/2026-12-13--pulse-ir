@@ -1,0 +1,20 @@
+{
+  "name": "pulse-workbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "esbuild check.ts --bundle --preserve-symlinks --platform=node --conditions=ctk-source --outfile=dist/check.cjs && node dist/check.cjs"
+  },
+  "dependencies": {
+    "@go-go-golems/compiler-toolkit": "link:../compiler-toolkit/packages/toolkit",
+    "@go-go-golems/ctk-backend": "link:../compiler-toolkit/packages/backend",
+    "@go-go-golems/ctk-mid": "link:../compiler-toolkit/packages/mid",
+    "@go-go-golems/ctk-workbench": "link:../compiler-toolkit/packages/workbench",
+    "@reduxjs/toolkit": "^2.16.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1"
+  }
+}

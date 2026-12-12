@@ -7,3 +7,7 @@
 ## 2026-12-12
 
 Imported original Pulse inputs and extracted readable package sources for browser experiments.
+
+## 2026-12-12
+
+Fixed CTK attribute collision and compared 17 preset processors to the reference interpreter.

@@ -88,3 +88,60 @@ Compare git submodule status against sources/packages/pulse/README.md and inspec
 ### Technical details
 
 C denotes the user-specified toolkit path. P denotes the ticket's sources/packages/pulse. The input ZIP's SHA-256 is 0a5c6989e63c7ce8100699db187fa60dbd31ec8df8b9827636515edfd3099789.
+
+## Step 2: Run the actual toolkit compiler
+
+Baseline commit **6ecba6d** preserves the experiment. I promoted the compiler into workbench/pulse, then ran its CTK worker through esbuild. A single graph attribute collision prevented startup. Renaming the internal attribute unlocked real Pulse and mid dumps and executable Wasm.
+
+### Prompt Context
+
+**User prompt** See Step 1, particularly the toolkit and audio additions.
+
+**Assistant interpretation** Make the toolkit path the one used for listening.
+
+**Inferred user intent** Inspect a compilation that actually drives the sound.
+
+### What I did
+
+- Linked the local packages through pnpm. Node 24.18.0 rendered a React element, created a Redux slice and transformed TSX with esbuild 0.28.2. CTK singleHtml produced a 466-character minimal document.
+- Changed p.call and p.repeat registration, evaluation, construction and lowering together. Added presets.ts and a sample comparison in check.ts.
+
+### Why
+
+A graph attribute belongs to CTK. The public Pulse wire field belongs to the language. Only the former needed to change.
+
+### What worked
+
+- The worker produced 243 and 279 Wasm bytes for movingAverage(256) and batchAverage().
+- Running the bundled check.ts compared 17 programs over five contiguous 128-frame sine blocks each. All 10,880 outputs equalled the interpreter exactly. Five blocks cover the first read after a 512-sample wrap.
+
+### What didn't work
+
+- `which esbuild` returned `esbuild not found`. Used pnpm add --offline and the project dependency.
+- Initial `node --input-type=module` probe running the esbuild bundle of browser/compiler-ctk.worker.mjs with a self.postMessage stub failed during module initialization with `TypeError: op p.call: attr 'fn' would hide the value member 'fn'`. The same two installs succeeded with callee.
+
+### What I learned
+
+The default toolkit build can lower a bounded repeat into a real loop. The portable backend's reported byte sizes do not describe CTK.
+
+### What was tricky to build
+
+Linked dependencies live outside the frontend's directory. esbuild's nodePaths includes the frontend node_modules so imports inside the toolkit find the same package identities.
+
+### What warrants a second pair of eyes
+
+Check that a direct call and a repeat both read attrs.callee in lowering.
+
+### What should be done in the future
+
+Listen through the packaged worklet and verify the local file path.
+
+### Code review instructions
+
+Compare sources/packages/pulse/src/ctk.mjs with workbench/pulse/src/ctk.mjs. Read check.ts beside presets.ts.
+
+### Technical details
+
+The probe used esbuild conditions ['ctk-source'] and a single worker bundle. The comparison runs both engines in one realm so the private provenance checks apply.
+
+**Build follow-up.** A simpler `pnpm check` using the esbuild CLI failed with `Could not resolve "@go-go-golems/compiler-toolkit"` from backend/src/wasm/pipeline.ts. Using --preserve-symlinks kept resolution inside workbench/node_modules and passed the same 17 cases. Adopted that option for both bundles in place of nodePaths.
