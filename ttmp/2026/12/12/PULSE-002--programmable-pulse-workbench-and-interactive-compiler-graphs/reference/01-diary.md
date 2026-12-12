@@ -161,3 +161,56 @@ Read wasm-origins.patch, inspection.ts, then check.ts. Run pnpm check from workb
 
 Offline timing includes buffer copies. Profile artifacts use their own expanded memory and never go into the worklet.
 
+
+## Step 4: Build the fluent author API and audio control path
+
+Following f6cc583 I brought the JS examples into a real builder. The same compiler handles the emitted wire program and hand-authored JSON.
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Added builder.ts, author.worker.ts and examples.ts. Bound live state by name through the verified layout. Added note generation, smoothing, watch slots and processor telemetry.
+
+### Why
+
+Keep imperative stores ordered while symbolic expressions become SSA. Structural choices stay in JS. Control updates execute at block boundaries.
+
+### What worked
+
+pnpm check compiled Resonator, Gain, Two poles, Gate, Harmonic drive, Sequenced bass and Block energy. The gain probe maps 0.25 to 0.5 after setting level to two.
+
+### What didn't work
+
+No new build failures at this checkpoint. Browser integration is pending.
+
+### What I learned
+
+Functions and blocks require explicit arguments, even when JS closures hide the transfer.
+
+### What was tricky to build
+
+Each helper captures referenced outer definitions only. Each instance creates distinct state while sharing its definition.
+
+### What warrants a second pair of eyes
+
+The offline and live players must initialize the same state. Capture the device rate when calculating smoothing.
+
+### What should be done in the future
+
+Verify actual runtime slider changes and source links in Chrome.
+
+### Code review instructions
+
+Start at examples.ts and the helper and branch functions in builder.ts. Read processor.worklet.mjs beside inspection.ts.
+
+### Technical details
+
+The existing 12-parameter profile leaves ten captures after i and acc. Extra control reads can occur inside the helper.
+

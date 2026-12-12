@@ -19,3 +19,7 @@ Ticket closed
 ## 2026-12-12
 
 Capture compiler lineage and profile actual Wasm
+
+## 2026-12-12
+
+Build the fluent author API and audio control path

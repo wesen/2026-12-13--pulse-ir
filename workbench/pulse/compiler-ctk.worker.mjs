@@ -14,7 +14,7 @@ self.onmessage = ({ data }) => {
     if (type !== 'install' || typeof wire !== 'string') return
     const start = performance.now()
     const artifact = installCTK(wire)
-    const report = inspect(artifact, data.controls ?? [])
+    const report = inspect(artifact, data.controls ?? [], data)
     report.compileMs = performance.now() - start
     current = { id, artifact, report }
     self.postMessage({

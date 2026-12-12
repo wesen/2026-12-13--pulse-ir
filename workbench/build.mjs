@@ -28,6 +28,7 @@ const page = singleHtml({
   css: css + (await readFile('pulse.css', 'utf8')),
   scripts: [await bundle('app.tsx')],
   blobs: {
+    author: packBlob(await bundle('author.worker.ts')),
     compiler: packBlob(await bundle('pulse/compiler-ctk.worker.mjs')),
     processor: packBlob(await bundle('pulse/processor.worklet.mjs')),
   },

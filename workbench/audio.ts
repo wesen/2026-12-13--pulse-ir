@@ -2,7 +2,44 @@
 export const notes = [
   45, 52, 57, 60, 64, 60, 55, 52, 41, 48, 53, 57, 60, 55, 53, 48,
 ]
-export function phrase(ctx: AudioContext, bpm: number) {
+export function phrase(ctx: BaseAudioContext, bpm: number, sequence?: any) {
+  if (sequence?.events) {
+    const step = Math.round(
+      (ctx.sampleRate * 240) / bpm / Number(sequence.division.split('/')[1]),
+    )
+    if (
+      !Number.isFinite(step) ||
+      step <= 0 ||
+      step * sequence.events.length > ctx.sampleRate * 60 * 4
+    )
+      throw Error('Use a phrase up to four minutes long')
+    const buffer = ctx.createBuffer(
+      1,
+      step * sequence.events.length,
+      ctx.sampleRate,
+    )
+    const data = buffer.getChannelData(0)
+    sequence.events.forEach((e, n) => {
+      if (!e) return
+      for (let i = 0; i < step; i++) {
+        const t = i / step,
+          cycle = ((i * e.hz) / ctx.sampleRate) % 1
+        const tone =
+          e.wave === 'saw'
+            ? cycle * 2 - 1
+            : e.wave === 'square'
+              ? cycle < 0.5
+                ? 1
+                : -1
+              : e.wave === 'triangle'
+                ? 1 - 4 * Math.abs(cycle - 0.5)
+                : Math.sin(cycle * Math.PI * 2)
+        data[n * step + i] =
+          tone * e.level * Math.min(1, t * 40) * (1 - t) ** e.decay
+      }
+    })
+    return buffer
+  }
   const step = Math.round((ctx.sampleRate * 30) / bpm) // eighth notes
   const buffer = ctx.createBuffer(1, step * notes.length, ctx.sampleRate)
   const out = buffer.getChannelData(0)
@@ -23,6 +60,19 @@ export function phrase(ctx: AudioContext, bpm: number) {
 }
 
 export class Player {
+  node?: AudioWorkletNode
+  sequence: any
+  revision: number
+  values: any
+  constructor(public session: any) {
+    this.sequence = session.sequence
+    this.revision = session.id
+    this.values = { ...session.values }
+  }
+  update(name: string, value: number) {
+    this.values[name] = value
+    this.node?.port.postMessage({ type: 'set', id: this.revision, name, value })
+  }
   ctx = new AudioContext()
   dry = this.ctx.createGain()
   wet = this.ctx.createGain()
@@ -63,7 +113,7 @@ export class Player {
     if (this.stopped) return
     const buffer = file
       ? await ctx.decodeAudioData(await file.arrayBuffer())
-      : phrase(ctx, bpm)
+      : phrase(ctx, bpm, this.sequence)
     if (this.stopped) return
     const node = new AudioWorkletNode(ctx, 'pulse', {
       numberOfInputs: 1,
@@ -71,8 +121,15 @@ export class Player {
       outputChannelCount: [1],
       channelCount: 1,
       channelCountMode: 'explicit',
-      processorOptions: { module },
+      processorOptions: {
+        module,
+        id: this.revision,
+        controls: this.session.controls,
+        values: this.values,
+        initial: this.session.initial,
+      },
     })
+    this.node = node
     const src = ctx.createBufferSource()
     src.buffer = buffer
     src.loop = true
@@ -93,7 +150,8 @@ export class Player {
     node.onprocessorerror = () => fail('Audio processor failed')
     await new Promise<void>((resolve, reject) => {
       node.port.onmessage = ({ data }) => {
-        if (data.type === 'ready') resolve()
+        if (data.type === 'stats') this.session.stats(data)
+        else if (data.type === 'ready') resolve()
         else {
           reject(Error(data.error))
           fail(data.error)

@@ -50,11 +50,13 @@ export type Report = {
   compileMs: number
   regions: any[]
   accesses: any[]
+  initial: any[]
+  watches: any[]
   controls: Control[]
   exports: string[]
   signatures: string[]
 }
-export function inspect(a: any, controls: Control[]): Report {
+export function inspect(a: any, controls: Control[], meta: any = {}): Report {
   const { verified: v, source, mid, emitted, bytes } = a
   const ids = new Map(),
     rows: Row[] = [],
@@ -153,11 +155,20 @@ export function inspect(a: any, controls: Control[]): Report {
     bindings.filter((c) => c.slot).length
   )
     throw Error('Duplicate control binding')
+  function resolve(slots = []) {
+    return slots.map((s) => {
+      const region = v.regions.find((r) => r.mode === 'rw' && r.name === s.slot)
+      if (!region) throw Error('Unknown state slot')
+      return { ...s, base: region.base, type: region.type }
+    })
+  }
   const m = emitted.module
   return {
     rows,
     blocks,
     controls: bindings,
+    initial: resolve(meta.initial),
+    watches: resolve(meta.watches),
     work: v.work,
     stateBytes: v.stateBytes,
     analysisSteps: v.analysisSteps,
@@ -218,9 +229,17 @@ export function measure(
       rendered.set(output, b * 128)
     }
   }
+  const initialize = () => {
+    for (const slot of report.initial) {
+      const view = slot.type === 'u32' ? new Uint32Array(memory.buffer) : mem
+      view[slot.base / 4] = slot.value
+    }
+  }
+  initialize()
   if (!profile) {
     loop()
     mem.fill(0)
+    initialize()
   }
   const start = performance.now()
   loop()
@@ -242,6 +261,10 @@ export function measure(
     peak,
     clips,
     invalid,
+    watches: report.watches.map((w) => [
+      w.label,
+      (w.type === 'u32' ? new Uint32Array(memory.buffer) : mem)[w.base / 4],
+    ]),
     rms: Math.sqrt(sum / rendered.length),
     profile: layout
       ? readProfile(
