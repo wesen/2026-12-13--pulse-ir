@@ -28,3 +28,10 @@ Build the third browser product beside Pulse and the existing PatchOS. The works
 - [Storage feasibility probe](scripts/01-storage-probe.cjs)
 
 The milestone tasks remain open. This ticket contains the design and plan. Each implementation checkpoint should add a runnable HTML build and evidence for its assigned acceptance stories.
+
+## Delivery tickets
+- [PATCHOS-015 Desktop and application runtime](../PATCHOS-015--desktop-and-application-runtime/index.md)
+- [PATCHOS-016 Files and revisioned documents](../PATCHOS-016--files-and-revisioned-documents/index.md)
+- [PATCHOS-017 Graphics and local hypertext](../PATCHOS-017--graphics-and-local-hypertext/index.md)
+- [PATCHOS-018 Programmable instruments and audio](../PATCHOS-018--programmable-instruments-and-audio/index.md)
+- [PATCHOS-019 Workflows inspection and portable release](../PATCHOS-019--workflows-inspection-and-portable-release/index.md)
