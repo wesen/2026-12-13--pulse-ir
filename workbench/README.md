@@ -1,6 +1,6 @@
 # Pulse audio workbench
 
-[Open the local Slop app](http://apps.localhost:18300/pulse) with a signed-in account that has access to the pulse store. For the offline version open `dist/pulse.html` directly in Chrome after building.
+[Open on Slop](https://apps.slop.yolo.scapegoat.dev/pulse) or [use the local server](http://apps.localhost:18300/pulse). Guests can edit, compile and listen. For the offline version open `dist/pulse.html` directly in Chrome after building.
 
 ## Try a feedback loop
 
@@ -28,7 +28,7 @@ The demo processes mono audio in 128-frame blocks with a 4096-byte processor sta
 
 ## Coding agent
 
-On Slop, open Agent and send “Add a live output trim to this resonator.” [agent.ts](agent.ts) opens a per-viewer Slop conversation. Send shares the current source, controls, selected compiler context, diagnostics, documentation and latest measurements with the configured model. WAV samples stay in the browser. Slop retains the conversation and charges the viewer's model budget. The model can read a bundled example or propose a replacement draft.
+On Slop, open Agent and sign in. Choose a LunaRoute model when offered and a thinking level before starting a conversation. Use **New** to change these settings, or open a thread tab to reload its messages. Expand a tool row to inspect the arguments and result. Try sending “Add a live output trim to this resonator.” [agent.ts](agent.ts) opens a per-viewer Slop conversation. Send shares the current source, controls, selected compiler context, diagnostics, documentation and latest measurements with the configured model. WAV samples stay in the browser. Slop retains the conversation and charges the viewer's model budget. The model can read a bundled example, stage a unique exact edit or propose a replacement draft.
 
 Review the change, then use **Compile preview** to run the proposed code separately. **Apply to editor** changes the draft. Compile and load it when ready. The standalone page provides offline commands for explanation, measurements and a simple gain edit.
 
@@ -47,10 +47,11 @@ pnpm build
 
 The build uses [toolkit.mjs](toolkit.mjs) to apply [wasm-origins.patch](wasm-origins.patch) to temporary copies of the pinned compiler sources. This keeps the checkout reproducible while the backend change is local.
 
-To update the existing local mount after building, run this from `workbench/`.
+To update the existing mounts after building, run this from `workbench/`.
 
 ```sh
 slop --server local push dist/slop --store pulse-app
+slop --server yolo push dist/slop --store pulse-app
 ```
 
 Only the manifest and hosted HTML go into that snapshot. The hosted page allows same-origin Slop requests. The standalone page disables network connections.

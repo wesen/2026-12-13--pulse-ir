@@ -31,3 +31,7 @@ Link the CodeMirror editor, controls, graphs and performance dock
 ## 2026-12-12
 
 Publish the Pulse workbench and proposal tools to local Slop
+
+## 2026-12-12
+
+Build conversation and edit review panels and publish public Pulse mounts

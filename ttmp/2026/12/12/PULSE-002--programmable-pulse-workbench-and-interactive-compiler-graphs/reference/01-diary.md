@@ -326,3 +326,56 @@ Read workbench/agent.ts, Panels.tsx and session.ts. Reproduce with scripts/05-st
 
 slop --server local push workbench/dist/slop --store pulse-app sent two files. Created pulse from pulse-app, enabled sample for @member and mounted http://apps.localhost:18300/pulse. Opened both builds via xdg-open.
 
+
+## Step 7: Build conversation and edit review panels and publish public Pulse mounts
+
+Following 9a16add the user asked “make a proper agent UI”, “push to cloud slop slop.yolo.scapegoat.dev as well” and “anonymous / guests are allowed to access, users are able to use lunaroute models for the chat. as usual.” They explicitly chose “Enable local members with the cloud budget of 2,000,000 tokens per member per month”.
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Inspected the Form Skate thread screen and patterns, the Pinboard agent and Slop runtime. Extracted AgentPanel, added server threads, Markdown, expandable timed tools, exact editing, history, model and effort selection, a multiline composer and guest sign-in.
+
+### Why
+
+Tool calls and proposed source changes need distinct review states. Use Slop for message history, and keep proposed executable code in the page.
+
+### What worked
+
+pnpm typecheck and build passed. scripts/05-studio.cjs exercised offline interaction and 06-slop.cjs loaded history, picked a fixture LunaRoute model and verified a proposed Gain processor. scripts/07-hosted.cjs compiled and played Resonator in both public mounts at 48000 Hz. Both showed Sign in to chat.
+
+### What didn't work
+
+The checkout was at ~/code/wesen/slop-computer. esbuild resolved Agent.tsx in place of agent.ts, fixed by naming the component AgentPanel.tsx. The initial public run showed a policy error to guests. Checking slop.visitor before agent access fixed that.
+
+### What I learned
+
+Guest store view and the member sample cell are independent. Cloud already had a member budget. Local was admin only.
+
+### What was tricky to build
+
+On thread selection the active session must change. Tools resolve the current turn and accumulate exact edits before approval. The first panel version displayed a very long deletion, so the diff now scrolls independently.
+
+### What warrants a second pair of eyes
+
+No live authenticated provider call was made. Existing local apps with a member model policy now share the newly authorized server allowance.
+
+### What should be done in the future
+
+Document this deployment in detail and publish the technical project report.
+
+### Code review instructions
+
+Compare agent.ts and AgentPanel.tsx with apps/pinboard/js/agent.js in Slop. Compare the guest and fixture scripts.
+
+### Technical details
+
+Both servers received the same dist/slop folder. Local snapshot 3 revision 6, cloud snapshot 2 revision 4. Verified @guest view, effective member sample access and a monthly member allowance of 2000000 tokens. No cloud budget change.
+

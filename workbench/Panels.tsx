@@ -1,15 +1,12 @@
-import { runtime, send, stop } from './agent'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { md } from '@go-go-golems/ctk-workbench/page'
 import { reference } from './builder'
 import {
-  preview,
   adjust,
   compile,
   dispatch,
   actions,
   getState,
-  edit,
   rate,
   measure,
 } from './session'
@@ -309,149 +306,6 @@ export function Proof({ ctx }) {
           {a.at} · {a.op} {a.region} [{a.lo}…{a.hi}] / {a.length}
         </button>
       ))}
-    </article>
-  )
-}
-
-function Review({ proposal, ctx, discard }) {
-  const [result, setResult] = useState('')
-  const [runner] = useState(() => new AbortController())
-  useEffect(() => () => runner.abort(), [runner])
-  const before = ctx.text.split('\n'),
-    after = proposal.text.split('\n')
-  let a = 0,
-    b = 0
-  while (a < before.length && before[a] === after[a]) a++
-  while (
-    b < Math.min(before.length, after.length) - a &&
-    before.at(-b - 1) === after.at(-b - 1)
-  )
-    b++
-  return (
-    <section>
-      <h4>Proposed change · from line {a + 1}</h4>
-      <pre className="diff">
-        <del>{before.slice(a, before.length - b).join('\n')}</del>
-        <ins>{after.slice(a, after.length - b).join('\n')}</ins>
-      </pre>
-      <details>
-        <summary>Full proposed draft</summary>
-        <pre>{proposal.text}</pre>
-      </details>
-      <p>Preview runs the proposed code in a fresh Worker. Review it first.</p>
-      <button
-        className="btn"
-        onClick={() => {
-          setResult('Compiling…')
-          preview(proposal.text, runner.signal, setResult)
-        }}
-      >
-        Compile preview
-      </button>
-      <button
-        className="btn"
-        onClick={() => {
-          edit(proposal.text)
-          ctx.open('Code')
-        }}
-      >
-        Apply to editor
-      </button>
-      <button className="btn" onClick={discard}>
-        Discard
-      </button>
-      <p>{result}</p>
-    </section>
-  )
-}
-export function Agent({ ctx, file, bpm }) {
-  const [answer, setAnswer] = useState(''),
-    [proposal, setProposal] = useState<any>(),
-    [prompt, setPrompt] = useState(''),
-    [busy, setBusy] = useState(false)
-  async function ask() {
-    if (!prompt.trim() || busy) return
-    setProposal(null)
-    if (runtime) {
-      setBusy(true)
-      setAnswer('Waiting for Slop…')
-      await send(ctx, prompt, setAnswer, (text) =>
-        setProposal({ id: ctx.id, text }),
-      )
-      setBusy(false)
-      return
-    }
-    if (/bench|profile/i.test(prompt) && ctx.report) {
-      benchmark(file, bpm, /profile/i.test(prompt))
-      ctx.open('Perf')
-      return
-    }
-    if (
-      /gain|volume|level/i.test(prompt) &&
-      ctx.js &&
-      !ctx.text.includes('pulse.component(') &&
-      ctx.text.includes('.process(')
-    ) {
-      const match = ctx.text.match(/output\.write\((.*)\)/)
-      if (match) {
-        setProposal({
-          id: ctx.id,
-          text: ctx.text
-            .replace(
-              '.process(',
-              '.param("trim", p => p.slider(0, 2).default(1))\n  .process(',
-            )
-            .replace(
-              /\.process\(\(\{([^}]*)\}/,
-              (_, args) =>
-                '.process(({' +
-                (args.includes('params') ? args : args + ', params') +
-                '}',
-            )
-            .replace(
-              match[0],
-              'output.write((' + match[1] + ').mul(params.trim))',
-            ),
-        })
-        setAnswer('Review a live output trim for a sample processor.')
-        return
-      }
-    }
-    if (ctx.focus) {
-      ctx.open('Why')
-      return
-    }
-    setAnswer(ctx.status)
-  }
-  return (
-    <article>
-      <h3>{runtime ? 'Slop coding agent' : 'Local assistant'}</h3>
-      <p>
-        {runtime
-          ? 'Send this source, selection and latest metrics to your Slop model session.'
-          : 'Offline commands: explain the selection, benchmark, profile or add a gain slider to a sample processor. Open the Slop app for model replies.'}
-      </p>
-      <input
-        placeholder="Add a gain slider"
-        value={prompt}
-        onChange={(e) => setPrompt(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') ask()
-        }}
-      />
-      <button className="btn" onClick={busy ? stop : ask}>
-        {busy ? 'Stop' : runtime ? 'Send' : 'Run'}
-      </button>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{answer}</p>
-      {proposal && proposal.id === ctx.id && (
-        <>
-          <Review
-            proposal={proposal}
-            ctx={ctx}
-            discard={() => setProposal(null)}
-          />
-        </>
-      )}
     </article>
   )
 }

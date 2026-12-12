@@ -89,7 +89,7 @@ async function main() {
     await preset.selectOption({ label: 'Gain' })
     await ready()
     await click('Agent')
-    await page.getByPlaceholder('Add a gain slider').fill('add gain')
+    await page.getByLabel('Message').fill('add gain')
     await click('Run')
     await click('Compile preview')
     await page.getByText(/Verified ·/).waitFor()

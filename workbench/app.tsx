@@ -1,3 +1,4 @@
+import { Agent } from './AgentPanel'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
@@ -6,7 +7,7 @@ import { Dock, R, C, T } from '@go-go-golems/ctk-workbench/page'
 import { Player, notes } from './audio'
 import { Editor } from './Editor'
 import { Listing, Why, Graph, linkedRows } from './Trace'
-import { Parameters, Docs, Performance, Proof, Agent } from './Panels'
+import { Parameters, Docs, Performance, Proof } from './Panels'
 import {
   boot,
   bank,

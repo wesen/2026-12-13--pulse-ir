@@ -16,11 +16,25 @@ async function main() {
     await page.addInitScript(() => {
       window.claude = {
         use: async (name) => {
+          if (name === 'slop')
+            return { visitor: async () => ({ guest: false }) }
           if (name !== 'agent') throw Error(name)
           return {
-            limits: async () => ({ available: true, allowed: true }),
+            list: async () => [
+              { key: 'pulse:fixture:quick:auto', title: 'Earlier patch' },
+            ],
+            limits: async () => ({
+              available: true,
+              allowed: true,
+              models: [
+                { provider: 'lunaroute', tier: 'default', id: 'medium' },
+              ],
+            }),
             open: async (key, { tools }) => ({
               close() {},
+              history: async () => [
+                { role: 'assistant', text: 'Earlier reply' },
+              ],
               async send(prompt, { context, onText }) {
                 if (!JSON.parse(context).source) throw Error('no draft')
                 onText({ text: 'Reading example' })
@@ -46,7 +60,11 @@ async function main() {
       .filter({ hasText: 'Compiled' })
       .waitFor()
     await page.getByText('Agent', { exact: true }).first().click()
-    await page.getByPlaceholder('Add a gain slider').fill('Use Gain')
+    await page.getByText('Earlier patch').click()
+    await page.getByText('Earlier reply').waitFor()
+    await page.getByText('＋ New').click()
+    await page.getByLabel('LunaRoute').selectOption('medium')
+    await page.getByLabel('Message').fill('Use Gain')
     await page.getByText('Send', { exact: true }).click()
     await page.getByText('Compile preview', { exact: true }).click()
     console.log(
@@ -55,6 +73,9 @@ async function main() {
         .first()
         .innerText(),
     )
+    await page
+      .locator('.conversation')
+      .screenshot({ path: '/tmp/pulse-convo.png' })
     if (errors.length) throw Error(errors.join(', '))
   } finally {
     await browser.close()
