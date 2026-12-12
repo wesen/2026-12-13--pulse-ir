@@ -43,3 +43,11 @@ Replace the tool set with one async JavaScript eval and a workbench API
 ## 2026-12-12
 
 Record deployment friction and measure the compiled impulse response
+
+## 2026-12-12
+
+Publish the measured Pulse project report and figures in go-go-parc
+
+## 2026-12-12
+
+Ticket closed

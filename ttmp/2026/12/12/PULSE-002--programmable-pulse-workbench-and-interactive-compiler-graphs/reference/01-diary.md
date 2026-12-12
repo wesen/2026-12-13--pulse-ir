@@ -485,3 +485,57 @@ Run node ../ttmp/2026/12/12/PULSE-002*/scripts/08-impulse.mjs from workbench. Ch
 
 The local vault had two unrelated untracked paths under Research/2026/11/26. Stage only the new report and figures.
 
+
+## Step 10: Publish the measured Pulse project report and figures in go-go-parc
+
+User prompt (verbatim) “commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill) and when done,  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill).
+ Commit and push the bsidian vault when done (go-go-parc vault).    (about the whole implementation + deployment + how it works + all that)”
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Wrote design-doc/02, attached the Chrome captures and prepared matching project-report frontmatter using the neighboring CTK reports. Published the full text and two local images in go-go-parc under Projects/2026/12/12.
+
+### Why
+
+The impulse and measured compiler links let readers verify the same computation at source, memory, code and audio levels.
+
+### What worked
+
+Validated YAML, code fences and relative assets, compared the vault file to the prepared copy, committed ed6750b and pushed go-go-parc main. docmgr doctor passed.
+
+### What didn't work
+
+No vault writes failed. The pre-existing unrelated Research files stayed outside the commit.
+
+### What I learned
+
+The trace and impulse answer independent questions about provenance and behavior. The technical report explains what each test can establish.
+
+### What was tricky to build
+
+Kept the figure links identical by maintaining a colocated _assets directory in both destinations. Kept fixture evidence separate from hosted guest checks.
+
+### What warrants a second pair of eyes
+
+Provider replies, physical audio quality and live CPU utilization were not measured.
+
+### What should be done in the future
+
+Use the deployment findings for a public app with member chat tutorial and consider moving instruction origins into CTK.
+
+### Code review instructions
+
+Open the article and inspect the trace table against scripts/08-impulse.txt. Review reference/02 for actual access settings and diagnosis.
+
+### Technical details
+
+go-go-parc main advanced from 3d82f0f to ed6750b. The article contains about 8400 words, two browser figures and the reproduction commands.
+
