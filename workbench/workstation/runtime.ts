@@ -1,0 +1,472 @@
+import { Kernel, policy, requireThat as check } from '../os/kernel'
+import { call, spawn } from '../os/host'
+import { widgets } from './sdk'
+let actionRoot=0
+export const broker = new Kernel()
+export const guestServices=new Set(['dialogs','echo'])
+export const services = new Map<string, Record<string, any>>()
+export const dispose = new Map<number, Set<() => void>>()
+export function service(name: string, methods: Record<string, Function>) {
+  services.set(name, methods)
+  broker.endpoint(
+    name,
+    Object.fromEntries(
+      Object.entries(methods).map(([k, run]) => [
+        k,
+        { check: (x) => x !== undefined, run: (x, c) => run(x, c) },
+      ]),
+    ),
+  )
+}
+service('echo', {
+  local: (x) => x,
+  async worker(x, c) {
+    const w = await spawn('echo')
+    try {
+      return await call(w, x, c.signal)
+    } finally {
+      w.terminate()
+    }
+  },
+})
+service('dialogs', {
+  confirm: (x) => ({ confirmed: confirm(String(x.message)) }),
+})
+export function connect(label: string, imports: any[]) {
+  const owner = broker.owner()
+  const cleanup = new Set<() => void>()
+  dispose.set(owner.id, cleanup)
+  const grants = new Map(
+    imports.map(({ name, source, rights }) => [
+      name,
+      broker.grant(owner, label, source.replace('builtin:', ''), rights),
+    ]),
+  )
+  const close = () => {
+    if (!owner.live) return
+    broker.destroy(owner)
+    cleanup.forEach((f) => f())
+    dispose.delete(owner.id)
+  }
+  function grant(alias, method) {
+    const g = grants.get(alias)
+    check(
+      !!g && broker.valid(g) && g.methods.includes(method),
+      'Permission denied: ' + alias + '.' + method,
+    )
+    return g
+  }
+  return {
+    owner,
+    close,
+    cleanup,
+    grant,
+    send: (alias, method, x, parent?) =>
+      broker.send(grant(alias, method), method, x, parent),
+  }
+}
+export async function author(code) {
+  check(code.length <= policy.wire, 'Source too large')
+  const worker = await spawn(
+    'builder',
+    '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
+  )
+  try {
+    return verify(await call(worker, null))
+  } finally {
+    worker.terminate()
+  }
+}
+export const size = (x) => new TextEncoder().encode(JSON.stringify(x)).length
+export const limit = 65536 // handbook 3.4 ordinary envelopes
+const safe = (s) =>
+  typeof s === 'string' &&
+  s.length > 0 &&
+  !['constructor', 'prototype', '__proto__'].includes(s)
+function valid(schema, x): boolean {
+  const [a, n] = schema?.args ?? []
+  switch (schema?.kind ?? schema) {
+    case 'unit':
+      return x == null
+    case 'bool':
+      return typeof x === 'boolean'
+    case 'u32':
+      return Number.isInteger(x) && x >= 0 && x <= 0xffffffff
+    case 'f32':
+    case 'f64':
+      return Number.isFinite(x)
+    case 'mime':
+    case 'cursor':
+    case 'name':
+      return typeof x === 'string'
+    case 'string':
+      return typeof x === 'string' && x.length <= a
+    case 'array':
+    case 'list':
+      return (
+        Array.isArray(x) &&
+        (schema.kind === 'array' ? x.length === n : x.length <= n) &&
+        x.every((y) => valid(a, y))
+      )
+    case 'option':
+      return x === null || valid(a, x)
+    case 'enum':
+      return Array.isArray(a) && a.includes(x)
+    case 'record':
+      return (
+        x &&
+        Object.keys(x).length === Object.keys(a).length &&
+        Object.entries(a).every(
+          ([k, s]) => safe(k) && Object.hasOwn(x, k) && valid(s, x[k]),
+        )
+      )
+    default:
+      return false
+  }
+}
+export const functions = {
+  field: (x, k) => {
+    check(safe(k) && x != null && Object.hasOwn(x, k), 'Missing field ' + k)
+    return x[k]
+  },
+  eq: (x, y) => x === y,
+  lt: (x, y) => x < y,
+  gt: (x, y) => x > y,
+  lte: (x, y) => x <= y,
+  gte: (x, y) => x >= y,
+  add: (x, y) => x + y,
+  sub: (x, y) => x - y,
+  mul: (x, y) => x * y,
+  div: (x, y) => x / y,
+  mod: (x, y) => x % y,
+  and: (x, y) => (typeof x === 'number' ? x & y : x && y),
+  or: (x, y) => (typeof x === 'number' ? x | y : x || y),
+  not: (x) => !x,
+  lower: (x) => x.toLowerCase(),
+  concat: (x, y) => x.concat(y),
+  contains: (x, y) => x.includes(y),
+  startsWith: (x, y) => x.startsWith(y),
+  endsWith: (x, y) => x.endsWith(y),
+  length: (x) => x.length,
+  append: (x, y) => [...x, y],
+  remove: (x, i) => x.filter((_, j) => i !== j),
+  replace: (x, i, v) => x.map((a, j) => (j === i ? v : a)),
+  slice: (x, ...a) => x.slice(...a),
+  formatInt: (x) => String(x),
+  at: (x, i) => x[i] ?? null,
+  atProven: (x, i) => {
+    check(Number.isInteger(i) && i >= 0 && i < x.length, 'Index outside array')
+    return x[i]
+  },
+  join: (x, s) => x.join(s),
+  json: (x) => JSON.stringify(x),
+  parse: (x) => JSON.parse(x),
+  literal: (x) => x,
+}
+export function evaluate(node, env): any {
+  if (!node || typeof node !== 'object') return node
+  check(--env.fuel.left >= 0, 'Expression work exhausted')
+  if (Array.isArray(node)) return node.map((x) => evaluate(x, env))
+  if (!Object.hasOwn(node, '$'))
+    return Object.fromEntries(
+      Object.entries(node).map(([k, v]) => [k, evaluate(v, env)]),
+    )
+  const [k, a, b] = node.args
+  switch (node.$) {
+    case 'get':
+      return env.state[k]
+    case 'param':
+      return env.params[k]
+    case 'item':
+    case 'index':
+      return env[node.$ + k]
+    case 'event':
+    case 'capture':
+    case 'input':
+    case 'result':
+      return env[node.$]
+    case 'program':
+      return env.programs.get(k)
+    case 'cap':
+      return k
+    case 'choose':
+      return evaluate(evaluate(k, env) ? a : b, env)
+  }
+  check(Object.hasOwn(functions, node.$), 'Unknown operation')
+  const v = functions[node.$](...node.args.map((x) => evaluate(x, env)))
+  check(typeof v !== 'number' || Number.isFinite(v), 'Non-finite number')
+  if (typeof v === 'object' || typeof v === 'string')
+    check(size(v) <= limit, 'Expression result too large')
+  return v
+}
+const stateOK = (s, v) =>
+  check(
+    valid({ kind: 'record', args: [s.fields] }, v) && size(v) <= limit,
+    'State schema mismatch',
+  )
+export function verify(bundle) {
+  check(
+    bundle?.format === 'patchos.app/1' && size(bundle) <= 2097152,
+    'Expected bounded patchos.app/1',
+  )
+  const { manifest: m, models, programs } = bundle
+  check(
+    safe(m.id) &&
+      typeof m.title === 'string' &&
+      Array.isArray(models) &&
+      models.length &&
+      models.length === m.windows.length,
+    'Invalid manifest',
+  )
+  const unique = (xs) => {
+    check(
+      xs.every(safe) && xs.length === new Set(xs).size,
+      'Duplicate or invalid name',
+    )
+  }
+  unique(m.windows.map((x) => x.name))
+  unique(m.requires.map((x) => x.name))
+  unique(programs.map((x) => x.name))
+  unique(models.map((x) => x.window))
+  for (const r of m.requires) {
+    const key=r.source.replace('builtin:', '')
+    check(guestServices.has(key),'No public import for '+key)
+    const svc = services.get(key)
+    check(
+      r.source.startsWith('builtin:') &&
+        svc &&
+        Array.isArray(r.rights) &&
+        r.rights.every((k) => Object.hasOwn(svc, k)),
+      'Unknown service rights',
+    )
+  }
+  const byName = new Map<string, any>(programs.map((x) => [x.name, x]))
+  for (const p of programs)
+    check(
+      [
+        'view',
+        'action',
+        'query',
+        'text',
+        'score',
+        'pulse',
+        'brush',
+        'frame',
+        'pipe',
+        'reduce',
+      ].includes(p.dialect.split('/')[0]) &&
+        p.dialect.endsWith('/1') &&
+        size(p.wire) <= policy.wire,
+      'Unknown or oversized program',
+    )
+  for (const model of models) {
+    check(
+      m.windows.some((w) => w.name === model.window),
+      'Missing window',
+    )
+    stateOK(model.state, model.state.defaults)
+    const names = model.handlers.map((h) => h.name)
+    unique(names)
+    const walk = (n, d = 0) => {
+      check(d < 64, 'Program depth')
+      if (n && typeof n === 'object') {
+        for (const [k, v] of Object.entries(n)) {
+          check(safe(k), 'Invalid field')
+          walk(v, d + 1)
+        }
+        if (n.$ === 'get')
+          check(Object.hasOwn(model.state.fields, n.args[0]), 'Unknown state')
+        if (n.$ === 'program') check(byName.has(n.args[0]), 'Unbound program')
+        if (n.$)
+          check(
+            Array.isArray(n.args) &&
+              (Object.hasOwn(functions, n.$) ||
+                'get program param item index event capture input result choose cap'
+                  .split(' ')
+                  .includes(n.$)),
+            'Unknown expression',
+          )
+      }
+    }
+    const widget = (n) => {
+      check(
+        n && widgets.split(' ').includes(n.kind) && safe(n.key),
+        'Unknown view widget',
+      )
+      for (const e of Object.values<any>(n.events))
+        check(names.includes(e.handler), 'Missing handler')
+      unique(n.children.filter(Boolean).map((c) => c.key))
+      n.children.filter(Boolean).forEach(widget)
+      if (n.kind === 'list') check(safe(n.options.keyBy), 'List needs keyBy')
+    }
+    const view = byName.get(model.view)
+    check(view?.dialect === 'view/1', 'Missing view')
+    walk(view.wire)
+    widget(view.wire)
+    function statements(code) {
+      let sends = 0
+      for (const [op, x, y, args, opts] of code) {
+        if (op === 'if' || op === 'ifSome')
+          sends += Math.max(statements(y), statements(args))
+        else if (op === 'each' || op === 'repeat') {
+          check(Number.isInteger(y) && y >= 0 && y <= policy.work, 'Loop bound')
+          sends += y * statements(args)
+        } else if (op === 'set')
+          check(Object.hasOwn(model.state.fields, x), 'Unknown state')
+        else if (op === 'request' || op === 'send') {
+          const r = m.requires.find((r) => r.name === x.args?.[0])
+          check(x.$ === 'cap' && r?.rights.includes(y), 'Undeclared request')
+          if (op === 'request')
+            check(
+              names.includes(opts.ok) && names.includes(opts.error),
+              'Missing continuation',
+            )
+          sends++
+        } else
+          check(
+            [
+              'timer',
+              'cancelTimer',
+              'fail',
+              'subscribe',
+              'unsubscribe',
+            ].includes(op),
+            'Invalid action',
+          )
+      }
+      check(sends <= policy.pending, 'Too many requests')
+      return sends
+    }
+    for (const h of model.handlers) {
+      const prog = byName.get(h.program)
+      check(prog?.dialect === 'action/1', 'Missing action')
+      walk(prog.wire)
+      statements(prog.wire.code)
+    }
+  }
+  return bundle
+}
+export function instance(bundle, model, api, update, report, input = null) {
+  const programs = new Map<string, any>(bundle.programs.map((x) => [x.name, x]))
+  const handlers = new Map<string, any>(
+    model.handlers.map((h) => [h.name, programs.get(h.program).wire]),
+  )
+  let state = structuredClone(model.state.defaults)
+  const timers = new Map(),
+    epochs = new Map()
+  api.cleanup.add(() => timers.forEach(clearTimeout))
+  function turn(name, event:any = null, parent?, capture:any = null) {
+    if (!api.owner.live) return
+    try {
+      parent ??= {owner:api.owner,signal:new AbortController().signal,request:0,depth:0,root:{left:policy.chain,id:--actionRoot}}
+    const handler = handlers.get(name)
+      check(handler, 'Unknown handler ' + name)
+      if (handler.type === 'event' || handler.type === 'signal')
+        check(
+          valid(handler.signature[0], event),
+          'Event schema mismatch: ' + name,
+        )
+      const next = { ...state },
+        effects: any[] = []
+      const env = {
+        state: next,
+        event,
+        input,
+        capture,
+        result: event?.result,
+        programs,
+        fuel: { left: policy.work },
+      }
+      function execute(code, scope) {
+        const ev = (n) => evaluate(n, scope)
+        for (const [op, x, y, z, w] of code) {
+          check(--scope.fuel.left >= 0, 'Action work exhausted')
+          if (op === 'set') {
+            const v = ev(y)
+            next[x] =
+              model.state.fields[x] === 'u32' && Number.isInteger(v)
+                ? v >>> 0
+                : v
+          } else if (op === 'if' || op === 'ifSome') {
+            const v = ev(x)
+            execute((op === 'if' ? v : v != null) ? y : z, scope)
+          } else if (op === 'each' || op === 'repeat') {
+            const list = ev(x),
+              n = op === 'each' ? list.length : list
+            check(
+              Number.isInteger(n) && n >= 0 && n <= y,
+              'Loop bound exceeded',
+            )
+            for (let i = 0; i < n; i++)
+              execute(z, { ...scope, ['item' + w]: list[i], ['index' + w]: i })
+          } else if (op === 'fail') throw Error(ev(y))
+          else if (op === 'timer' || op === 'cancelTimer')
+            effects.push({ op, t: ev(x) })
+          else if (op === 'request' || op === 'send') {
+            const alias = ev(x),
+              args = ev(z),
+              opts = ev(w)
+            api.grant(alias, y)
+            check(size(args) <= limit, 'Message too large')
+            effects.push({ op, alias, method: y, args, opts })
+          } else throw Error('No bound stream')
+        }
+      }
+      execute(handler.code, env)
+      check(
+        broker.canSubmit(api.owner,effects.length,parent),
+        'Mailbox full',
+      )
+      stateOK(model.state, next)
+      state = next
+      update()
+      for (const { op, t, alias, method, args, opts } of effects) {
+        if (op === 'timer' || op === 'cancelTimer') {
+          const key = t.key ?? t
+          clearTimeout(timers.get(key))
+          timers.delete(key)
+          if (op === 'timer' && timers.size < policy.pending)
+            timers.set(
+              key,
+              setTimeout(() => turn(t.handler), Math.max(100, t.delayMs)),
+            )
+          continue
+        }
+        const key = opts?.latest,
+          epoch = Symbol()
+        if (key) epochs.set(key, epoch)
+        api.send(alias, method, args, parent).then(
+          (result) => {
+            if (opts && (!key || epoch === epochs.get(key)))
+              turn(
+                opts.ok,
+                { result, capture: opts.capture },
+                parent,
+                opts.capture,
+              )
+          },
+          (e) => {
+            if (!key || epoch === epochs.get(key))
+              opts
+                ? turn(
+                    opts.error,
+                    { message: String(e), capture: opts.capture },
+                    parent,
+                    opts.capture,
+                  )
+                : report(String(e))
+          },
+        )
+      }
+    } catch (e) {
+      report(String(e))
+    }
+  }
+  return {
+    turn,
+    root: programs.get(model.view).wire,
+    get env() {
+      return { state, input, programs, fuel: { left: policy.work } }
+    },
+  }
+}

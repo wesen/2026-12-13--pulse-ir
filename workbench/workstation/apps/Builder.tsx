@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { examples } from './examples'
+import { Editor } from '../../Editor'
+export function Builder({ ctx }) {
+  const [code, edit] = useState(examples.Counter)
+  const [bundle, set] = useState<any>()
+  const [msg, note] = useState(
+    'Run trusted JavaScript only. Imported JSON is data.',
+  )
+  const [wire, toggle] = useState(false)
+  const change = (s) => {
+    edit(s)
+    set(null)
+    toggle(false)
+  }
+  async function run(fn) {
+    try {
+      const b = await fn()
+      set(b)
+      note(
+        'Verified · ' +
+          b.manifest.title +
+          ' · ' +
+          b.programs.length +
+          ' programs',
+      )
+    } catch (e) {
+      set(null)
+      note(String(e))
+    }
+  }
+  return (
+    <div className="page">
+      <div className="bar">
+        <select
+          aria-label="Example"
+          defaultValue="Counter"
+          onChange={(e) => change(examples[e.target.value])}
+        >
+          {Object.keys(examples).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <button className="primary" onClick={() => run(() => ctx.build(code))}>
+          Build & verify
+        </button>
+        <button disabled={!bundle} onClick={() => toggle(!wire)}>
+          {wire ? 'Source' : 'Wire'}
+        </button>
+        <button disabled={!bundle} onClick={() => ctx.install(bundle)}>
+          Install
+        </button>
+        <button
+          disabled={!bundle}
+          onClick={() =>
+            ctx.download('application.json', JSON.stringify(bundle, null, 2))
+          }
+        >
+          Export
+        </button>
+        <label className="button">
+          Import
+          <input
+            hidden
+            type="file"
+            accept=".json"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f)
+                run(async () => {
+                  if (f.size > 2097152) throw Error('Package too large')
+                  const b = ctx.verify(JSON.parse(await f.text()))
+                  toggle(true)
+                  return b
+                })
+            }}
+          />
+        </label>
+        <button onClick={() => ctx.download('application.js', code)}>
+          Save JS
+        </button>
+      </div>
+      <div className="editor">
+        {wire ? (
+          <pre>{JSON.stringify(bundle, null, 2)}</pre>
+        ) : (
+          <Editor
+            js
+            preset="app"
+            text={code}
+            edit={change}
+            docs={[]}
+            sites={{}}
+            pick={() => {}}
+          />
+        )}
+      </div>
+      <output>{msg}</output>
+    </div>
+  )
+}

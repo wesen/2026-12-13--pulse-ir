@@ -7,7 +7,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/View.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/examples.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/main.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/runtime.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/sdk.ts
+      Note: Implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T15:42:19.088350341-05:00
@@ -77,3 +87,60 @@ Read design-doc and start with workbench/os/kernel.ts.
 ### Technical details
 
 UI-01, UI-02 are the primary gates.
+## Step 2. Implement desktop and application runtime
+
+Built a sibling HTML entry, reusable schema and application builders, keyed View renderer, model transactions and named continuations. The desktop owns windows, grants and the taskbar. Launcher packages are built in temporary workers.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-015 Step 1.
+
+**Assistant interpretation** Install a new app using only the public SDK.
+
+**Inferred user intent** Run multiple windows, actions and revocable service calls.
+
+**Commit (code)** This entry accompanies the milestone implementation. See the next checkpoint or the parent changelog for its commit.
+
+### What I did
+
+- workbench/workstation/sdk.ts
+- workbench/workstation/runtime.ts
+- workbench/workstation/View.tsx
+- workbench/workstation/main.tsx
+- workbench/workstation/apps/examples.ts
+
+### Why
+
+Open the existing desktop and find ~workbench/os/studio.tsx~. The current renderer looks for the word Play in a binding and mounts a React sequencer. The old UI verifier admits four method names, and ~os/rack.ts~ chooses a destination based on Ping. This explains why an author can change a button label but cannot create a genuinely different application.
+
+### What worked
+
+Chrome 138 offline ran two counters, an inventory and App Studio. Adding Piano and accepting removal worked, and author workers returned to zero. pnpm check:workstation and typecheck passed.
+
+### What didn't work
+
+pnpm typecheck reported TS2339 Property result does not exist on type never because null defaults narrowed the continuation payload. Annotated the event and capture at the interpreter boundary. pnpm add --offline --save-exact markdown-it reported ERR_PNPM_NO_OFFLINE_META. Installed online for the next document service and confirmed that <x> rendered escaped.
+
+### What I learned
+
+The kernel already owns revocation. Its new admission helper checks per-owner queue credit before state publication. Generated JS stays in a temporary Blob worker while only data reaches the interpreter.
+
+### What was tricky to build
+
+Built a sibling HTML entry, reusable schema and application builders, keyed View renderer, model transactions and named continuations. The desktop owns windows, grants and the taskbar. Launcher packages are built in temporary workers.
+
+### What warrants a second pair of eyes
+
+Complete static Action type analysis, stream and adapter coverage and independent developer acceptance.
+
+### What should be done in the future
+
+Keep the remaining acceptance evidence open until it is demonstrated. Persist bytes and enforce directory rights
+
+### Code review instructions
+
+Run pnpm typecheck and pnpm workstation under workbench. From the repository root run node with scripts/01-browser.cjs in this ticket followed by the path to Playwright. Inspect sdk.ts first.
+
+### Technical details
+
+UI-01, UI-02 · Handbook sections 2–6, 7.1, 12.9, 17.3. The kernel already owns revocation. Its new admission helper checks per-owner queue credit before state publication. Generated JS stays in a temporary Blob worker while only data reaches the interpreter.

@@ -175,6 +175,14 @@ export class Kernel {
   get outstanding() {
     return this.pending.size
   }
+  canSubmit(owner: Owner, count: number, parent?: Context) {
+    const now=performance.now()
+    owner.credit=Math.min(policy.rate,owner.credit+((now-owner.last)*policy.rate)/1000)
+    owner.last=now
+    return owner.live && owner.credit>=count &&
+      [...this.pending].filter(j=>j.ctx.owner===owner).length+count<=policy.pending &&
+      (!parent||(!parent.signal.aborted&&parent.owner===owner&&parent.root.left>=count&&parent.depth<policy.hops))
+  }
   send(g: Grant, method: string, input: any, parent?: Context): Promise<any> {
     return new Promise((resolve, reject) => {
       requireThat(this.grants.includes(g), 'Unknown grant')

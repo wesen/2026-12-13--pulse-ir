@@ -1,0 +1,243 @@
+// The authoring surface constructs JSON. No callback is retained by the host.
+import * as wire from '../pulse/programs.mjs'
+const constructors = (names: string, make: Function) =>
+  Object.fromEntries(
+    names.split(' ').map((n) => [n, (...args) => make(n, ...args)]),
+  )
+const types = 'u32 bool f32 f64 unit name mime cursor'
+export const t: any = {
+  ...Object.fromEntries(types.split(' ').map((k) => [k, k])),
+  ...constructors(
+    'string record enum list array option cap program page',
+    (kind, ...args) => ({ kind, args }),
+  ),
+}
+export const contract = (id) => {
+  const methods = {}
+  return {
+    method(name, schema) {
+      methods[name] = schema
+      return this
+    },
+    finish: () => ({ id, methods }),
+  }
+}
+const E = (op, ...args) =>
+  Object.assign(
+    { $: op, args },
+    constructors(
+      'field eq lt gt lte gte add sub mul div mod and or not formatInt concat contains lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
+      (name, ...more) => E(name, { $: op, args }, ...more),
+    ),
+  )
+function context() {
+  return {
+    ...constructors('get cap program choose', (op, ...a) => E(op, ...a)),
+    lit: (_, v) => E('literal', v),
+    record: (_, v) => v,
+    array: (_, v) => E('literal', v),
+    some: (x) => x,
+    none: () => null,
+    event: E('event'),
+    input: E('input'),
+    capture: E('capture'),
+    result: E('result'),
+    params: new Proxy({}, { get: (_, k) => E('param', k) }),
+  }
+}
+function block(fn, depth = 0) {
+  const code: any[] = []
+  const child = (cb) => (cb ? block(cb, depth + 1) : [])
+  const b: any = {
+    ...context(),
+    ...constructors(
+      'set request send subscribe unsubscribe timer cancelTimer fail emitNote push emit draw',
+      (op, ...args) => code.push([op, ...args]),
+    ),
+    if: (cond, y, n) => code.push(['if', cond, child(y), child(n)]),
+    ifSome: (opt, y, n) =>
+      code.push(['ifSome', opt, child((c) => y(c, opt)), child(n)]),
+    each: (items, max, cb) =>
+      code.push([
+        'each',
+        items,
+        max,
+        child((c) => cb(c, E('item', depth), E('index', depth))),
+        depth,
+      ]),
+    repeat: (n, max, cb) =>
+      code.push([
+        'repeat',
+        n,
+        max,
+        child((c) => cb(c, E('index', depth))),
+        depth,
+      ]),
+  }
+  fn(b)
+  return code
+}
+export const act: any = constructors(
+  'event reply failure signal',
+  (type, ...signature) => ({
+    run: (fn) => ({ type, signature, code: block(fn) }),
+  }),
+)
+export const widgets =
+  'row column grid split scroll text icon button input textarea slider checkbox select tabs menu list table tree progress image surface editor richText when'
+function view(depth = 0) {
+  const v: any = { ...context(), event: (name) => E('event').field(name) }
+  for (const kind of widgets.split(' '))
+    v[kind] = (...xs) => {
+      let [key, value, props = {}, extra] = xs,
+        children: any[] = []
+      if (['row', 'column', 'grid', 'split', 'scroll'].includes(kind)) {
+        children = Array.isArray(props) ? props : []
+        props = value
+        value = null
+      }
+      if (kind === 'tabs') {
+        children = value
+        value = null
+      }
+      if (kind === 'menu') {
+        props = { items: value }
+        value = null
+      }
+      if (kind === 'select') {
+        props = { ...extra, options: props }
+      }
+      if (kind === 'when') {
+        children = [value, props?.kind ? props : null]
+        value = key
+        key = 'condition' + depth
+        props = {}
+      }
+      if (kind === 'list') {
+        const { item, ...options } = props
+        props = { ...options, depth }
+        children = [item(E('item', depth), E('index', depth), view(depth + 1))]
+      }
+      const node: any = {
+        kind,
+        key,
+        value,
+        options: props,
+        children,
+        events: {},
+        props(p) {
+          Object.assign(node.options, p)
+          return node
+        },
+        on(name, handler, payload) {
+          node.events[name] = { handler, payload }
+          return node
+        },
+        style(tokens) {
+          node.options.style = tokens
+          return node
+        },
+        label(text) {
+          node.options.label = text
+          return node
+        },
+      }
+      return node
+    }
+  return v
+}
+export const ui = {
+  model(id) {
+    const model: any = { id, handlers: {}, persist: [] }
+    return {
+      state(fields, defaults) {
+        Object.assign(model, { fields, defaults })
+        return this
+      },
+      persist(keys) {
+        model.persist = keys
+        return this
+      },
+      on(name, action) {
+        model.handlers[name] = action
+        return this
+      },
+      view(cb) {
+        model.view = cb(view())
+        return this
+      },
+      build: () => model,
+    }
+  },
+}
+export function app(id) {
+  const manifest: any = {
+    id,
+    version: '1.0.0',
+    title: id,
+    input: t.unit,
+    requires: [],
+    windows: [],
+    opens: [],
+    actions: [],
+    background: false,
+  }
+  const bundle: any = {
+    format: 'patchos.app/1',
+    manifest,
+    models: [],
+    programs: [],
+    assets: [],
+  }
+  const api: any = {
+    ...constructors('title version input background', (k, x) => {
+      manifest[k] = x
+      return api
+    }),
+    window(name, opts) {
+      manifest.windows.push({ name, ...opts })
+      return api
+    },
+    require(name, opts) {
+      manifest.requires.push({ name, ...opts })
+      return api
+    },
+    opens(...xs) {
+      manifest.opens.push(...xs.flat())
+      return api
+    },
+    action(name, opts) {
+      manifest.actions.push({ name, ...opts })
+      return api
+    },
+    asset(name, opts) {
+      bundle.assets.push({ name, ...opts })
+      return api
+    },
+    program(name, p) {
+      bundle.programs.push({ ...(p.build ? p.build() : p), name })
+      return api
+    },
+    ui(window, builder) {
+      const m = builder.build()
+      const store = (dialect, name, data) => {
+        const key = '@' + window + '/' + name
+        api.program(key, { dialect, wire: data })
+        return key
+      }
+      bundle.models.push({
+        window,
+        state: { fields: m.fields, defaults: m.defaults, persist: m.persist },
+        view: store('view/1', 'view', m.view),
+        handlers: Object.entries(m.handlers).map(([name, h]) => ({
+          name,
+          program: store('action/1', name, h),
+        })),
+      })
+      return api
+    },
+    build: () => JSON.parse(JSON.stringify(bundle)),
+  }
+  return api
+}
+export const PatchSDK: any = { app, ui, act, t, contract, pulse: wire }

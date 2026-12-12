@@ -28,11 +28,13 @@ export async function documentPage({
   styles,
   workers,
   hosted,
+  out='dist',
+  body='<div id="app"><header></header><main class="dock"></main></div>',
 }) {
   const page = singleHtml({
     title,
     connect: "'none'",
-    body: '<div id="app"><header></header><main class="dock"></main></div>',
+    body,
     css:
       css +
       (await Promise.all(styles.map((file) => readFile(file, 'utf8')))).join(
@@ -53,8 +55,8 @@ export async function documentPage({
     "'wasm-unsafe-eval' blob:",
     "'wasm-unsafe-eval' blob: data:",
   )
-  await mkdir('dist', { recursive: true })
-  const output = 'dist/' + name + '.html'
+  await mkdir(out, { recursive: true })
+  const output = out + '/' + name + '.html'
   await writeFile(output, html)
   console.log(output, Buffer.byteLength(html), 'bytes')
   if (hosted) {

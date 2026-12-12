@@ -15,5 +15,5 @@
     "checkJs": false,
     "customConditions": ["ctk-source"]
   },
-  "include": ["*.ts", "*.tsx", "os/*.ts", "os/*.tsx"]
+  "include": ["*.ts", "*.tsx", "os/*.ts", "os/*.tsx","workstation/**/*.ts","workstation/**/*.tsx"]
 }
