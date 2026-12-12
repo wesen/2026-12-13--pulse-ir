@@ -1,0 +1,80 @@
+---
+Title: Diary
+Ticket: PULSE-002
+Status: active
+Topics:
+    - pulse
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-12-12T12:08:14.033401244-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1: Establish what a click can prove
+
+I followed two real programs through the pinned compiler. The comb multiply demonstrated ordinary value lineage. The batch processor separated control flow from data flow and gave a measurable branch profile. I kept all experiments in the ticket.
+
+### Prompt Context
+
+**User prompt (verbatim)**
+
+> also if possible visualize the IRs as graph or input program as graph or so if that makes sense? like easy to browse visualizations and I can kind of click on lines and it traces where they are coming from and why?
+>
+> Create a new docmgr ticket and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
+
+**Assistant interpretation** Design traceable JS authoring, graph browsing and performance inspection against the actual Pulse prototype. Carry forward the preceding API and Wasm examples as design requests.
+
+**Inferred user intent** Understand how a sound was constructed and why compiled instructions exist.
+
+### What I did
+
+- Inspected CTK workbench snapshots, graph renderer, backend and profiler at 3d99208 against Pulse 7d76eda.
+- Used scripts/01-trace.mjs with 02-measure.ts to label wire operations and compare the default tree builder with a variant in memory. Generated design-doc/trace.html from 03-reader.html.
+- Tested native JS call-site capture using 04-builder.cjs inside the existing file page.
+
+### Why
+
+The original worker discards the graph. A text search would obscure the many instructions emitted for one read. The two examples separate direct arithmetic from effects and synthetic control flow.
+
+### What worked
+
+- Node 24.18.0 showed 39 of 47 and 64 of 88 step instructions with synthetic sites after marking tree nodes. Four blocks produced 512 step calls, including one completed batch.
+- Chrome 138.0.7204.168 with Playwright 1.61.1 linked echo, old and mean, switched presets and selected the first batch CFG row. A Blob worker returned the caller at pulse-draft.js:1:18.
+- The selected old read led to five mid and five Wasm rows. The companion is a captured example, independent of the live app.
+
+### What didn't work
+
+- Unmodified tree construction in the probe returned zero mapped instructions even with synthetic Pulse locations. pipeline.ts also destructures only body. Marking tree nodes and inspecting emitTree output isolated both gaps.
+- `which wasm2wat` returned `wasm2wat not found`. Used the backend's instrText listing. `head -50 compiler-toolkit/packages/mid/src/instrument/index.ts` reported `No such file or directory`. Profile exports come from mid/src/index.ts.
+- Logging a string beginning with %echo through console.log with more arguments corrupted the printed %old and %feedback via format substitutions. A literal prefix fixed the diagnostic.
+
+### What I learned
+
+A full CFG drawing omitted 17 rows for batch mid step. Navigation needs the complete snapshot. Block counters also changed the memory requirement to two pages.
+
+### What was tricky to build
+
+Source tags apply to following builder calls until cleared. The probe clears them before each terminator. The first-origin walk is a narrow experiment for two presets. The guide requires preserving ambiguity for general code.
+
+### What warrants a second pair of eyes
+
+Check origin links for memory writes, multiple origins, implicit loop structure and component reuse. Avoid treating a null location as evidence that no source contributed.
+
+### What should be done in the future
+
+Land the backend changes upstream with tests before exposing instruction mapping in the product.
+
+### Code review instructions
+
+Run node on scripts/01-trace.mjs from the repository root after installing the workbench dependencies. Open design-doc/trace.html and choose the first operand, Back, Batch and the control-flow disclosure.
+
+### Technical details
+
+The synthetic line numbers are one-based operation ordinals within a block. The live proof uses zero-based indices. The probe re-emits kept trees solely to observe locations discarded by the pipeline. The proposed product emits once.

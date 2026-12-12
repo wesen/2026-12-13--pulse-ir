@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse / Follow a value</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px Arial;color:#222;background:#fafaf8}
+header,nav,footer{display:flex;align-items:center;gap:14px;padding:16px 22px;flex-wrap:wrap}
+header{border-bottom:1px solid #ccc}b{color:#b42536}h1{font-size:22px;margin:0 auto 0 0}
+button,select{font:inherit;background:white;border:1px solid #ccc;padding:7px;cursor:pointer;color:inherit}
+main{display:grid;grid-template-columns:1fr 1fr .8fr;background:white;border-block:1px solid #bbb}
+section{min-width:0;border-right:1px solid #ccc}h2{margin:0;padding:12px 16px;font-size:15px;border-bottom:1px solid #ddd}
+section div{height:48vh;overflow:auto;padding:6px 0}
+section button{display:block;text-align:left;font:13px/1.5 monospace;white-space:pre;width:max-content;min-width:100%;border:0;padding:3px 12px}
+button:hover{background:#eee}button.linked{background:#f6eed3}button.active{background:#dfedf4;box-shadow:inset 3px 0 #b42536}
+.tk-k{color:#245779}.tk-n{color:#914120}.tk-e{color:#6b4676}.tk-s{color:#386145}
+small{color:#666}nav span{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#why{padding:0 22px 16px;line-height:1.55}footer{border-top:1px solid #ccc;font-size:13px;color:#555}
+@media(max-width:780px){main{display:block}section div{height:25vh}}
+details{padding:14px 22px;overflow:auto}summary{cursor:pointer;font-weight:bold}
+#cfg svg{display:block;margin:auto;font:11px monospace}#cfg rect{fill:white;stroke:#a2acaf}
+#cfg path{fill:none;stroke:#537384}#cfg .bid{font-weight:bold}#cfg .st{fill:#335666;cursor:pointer}
+#cfg .on,#cfg .st:hover{fill:#b42536;font-weight:bold;text-decoration:underline}
+</style>
+<header><h1>PULSE <b>/</b> Follow a value</h1><select aria-label="Preset"></select><button id="back">← Back</button><button id="reset">Find multiply</button></header>
+<nav id="flow"></nav><div id="why"></div>
+<main></main>
+<details><summary>Pulse control flow / step · click an instruction to trace it</summary><div id="cfg"></div></details>
+<footer>Captured step functions · blue = selection · sand = same wire operation · grey dot = no recorded wire location. Wasm numbers are instruction ordinals. This is a static compiler experiment.</footer>
+<script>
+const captures=/*ARTIFACTS*/
+const picker=document.querySelector('select'), main=document.querySelector('main'), historyStack=[]
+const byId=id=>document.getElementById(id)
+let rows,current
+function choose(row,remember=true){
+  if(remember&&current)historyStack.push(current)
+  current=row
+  byId('back').disabled=!historyStack.length
+  const group=rows.filter(x=>row.loc&&row.loc===x.loc)
+  const focus=row.stage==='Wasm'?group.find(x=>x.stage==='Pulse'):row
+  const flow=byId('flow')
+  flow.replaceChildren()
+  function node(label,target){
+    const btn=document.createElement('button')
+    btn.textContent=label
+    btn.disabled=!target
+    if(target)btn.onclick=()=>choose(target)
+    flow.append(btn)
+  }
+  if(focus){
+    const ref=r=>rows.find(x=>x.stage===focus.stage&&x.ref===r)
+    flow.append('Inputs')
+    for(const r of focus.args)node(r,ref(r))
+    flow.append('→')
+    node(focus.stage+' '+focus.op+' '+focus.ref,focus)
+    flow.append('→ Users')
+    for(const r of focus.uses)node(r,ref(r))
+  }else flow.append('Generated instruction')
+  byId('why').textContent=row.loc?
+    'Wire site '+row.loc+' · '+group.filter(x=>x.stage==='Mid').length+' mid · '+group.filter(x=>x.stage==='Wasm').length+' Wasm. '+
+    (group.some(x=>x.op==='p.read'||x.op==='p.write')?'One named memory access becomes address arithmetic and a typed memory instruction.':
+     group.some(x=>x.op==='p.fmul')?(picker.selectedIndex?'Scale the completed sum by 1/512 to publish a mean.':'Scale the old ring sample by feedback before adding it to the input.'):'Follow an input to its definition or a user to the next operation.'):
+    'No synthetic source site recorded. Inspect the block or neighboring rows for context.'
+  for(const x of rows){
+    x.button.className=x===row?'active':group.includes(x)?'linked':''
+    x.button.setAttribute('aria-pressed',String(x===row))
+  }
+  const pulse=group.find(x=>x.stage==='Pulse')??(row.stage==='Pulse'?row:null)
+  for(const label of byId('cfg').querySelectorAll('[data-ref]'))label.classList.toggle('on',label.dataset.ref===pulse?.ref)
+  for(const section of main.children){
+    const hit=section.querySelector('.active')||section.querySelector('.linked')
+    if(hit)hit.parentElement.scrollTop=hit.offsetTop-hit.parentElement.offsetTop-hit.parentElement.clientHeight/3
+  }
+}
+function reset(){choose(rows.find(x=>x.op==='p.fmul'))}
+function load(){
+  const a=captures[picker.selectedIndex]
+  rows=[...a.rows,...a.wasm];historyStack.length=0;current=null
+  main.replaceChildren()
+  byId('cfg').innerHTML=a.cfg
+  for(const label of byId('cfg').querySelectorAll('[data-ref]')){
+    label.onclick=()=>choose(rows.find(x=>x.stage==='Pulse'&&x.ref===label.dataset.ref))
+  }
+  for(const stage of ['Pulse','Mid','Wasm']){
+    const panel=document.createElement('section'), list=document.createElement('div')
+    panel.innerHTML='<h2>'+stage+' / step</h2>'
+    panel.append(list);main.append(panel)
+    for(const x of rows.filter(x=>x.stage===stage)){
+      const button=document.createElement('button')
+      button.innerHTML='<small>'+(x.loc?'  ':'· ')+(x.block??x.ref)+'  </small>'+x.html
+      button.onclick=()=>choose(x)
+      list.append(button);x.button=button
+    }
+  }
+  reset()
+}
+for(const a of captures)picker.add(new Option(a.name))
+picker.onchange=load
+byId('reset').onclick=reset
+byId('back').onclick=()=>choose(historyStack.pop(),false)
+load()
+</script></html>
