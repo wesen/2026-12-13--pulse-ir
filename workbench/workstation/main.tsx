@@ -79,6 +79,15 @@ store.subscribe(() => {
 })
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
+const generations = new WeakMap<object, number>()
+const shipped = new WeakSet<object>()
+let generation = 0
+function executable(b) {
+  return b?.programs.some((p) => p.dialect === 'ctk-js/1')
+}
+function requiresApproval(b) {
+  return b && (b.manifest.requires.length || (executable(b) && !shipped.has(b)))
+}
 let serial = 0
 function windows() {
   return store.getState().wins.map(({ id, title, hidden }) => {
@@ -91,9 +100,10 @@ function windows() {
       mountRequest: w.mountRequest,
       app: w.app.bundle?.manifest.id,
       program: w.model?.view,
-      realm: w.model ? 'Worker' : 'Host',
+      realm: w.renderer === 'view/1' ? 'Worker' : 'Host',
       subscriptions: streamCount(w.api.owner.id),
-      renderer: w.model ? 'view/1' : 'React',
+      renderer: w.renderer,
+      calls: w.session?.count?.(),
       revision: w.revision ?? 0,
     }
   })
@@ -106,6 +116,7 @@ function apps() {
       title: bundle.manifest.title,
       bundle,
       description: bundle.manifest.id,
+      generation: generations.get(bundle),
     })),
   ]
 }
@@ -244,9 +255,10 @@ const manager = desktop({
       source: b.source,
       view: program(w.model.view),
       analysis: w.session.analysis,
-      actions: w.model.handlers.map((h) => program(h.program)),
+      actions: w.model.handlers?.map((h) => program(h.program)),
+      ...w.session.inspect?.(),
       assets: b.programs.filter(
-        (p) => p.dialect !== 'view/1' && p.dialect !== 'action/1',
+        (p) => !['view/1', 'action/1', 'ctk-js/1'].includes(p.dialect),
       ),
       ...w.commit,
     })
@@ -379,19 +391,24 @@ function allocate(app, input, directory) {
         ...(app.rights?.builder
           ? {
               install: (b) => {
-                if (b.manifest.requires.length) {
+                if (requiresApproval(b)) {
                   request({ bundle: b, title: b.manifest.title }, true)
                 } else {
                   manager
                     .install(b)
-                    .then(() => open({ bundle: b, title: b.manifest.title }))
+                    .then(({ generation }) =>
+                      open({ bundle: b, title: b.manifest.title, generation }),
+                    )
                     .catch(problem)
                 }
               },
             }
           : {}),
       }
-      active.set(id, { app, model, api, ctx })
+      const renderer = model
+        ? bundle.programs.find((p) => p.name === model.view).dialect
+        : 'React'
+      active.set(id, { app, model, api, ctx, renderer })
       const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
         height = Math.min(win?.height ?? app.height ?? 570, innerHeight - 132)
       return {
@@ -412,18 +429,21 @@ function allocate(app, input, directory) {
   }
 }
 async function savePackage(b) {
-  register(await checkPackage(b))
+  const token = register(await checkPackage(b))
   try {
     await persist(b)
   } catch (e) {
     alert('Session only · ' + e)
   }
+  return token
 }
 function register(b) {
   verify(b)
   if (b.manifest.id.startsWith('native:'))
     throw Error('Reserved application ID')
   bundles.set(b.manifest.id, b)
+  generations.set(b, ++generation)
+  return generation
 }
 let request: (app, install?: boolean) => void
 function Permission({ app, finish }) {
@@ -438,6 +458,14 @@ function Permission({ app, finish }) {
     <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
+      {executable(app.bundle) && (
+        <p>
+          <b>Trusted JavaScript · CTK React</b>
+          <br />
+          Runs on the desktop thread with access to the browser page. Only
+          launch code you trust.
+        </p>
+      )}
       {app.bundle.manifest.requires.map((r) => (
         <p key={r.name}>
           <b>{r.source}</b>
@@ -484,7 +512,7 @@ class Boundary extends React.Component<any, any> {
   }
 }
 function Window({ w, z }) {
-  const { ctx, app, api, model } = active.get(w.id)
+  const { ctx, app, api, model, session } = active.get(w.id)
   const Component = app.component
   const change = (x) => dispatch('change', { id: w.id, ...x })
   const zoom = () =>
@@ -540,6 +568,7 @@ function Window({ w, z }) {
             onClick={() =>
               ctx.open('System Inspector', {
                 window: w.id,
+                component: !!session?.element,
                 title: app.title,
                 id: app.bundle?.manifest.id,
               })
@@ -563,15 +592,16 @@ function Window({ w, z }) {
       </div>
       <div className="content">
         <Boundary>
-          {model ? (
-            <View
-              snapshot={active.get(w.id).commit}
-              send={(data) => manager.event(w.id, data)}
-              owner={api.owner.id}
-            />
-          ) : (
-            <Component ctx={ctx} />
-          )}
+          {session?.element ??
+            (model ? (
+              <View
+                snapshot={active.get(w.id).commit}
+                send={(data) => manager.event(w.id, data)}
+                owner={api.owner.id}
+              />
+            ) : (
+              <Component ctx={ctx} />
+            ))}
         </Boundary>
       </div>
     </section>
@@ -588,7 +618,7 @@ function Desktop() {
   const listed = apps()
   const launch = (a, input?) => {
     try {
-      if (a.bundle?.manifest.requires.length) request(a)
+      if (requiresApproval(a.bundle)) request(a)
       else open(a, input)
       show(false)
       warn('')
@@ -648,7 +678,8 @@ function Desktop() {
                   )
                 )
                   void unlock()
-                const launch = () => open(pending.app, undefined, dir)
+                const launch = ({ generation } = pending.app) =>
+                  open({ ...pending.app, generation }, undefined, dir)
                 if (pending.install)
                   manager
                     .install(pending.app.bundle)
@@ -710,11 +741,13 @@ async function loadPackages() {
     Object.values(examples).map((code) => author(code)),
   )
   for (const r of list)
-    if (r.status === 'fulfilled') register(r.value)
-    else console.error(r.reason)
+    if (r.status === 'fulfilled') {
+      shipped.add(r.value)
+      register(r.value)
+    } else console.error(r.reason)
   for (const b of installed()) {
     try {
-      register(await checkPackage(b))
+      const token = register(await checkPackage(b))
     } catch (e) {
       console.error(e)
     }

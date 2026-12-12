@@ -527,7 +527,13 @@ function Requests({ ctx, snapshot, go }) {
   )
 }
 export function Inspector({ ctx }) {
-  const [tab, select] = useState(ctx.input?.title ? 'Programs' : 'Requests'),
+  const [tab, select] = useState(
+      ctx.input?.component
+        ? 'Live UI'
+        : ctx.input?.title
+          ? 'Programs'
+          : 'Requests',
+    ),
     [initial, route] = useState<any>(
       ctx.input?.title
         ? { id: ctx.input.id ?? files[ctx.input.title] }

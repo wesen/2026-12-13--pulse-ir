@@ -722,7 +722,7 @@ header b {
 .monitor td {
   font: 13px var(--font-code);
 }
-.monitor details,
+.monitor details:not(.ir-origin),
 .graphPane,
 .ir article {
   padding: 12px;
@@ -1067,4 +1067,27 @@ header b {
 }
 .program-list button.primary small {
   color: inherit;
+}
+
+.ctk-counter {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 100%;
+}
+.ctk-counter strong {
+  font: 600 56px/1.1 var(--font-code);
+}
+.ir-origin summary {
+  cursor: pointer;
+}
+.ir-origin[open] {
+  background: var(--soft);
+}
+.ir-origin > div {
+  padding: 4px 12px 8px 8ch;
+  font: 12px/1.5 var(--font-code);
+  color: var(--violet);
+  overflow-wrap: anywhere;
 }

@@ -125,3 +125,57 @@ Review `workbench/bytecode.ts` and `compileWindows` in runtime.ts. Run `pnpm typ
 ### Technical details
 
 The executable wire has root, strict, jsx and functions fields. Instruction tuples contain offset, size, opcode, scale, operands and symbols. Code is pinned to CTK revision 3d99208.
+
+## Step 3. Mount Counter and inspect the executing program
+
+The desktop now submits an executable object on a real ui.mount call. The UI service checks the selected program, decodes it and creates a HostRuntime. Counter uses the resulting React element. Two independent windows kept different hook state.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Take the program out of the simulation and use the existing service lifecycle.
+
+**Inferred user intent** See real application code and understand what is executing in a window.
+
+**Commit (code)** Compiler a9f2cd4. This checkpoint adds the component session and Inspector.
+
+### What I did
+
+Added ReactSession.tsx, sent the bound executable in desktop.ts and extended the registry with a generation per registration. Added a host warning to permission review for executable packages, including custom packages without requests. Shipped Counter can launch directly. Added JSX, Bytecode, ign IR, Calls and Package tabs to Live UI.
+
+### Why
+
+A bytecode listing by itself does not demonstrate execution. The request body, captured artifact, runtime module and function counters expose separate stages. The registry generation guards against launching a different registration after approval.
+
+### What worked
+
+The first packed Chrome exercise opened Counter, clicked twice, launched another Counter, checked zero, closed it and found two in the first. The next exercise selected the mount request, opened ign, expanded an operation, inspected Calls and read the JSX and YAML views.
+
+### What didn't work
+
+`pnpm typecheck` reported `TS6234: This expression is not callable because it is a 'get' accessor.` Changed fn.size() to fn.size. The first ign capture also inherited 12px padding from the monitor details selector. Scoped it to ordinary details.
+
+### What I learned
+
+CTK already attaches the bytecode instruction and offset to translated SSA operations. The inspector uses those origins and the runtime call map. React state remains owned by React.
+
+### What was tricky to build
+
+A component is mounted once and the stable element stays outside Redux. Each session owns an AbortController for calls, and cancels subscriptions including a late watch response. UI events for model workers remain broker events. Native React callbacks execute directly and generate broker requests when calling os.
+
+### What warrants a second pair of eyes
+
+Review the trust boundary in main.tsx. Generation checks and grants cannot isolate a component from the page. The interpreter fuel applies per invocation. No deadline is claimed for a host call.
+
+### What should be done in the future
+
+Exercise directory streams and live audio using the remaining apps.
+
+### Code review instructions
+
+Read ReactSession.tsx, the two paths in desktop.ts and ComponentProgram in apps/Live.tsx. Run the ticket browser script with a Playwright module path.
+
+### Technical details
+
+The pre-polish build was 2,016,084 bytes. The Counter module produced five functions. Two clicks resulted in eight calls across all functions including render and updater callbacks.

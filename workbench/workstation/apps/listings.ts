@@ -1,9 +1,11 @@
+import { bytecodeListing } from '../../bytecode'
 // Trusted, read-only printers. No program from a package is evaluated here.
 export type Line = {
   text: string
   id?: number
   type?: string
   inputs?: number[]
+  origin?: { where: string; text: string }
 }
 export type Section = {
   name: string
@@ -219,6 +221,7 @@ function pulse(w, out: Emit) {
 // Register one printer per versioned dialect. All of the inspectors share this table.
 const printers: Record<string, Printer> = {
   'view/1': view,
+  'ctk-js/1': bytecodeListing,
   'action/1': (w, out) => {
     out('action.' + w.type + '  ' + w.signature.map(schema).join(', '))
     statements(w.code, out, 1)
@@ -312,7 +315,20 @@ export function presentations(value: any): Section[] {
   const covered = new Set<object>()
   function visit(x, path: string) {
     if (!x || typeof x !== 'object' || ArrayBuffer.isView(x)) return
-    if (x.verified && Array.isArray(x.graphs)) {
+    if (x.format === 'ctk-ign/1') {
+      for (const fn of x.functions) {
+        const lines: Line[] = [
+          { text: 'fn ' + fn.name + '(' + fn.params.join(', ') + ') {' },
+        ]
+        for (const block of fn.blocks) {
+          lines.push({ text: '  ' + block.name + ':' })
+          for (const line of block.lines)
+            lines.push({ text: '    ' + line.text, origin: line.origin })
+        }
+        lines.push({ text: '}' })
+        sections.push({ name: fn.name, dialect: 'ign', path, lines })
+      }
+    } else if (x.verified && Array.isArray(x.graphs)) {
       for (const g of x.graphs)
         sections.push({
           name: g.name,
@@ -373,7 +389,10 @@ export function presentations(value: any): Section[] {
           s.lines.some(
             (l) =>
               typeof l.text !== 'string' ||
-              (l.type !== undefined && typeof l.type !== 'string'),
+              (l.type !== undefined && typeof l.type !== 'string') ||
+              (l.origin &&
+                (typeof l.origin.where !== 'string' ||
+                  typeof l.origin.text !== 'string')),
           ),
       )
     )

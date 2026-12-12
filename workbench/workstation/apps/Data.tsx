@@ -1,3 +1,4 @@
+import { javascript } from '@codemirror/lang-javascript'
 import { InstructionText } from '../../Trace'
 import { presentations, type Section } from './listings'
 import { memo, useMemo, useState } from 'react'
@@ -5,6 +6,7 @@ import { stringify } from 'yaml'
 import { yamlLanguage } from '@codemirror/lang-yaml'
 import { styleTags, tags } from '@lezer/highlight'
 import { Editor } from '../../Editor'
+const jsxMode = javascript({ jsx: true })
 export const yamlMode = yamlLanguage.configure({
   props: [
     styleTags({
@@ -33,7 +35,7 @@ const Source = memo(function Source({
     <div className="editor code-view">
       <Editor
         js={js}
-        language={js ? undefined : yamlMode}
+        language={js ? jsxMode : yamlMode}
         label={js ? 'Inspected code' : 'YAML'}
         preset={js ? 'inspect' : 'yaml'}
         text={text}
@@ -81,6 +83,18 @@ function Listing({ section, grouped }: { section: Section; grouped: boolean }) {
         <small className="empty-program">No instructions</small>
       )}
       {lines.map((line, index) => {
+        if (line.origin)
+          return (
+            <details className="ir-origin" key={index}>
+              <summary className="ir-line">
+                <small>{index + 1}</small>
+                <InstructionText text={line.text} />
+              </summary>
+              <div>
+                {line.origin.where} · {line.origin.text}
+              </div>
+            </details>
+          )
         if (line.id === undefined)
           return (
             <div key={index} className="ir-line">
@@ -136,6 +150,9 @@ function Presented({ sections, value }: { sections: Section[]; value: any }) {
             ))}
           </select>
         ) : null}
+        {sections[0].dialect === 'ign' && format === 'Listing' && (
+          <small>Click an operation for bytecode</small>
+        )}
         {ctk && format === 'Listing' && (
           <small>Click to trace inputs and uses</small>
         )}

@@ -142,9 +142,30 @@ publish(app("local.art").title("Art Tools").window("main",{title:"Art Tools",wid
  .ui("main",ui.model("info").state({},{}).view(v=>v.column("info",{},[
  v.text("title","Art Tools"),v.text("usage","Launch Paint for the Cross brush or open Terminal and choose Pictures.")
  ]))).build())`
-export const examples = {
+export const viewExamples = {
   'Art Tools': toolkit,
   Counter: counter,
   Inventory: inventory,
   'Synth Studio': synth,
+}
+
+export const examples = {
+  ...viewExamples,
+  Counter: `const { app } = PatchSDK
+publish(app("local.counter").title("Counter")
+  .window("main", { title: "Counter", width: 360, height: 260 })
+  .react("main", \`
+function Counter() {
+  const [count, setCount] = React.useState(0)
+  return <div className="ctk-counter">
+    <small>COUNT</small>
+    <strong>{count}</strong>
+    <div className="line">
+      <button onClick={() => setCount(0)}>Reset</button>
+      <button className="primary" onClick={() => setCount(n => n + 1)}>Increment</button>
+    </div>
+  </div>
+}
+publish(Counter)
+\`).build())`,
 }

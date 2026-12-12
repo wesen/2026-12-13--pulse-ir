@@ -4,7 +4,7 @@ import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
 import { broker, connect, verify, instance } from './runtime'
-import { examples } from './apps/examples'
+import { viewExamples as examples } from './apps/examples'
 import { requireThat as assert } from '../os/kernel'
 for (const [name, code] of Object.entries(examples)) {
   let bundle: any

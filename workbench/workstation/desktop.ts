@@ -1,4 +1,5 @@
 import { broker, service } from './runtime'
+import { startReact } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
 import { requireThat as check } from '../os/kernel'
@@ -25,17 +26,18 @@ export function desktop({
   }
   service('registry', {
     async install({ bundle }) {
-      await install(bundle)
-      return { id: bundle.manifest.id }
+      const generation = await install(bundle)
+      return { id: bundle.manifest.id, generation }
     },
     programs: ({ dialect }) =>
       apps().flatMap(
         (a) => a.bundle?.programs.filter((p) => p.dialect === dialect) ?? [],
       ),
     list: () => apps().map((a) => ({ id: key(a), title: a.title })),
-    async launch({ appId, input, directory }, c) {
+    async launch({ appId, input, directory, generation }, c) {
       const app = resolve(appId)
       check(app, 'Application unavailable')
+      check(app.generation === generation, 'Package changed. Launch it again.')
       const proc = allocate(app, input, directory)
       const owner = proc.api.owner.id
       pending.set(owner, proc)
@@ -70,16 +72,23 @@ export function desktop({
       const w = entry(spec.id)
       try {
         if (model) {
-          w.event = broker.grant(
-            proc.api.owner,
-            proc.app.bundle.manifest.id,
-            'ui',
-            ['event'],
-          )
+          const view = w.app.bundle.programs.find((p) => p.name === model.view)
+          const js = view.dialect === 'ctk-js/1'
+          if (!js)
+            w.event = broker.grant(
+              proc.api.owner,
+              proc.app.bundle.manifest.id,
+              'ui',
+              ['event'],
+            )
           await broker.send(
             uiGrant,
             'mount',
-            { id: spec.id, program: model.view },
+            {
+              id: spec.id,
+              program: model.view,
+              ...(js ? { executable: view } : {}),
+            },
             c,
           )
         }
@@ -89,7 +98,7 @@ export function desktop({
         return {
           id: spec.id,
           title: spec.title,
-          renderer: model ? 'view/1' : 'React',
+          renderer: w.renderer,
         }
       } catch (e) {
         release(spec.id, true)
@@ -124,23 +133,36 @@ export function desktop({
   service('ui', {
     list: windows,
     inspect,
-    mount: async ({ id, program }, c) => {
+    mount: async ({ id, program, executable }, c) => {
       const w = entry(id)
       check(!w.session && w.model?.view === program, 'Invalid mount')
       const bundle = w.app.bundle
-      w.session = await startProcess(
-        { bundle, model: w.model, input: w.ctx.input },
-        w.api,
-        (value) => {
-          w.commit = value
-          w.revision = value.revision
-          if (w.visible) dispatch('change', { id, revision: value.revision })
-        },
-        c.signal,
-      )
+      const bound = bundle.programs.find((p) => p.name === program)
+      if (bound.dialect === 'ctk-js/1') {
+        check(
+          JSON.stringify(executable) === JSON.stringify(bound),
+          'Executable differs from bound window',
+        )
+        w.session = startReact({
+          executable,
+          bundle,
+          input: w.ctx.input,
+          api: w.api,
+        })
+      } else
+        w.session = await startProcess(
+          { bundle, model: w.model, input: w.ctx.input },
+          w.api,
+          (value) => {
+            w.commit = value
+            w.revision = value.revision
+            if (w.visible) dispatch('change', { id, revision: value.revision })
+          },
+          c.signal,
+        )
       w.mountRequest = c.request
       capture.mount(c.request, id, w.api.owner.id, bundle, program)
-      return { id, program, revision: w.revision }
+      return { id, program, renderer: w.renderer, revision: w.revision ?? 0 }
     },
     async event({ id, ...data }, c) {
       const w = entry(id)
@@ -179,6 +201,7 @@ export function desktop({
     open: (app, input?, directory?) =>
       broker.send(registryGrant, 'launch', {
         appId: key(app),
+        generation: app.generation,
         input,
         directory,
       }),

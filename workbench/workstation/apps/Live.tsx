@@ -8,7 +8,7 @@ export function Live({ ctx, windows }) {
     [error, note] = useState('')
   const current =
     windows.find((w) => w.id === chosen) ??
-    windows.find((w) => w.renderer === 'view/1') ??
+    windows.find((w) => w.program) ??
     windows[0]
   useEffect(() => {
     let live = true
@@ -29,7 +29,7 @@ export function Live({ ctx, windows }) {
     return () => {
       live = false
     }
-  }, [current?.id, current?.revision])
+  }, [current?.id, current?.revision, current?.calls])
   return (
     <div className="programs fill">
       <div className="program-list">
@@ -43,7 +43,12 @@ export function Live({ ctx, windows }) {
             #{w.id} {w.title}
             <br />
             <small>
-              {w.renderer} {w.revision ? '· r' + w.revision : ''}
+              {w.renderer}{' '}
+              {w.calls
+                ? '· ' + w.calls + ' calls'
+                : w.revision
+                  ? '· r' + w.revision
+                  : ''}
             </small>
           </button>
         ))}
@@ -51,6 +56,12 @@ export function Live({ ctx, windows }) {
       <div className="page">
         {error ? (
           <p>{error}</p>
+        ) : data?.id === current?.id && data?.ign ? (
+          <ComponentProgram
+            key={data.id}
+            data={data}
+            source={ctx.input?.window === data.id}
+          />
         ) : data?.id === current?.id && data?.view ? (
           <>
             <div className="bar">
@@ -120,5 +131,71 @@ export function Live({ ctx, windows }) {
         )}
       </div>
     </div>
+  )
+}
+
+function ComponentProgram({ data, source }) {
+  const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
+  const values = {
+    JSX: data.view.wire.jsx,
+    Bytecode: data.view,
+    'ign IR': data.ign,
+    Calls: data.calls,
+    ...(data.assets.length ? { Assets: data.assets } : {}),
+    Package: data.source,
+  }
+  return (
+    <>
+      <div className="bar">
+        {Object.keys(values).map((k) => (
+          <button
+            key={k}
+            className={tab === k ? 'primary' : ''}
+            onClick={() => select(k)}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      {tab === 'Calls' ? (
+        <div className="process-table fill">
+          <table>
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>ign operations</th>
+                <th>Calls</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.calls
+                .slice()
+                .sort((a, b) => b.calls - a.calls)
+                .map((fn) => (
+                  <tr key={fn.name}>
+                    <td>
+                      <code>{fn.name}</code>
+                    </td>
+                    <td>{fn.instructions}</td>
+                    <td>
+                      <b>{fn.calls}</b>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Code
+          key={tab}
+          value={values[tab] ?? 'No source included'}
+          js={tab === 'JSX' || tab === 'Package'}
+        />
+      )}
+      <output>
+        #{data.id} · {data.app} · CTK HostRuntime · {data.calls.length}{' '}
+        functions · {data.calls.reduce((n, f) => n + f.calls, 0)} calls
+      </output>
+    </>
   )
 }
