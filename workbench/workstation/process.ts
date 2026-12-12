@@ -1,4 +1,4 @@
-import { listen } from './runtime'
+import { listen, newTurn } from './runtime'
 import { call, spawn } from '../os/host'
 import { requireThat as check } from '../os/kernel'
 
@@ -48,6 +48,10 @@ export async function startProcess(spec, api, publish, signal) {
       revision = frame.revision
       publish(frame)
     }
+    if (effects.length && !parent)
+      parent = newTurn(api.owner, controller.signal)
+    if (effects.length && parent.root.left < effects.length)
+      throw Error('Causal budget')
     for (const { id, alias, method, args, handler, binding } of effects) {
       if (binding) {
         bind(binding)
@@ -68,7 +72,14 @@ export async function startProcess(spec, api, publish, signal) {
   }
   async function run(message, parent?) {
     check(live(), 'Process closed')
-    const batch = await call(worker, message, controller.signal)
+    let batch
+    try {
+      batch = await call(worker, message, controller.signal)
+    } catch (e) {
+      if (message.op === 'event' && String(e).includes('timed out')) fault(e)
+      throw e
+    }
+    parent?.signal.throwIfAborted()
     receive(batch, parent)
     return batch
   }
@@ -79,7 +90,13 @@ export async function startProcess(spec, api, publish, signal) {
     }
   }
   worker.addEventListener('error', (e) => fault(e.message))
-  worker.onmessage = ({ data }) => receive(data)
+  worker.onmessage = ({ data }) => {
+    try {
+      receive(data)
+    } catch (e) {
+      fault(e)
+    }
+  }
   try {
     signal.throwIfAborted()
     const { analysis } = await run({ op: 'mount', spec })

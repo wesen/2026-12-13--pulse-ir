@@ -2,6 +2,15 @@ import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
 import { widgets } from './sdk'
 let actionRoot = 0
+export function newTurn(owner, signal = new AbortController().signal) {
+  return {
+    owner,
+    signal,
+    request: 0,
+    depth: 0,
+    root: { left: policy.chain, id: --actionRoot },
+  }
+}
 export const broker = new Kernel()
 // A producer is selected by the *actual grant*, never by the subscribing package.
 const producers = new Map<string, Function>()
@@ -455,13 +464,7 @@ export function instance(bundle, model, api, update, report, input = null) {
   function turn(name, event: any = null, parent?, capture: any = null) {
     if (!live || !api.owner.live) return
     try {
-      parent ??= {
-        owner: api.owner,
-        signal: new AbortController().signal,
-        request: 0,
-        depth: 0,
-        root: { left: policy.chain, id: --actionRoot },
-      }
+      parent ??= newTurn(api.owner)
       const handler = handlers.get(name)
       check(handler, 'Unknown handler ' + name)
       if (handler.type === 'event' || handler.type === 'signal')

@@ -1,3 +1,4 @@
+import { analyze } from './analysis'
 import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
@@ -9,6 +10,29 @@ for (const [name, code] of Object.entries(examples)) {
   new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => {
     bundle = verify(b)
   })
+  const report = analyze(bundle, bundle.models[0])
+  if (name === 'Counter') {
+    assert(
+      report.graphs[1].nodes.map((n) => n.op).join(',') ===
+        'read,constant,add,write',
+      'Counter dependencies',
+    )
+    const invalid = structuredClone(bundle)
+    invalid.programs.find(
+      (p) => p.dialect === 'action/1',
+    ).wire.code[0][2].args[1] = 'text'
+    let message = ''
+    try {
+      analyze(invalid, invalid.models[0])
+    } catch (e) {
+      message = String(e)
+    }
+    assert(
+      message.includes('add needs two numbers'),
+      'CTK arithmetic diagnostic',
+    )
+    console.log('Counter graph and invalid arithmetic checked')
+  }
   const api = connect(name, bundle.manifest.requires)
   const errors: string[] = []
   const a = instance(

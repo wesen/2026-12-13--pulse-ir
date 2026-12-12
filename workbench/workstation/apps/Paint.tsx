@@ -23,7 +23,7 @@ export function Paint({ ctx }) {
       if (!live) return
       const info = await ctx.call('graphics', 'open', {
         image,
-        extra: ctx.programs('brush/1'),
+        extra: await ctx.call('registry', 'programs', { dialect: 'brush/1' }),
       })
       if (!live) return
       say('CTK / Wasm · Drag to draw · Esc cancels a stroke')

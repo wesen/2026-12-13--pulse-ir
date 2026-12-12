@@ -53,7 +53,7 @@ form.on("save",act.event(t.unit).run(b=>{
  b.each(b.get("rows"),100,(c,r)=>c.if(r.field("id").gte(c.get("next")),d=>d.set("next",r.field("id").add(1))))
 }))
 form.view(v=>v.column("content",{},[
- v.text("heading","Inventory"),v.text("updates",v.get("changes").formatInt().concat(" directory changes")),
+ v.text("heading","Inventory"),v.text("updates",v.get("changes").formatInt().concat(" · directory updates")),
  v.row("entry",{},[v.input("item",v.get("text"),{label:"New item",max:80}).on("change","text").on("submit","add"),
    v.button("add","Add").on("click","add")]),
  v.input("filter",v.get("filter"),{label:"Filter",max:80}).on("change","filter"),

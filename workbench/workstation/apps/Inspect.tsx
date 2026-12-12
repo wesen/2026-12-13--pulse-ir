@@ -1,5 +1,5 @@
 import { Live } from './Live'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Code, PackageData } from './Data'
 const files = {
   Files: 'apps/Files.tsx',
@@ -16,16 +16,20 @@ const files = {
   Settings: 'apps/Settings.tsx',
 }
 function Processes({ snapshot, ctx, refresh }) {
+  const workers = snapshot.windows.filter((w) => w.realm === 'Worker').length
   const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
   const [error, note] = useState('')
   return (
     <div className="process-table">
       <div className="bar">
-        <strong>{owners.length} processes</strong>
+        <strong>
+          {owners.length} {owners.length === 1 ? 'process' : 'processes'}
+        </strong>
         <i />
         <small>
-          {snapshot.windows.filter((w) => w.realm === 'Worker').length} model
-          workers · {snapshot.windows.length} windows
+          {workers} model {workers === 1 ? 'worker' : 'workers'} ·{' '}
+          {snapshot.windows.length}{' '}
+          {snapshot.windows.length === 1 ? 'window' : 'windows'}
         </small>
       </div>
       {error && <p>{error}</p>}
@@ -66,7 +70,8 @@ function Processes({ snapshot, ctx, refresh }) {
                 <td>{rows[0].realm}</td>
                 <td>
                   {voice?.live ? '● Playing · ' : ''}
-                  {rows.reduce((n, w) => n + w.subscriptions, 0)} streams
+                  {rows[0].subscriptions}{' '}
+                  {rows[0].subscriptions === 1 ? 'stream' : 'streams'}
                 </td>
                 <td>{grants.map((g) => g.to).join(', ') || '—'}</td>
                 <td>
@@ -420,15 +425,29 @@ export function Inspector({ ctx }) {
         ? { id: ctx.input.id ?? files[ctx.input.title] }
         : undefined,
     )
-  const [snapshot, set] = useState(ctx.inspect),
+  const [snapshot, set] = useState<any>(),
     [paused, pause] = useState(false)
-  const refresh = () => set(ctx.inspect())
+  const latest = useRef<any>(null)
+  const refresh = () => set(latest.current)
   useEffect(() => {
-    if (paused) return
-    const timer = setInterval(refresh, 500)
-    return () => clearInterval(timer)
+    if (!paused)
+      return ctx.telemetry((v) => {
+        latest.current = v
+        set(v)
+      })
   }, [paused])
-  const capture = ctx.capture
+  if (!snapshot) return <p>Connecting to telemetry…</p>
+  const command = (method) =>
+    ctx
+      .call('telemetry', method, {})
+      .then((r) =>
+        set((s) => ({
+          ...s,
+          ...r,
+          ...(method === 'clear' ? { messages: [] } : {}),
+        })),
+      )
+      .catch(ctx.error)
   return (
     <div className="page">
       <div className="bar">
@@ -454,20 +473,18 @@ export function Inspector({ ctx }) {
         </button>
         <button
           onClick={() => {
-            capture.clear()
-            refresh()
+            command('clear')
           }}
         >
           Clear bodies
         </button>
         <button
-          className={capture.enabled ? 'recording' : ''}
+          className={snapshot.enabled ? 'recording' : ''}
           onClick={() => {
-            capture.toggle()
-            refresh()
+            command('toggle')
           }}
         >
-          {capture.enabled ? '● Stop capture' : 'Capture bodies'}
+          {snapshot.enabled ? '● Stop capture' : 'Capture bodies'}
         </button>
       </div>
       <div className="fill monitor">
@@ -512,7 +529,7 @@ export function Inspector({ ctx }) {
         )}
       </div>
       <output>
-        {capture.enabled
+        {snapshot.enabled
           ? 'Recording local request bodies including text · stop when done'
           : 'Capture off'}{' '}
         · {snapshot.messages.length} in memory · {snapshot.events.length} events

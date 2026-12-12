@@ -1,4 +1,4 @@
-import { observeStream, streamCount } from './runtime'
+import { stream, observeStream, streamCount } from './runtime'
 import { desktop } from './desktop'
 import { capture, changes } from './capture'
 import { source } from '../os/host'
@@ -29,18 +29,10 @@ import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
 import { snapshot, mount, mode, scope } from './files'
-import {
-  service,
-  connect,
-  author,
-  verify,
-  broker,
-  services,
-  delegate,
-} from './runtime'
+import { service, connect, author, verify, broker, delegate } from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
-import { PatchSDK } from './sdk'
+
 const slice = createSlice({
   name: 'desktop',
   initialState: { wins: [] as any[], theme: preference() },
@@ -106,6 +98,67 @@ function apps() {
     })),
   ]
 }
+service('workspace', {
+  export: () => archive(store.getState().theme),
+  async restore({ file }) {
+    if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
+      throw Error('Restore cancelled')
+    const { theme } = await unpack(file)
+    return { theme }
+  },
+  theme: () => {
+    dispatch('theme')
+    return { theme: store.getState().theme }
+  },
+})
+service('builder', {
+  build: ({ code }) => author(code),
+  verify: ({ bundle }) => verify(bundle),
+})
+service('journal', {
+  bookmarks: ({ items }) =>
+    items
+      ? record('bookmarks', { items })
+      : (records().find((r) => r.key === 'bookmarks')?.items ?? []),
+  draft: ({ key, value }) => {
+    if (!key.startsWith('draft/')) throw Error('Invalid draft')
+    return record(key, value)
+  },
+})
+service('telemetry', {
+  sources: () => (sources ??= source('sources').then(JSON.parse)),
+  watch: stream('telemetry', 'watch', (_, notify) => {
+    const sample = () =>
+      notify({
+        enabled: capture.enabled,
+        windows: windows(),
+        messages: capture.items(),
+        events: broker.events.slice(),
+        instruments: instruments(),
+        grants: broker.grants.map((g) => ({
+          owner: g.owner.id,
+          from: g.from,
+          to: g.to,
+          methods: g.methods,
+          valid: broker.valid(g),
+          id: g.id,
+        })),
+        programs: [...bundles.values()].flatMap((x) => x.programs),
+        packages: [...bundles.values()],
+      })
+    sample()
+    const timer = setInterval(sample, 500) // Inspector's existing refresh cadence
+    return () => clearInterval(timer)
+  }),
+  clear: () => {
+    capture.clear()
+    return {}
+  },
+  toggle: () => {
+    capture.toggle()
+    return { enabled: capture.enabled }
+  },
+})
 service('hypertext', {
   async open({ path, base }, c) {
     const call = delegate(c)
@@ -153,6 +206,7 @@ service('process', {
   },
 })
 const manager = desktop({
+  install: savePackage,
   active,
   allocate,
   apps,
@@ -201,12 +255,13 @@ function download(name, data) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 0)
 }
-function release(id, force = false) {
+async function release(id, force = false) {
   const entry = active.get(id)
   if (!entry || (!force && entry.ctx.canClose?.() === false)) return
+  if (!force && entry.ctx.discard) await entry.ctx.discard()
+  if (!active.has(id)) return
   entry.session?.close()
   if (entry.event) broker.revoke(entry.event)
-  if (!force) entry.ctx.discard?.()
   active.delete(id)
   dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
@@ -244,49 +299,59 @@ function allocate(app, input, directory) {
       const ctx: any = {
         watch: (notify) =>
           observeStream(api.owner.id, 'files', 'watch', notify, problem),
-        record,
-        records,
+        ...(app.mode
+          ? {
+              record: (key, value) =>
+                api.send('journal', 'draft', { key, value }),
+            }
+          : {}),
+        ...(app.rights?.hypertext
+          ? {
+              bookmarks: () => api.send('journal', 'bookmarks', {}),
+              bookmark: (items) => api.send('journal', 'bookmarks', { items }),
+            }
+          : {}),
         filter,
-
         summarize,
-        theme: () => dispatch('theme'),
-        archive: () => archive(store.getState().theme),
-        restore: async (file) => {
-          if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
-            throw Error('Restore cancelled')
-          const m = await unpack(file)
-          remember(m.theme)
-          for (const x of active.values()) x.api.close()
-          if (durable()) location.reload()
-          else {
-            for (const id of active.keys()) dispatch('remove', id)
-            active.clear()
-            bundles.clear()
-            await loadPackages()
-            if (store.getState().theme !== m.theme) dispatch('theme')
-            else dispatch('focus', -1)
-          }
-        },
-        attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas),
+        ...(app.rights?.workspace
+          ? {
+              theme: () => api.send('workspace', 'theme', {}).catch(problem),
+              archive: () => api.send('workspace', 'export', {}),
+              restore: async (file) => {
+                const m = await api.send('workspace', 'restore', { file })
+                remember(m.theme)
+                for (const x of active.values()) x.api.close()
+                if (durable()) location.reload()
+                else {
+                  for (const id of active.keys()) dispatch('remove', id)
+                  active.clear()
+                  bundles.clear()
+                  await loadPackages()
+                  if (store.getState().theme !== m.theme) dispatch('theme')
+                  else dispatch('focus', -1)
+                }
+              },
+            }
+          : {}),
+        ...(app.rights?.graphics
+          ? { attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas) }
+          : {}),
         Scope,
         unlock,
-        capture,
         changes,
-        sources: () => (sources ??= source('sources').then(JSON.parse)),
+        ...(app.rights?.telemetry
+          ? { sources: () => api.send('telemetry', 'sources', {}) }
+          : {}),
         compile: (wire, signal, trial) =>
           api.send('compiler', 'compile', { wire, trial }),
-        apps: () => [
-          ...catalog.map((a) => a.title),
-          ...[...bundles.values()].map((x) => x.manifest.title),
-        ],
         mode: app.mode,
         error: console.error,
         id,
         owner: api.owner.id,
         call: api.send,
-        dispose: api.cleanup,
-        build: author,
-        verify,
+
+        build: (code) => api.send('builder', 'build', { code }),
+        verify: (bundle) => api.send('builder', 'verify', { bundle }),
         download,
         close: () => close(id),
         input,
@@ -294,38 +359,23 @@ function allocate(app, input, directory) {
           const target = catalog.find((x) => x.title === title)
           if (target) open(target, input)
         },
-        programs: (dialect) =>
-          [...bundles.values()].flatMap((b) =>
-            b.programs.filter((p) => p.dialect === dialect),
-          ),
-        inspect:
-          app.component ===
-          catalog.find((a) => a.title === 'System Inspector')?.component
-            ? () => ({
-                windows: windows(),
-                messages: capture.items(),
-                events: broker.events.slice(),
-                instruments: instruments(),
-                grants: broker.grants.map((g) => ({
-                  owner: g.owner.id,
-                  from: g.from,
-                  to: g.to,
-                  methods: g.methods,
-                  valid: broker.valid(g),
-                  id: g.id,
-                })),
-                programs: [...bundles.values()].flatMap((x) => x.programs),
-                packages: [...bundles.values()],
-              })
-            : undefined,
-        install: (b) => {
-          if (b.manifest.requires.length) {
-            request({ bundle: b, title: b.manifest.title }, true)
-          } else {
-            void savePackage(b)
-            open({ bundle: b, title: b.manifest.title })
-          }
-        },
+        telemetry: (notify) =>
+          observeStream(api.owner.id, 'telemetry', 'watch', notify, problem),
+
+        ...(app.rights?.builder
+          ? {
+              install: (b) => {
+                if (b.manifest.requires.length) {
+                  request({ bundle: b, title: b.manifest.title }, true)
+                } else {
+                  manager
+                    .install(b)
+                    .then(() => open({ bundle: b, title: b.manifest.title }))
+                    .catch(problem)
+                }
+              },
+            }
+          : {}),
       }
       active.set(id, { app, model, api, ctx })
       const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
@@ -584,8 +634,13 @@ function Desktop() {
                   )
                 )
                   void unlock()
-                if (pending.install) void savePackage(pending.app.bundle)
-                open(pending.app, undefined, dir)
+                const launch = () => open(pending.app, undefined, dir)
+                if (pending.install)
+                  manager
+                    .install(pending.app.bundle)
+                    .then(launch)
+                    .catch(problem)
+                else void launch()
               } catch (e) {
                 warn(String(e))
               }

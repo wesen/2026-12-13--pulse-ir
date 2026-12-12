@@ -2,6 +2,13 @@ import { Code } from './Data'
 import { useEffect, useState, useRef } from 'react'
 import { association } from './Files'
 export function Terminal({ ctx }) {
+  const [programs, list] = useState<any[]>([])
+  useEffect(() => {
+    ctx
+      .call('registry', 'programs', { dialect: 'pipe/1' })
+      .then(list)
+      .catch(ctx.error)
+  }, [])
   const [text, edit] = useState('ls | name "Welcome"'),
     [data, set] = useState<any>({ rows: [] }),
     [status, say] = useState('Type help for commands'),
@@ -82,7 +89,7 @@ export function Terminal({ ctx }) {
             {k}
           </button>
         ))}
-        {ctx.programs('pipe/1').map((p, i) => (
+        {programs.map((p, i) => (
           <button key={i} onClick={() => run(p)}>
             {p.name}
           </button>

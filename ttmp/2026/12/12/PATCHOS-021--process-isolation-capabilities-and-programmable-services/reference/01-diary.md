@@ -134,3 +134,57 @@ Read desktop.ts then process.ts then model-compiler.worker.ts. Compare analysis.
 ### Technical details
 
 The first worker build was 1,436,855 bytes. The preceding suite still ended on 189 events, 61 captured bodies and zero pending requests.
+
+## Step 3. Bind revocable subscriptions and graphics
+
+Inventory observed a directory change and Browser rendered a drawing created through the graphics service.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-020 Step 1.
+
+**Assistant interpretation** Bind revocable subscriptions and graphics.
+
+**Inferred user intent** Make each ownership boundary directly observable.
+
+**Commit (code)** d13e2e2
+
+### What I did
+
+Extended the shared kernel context with the issuing grant ID and added an invalidation callback. Added subscriptions in runtime.ts and a signal turn in presentation.ts. Moved audio sampling to instrument.ts and pointer batches to graphics.ts.
+
+### Why
+
+Without a subscription lifetime Scope could retain a player after authority expired. Sending raw pointer events individually would consume the same credits as useful control requests.
+
+### What worked
+
+Typecheck and the offline flow passed. The test cancelled an initial stroke, drew a phase study, saved it, opened a note and resolved its image in Browser. A fresh profile loaded an archive with one installed package and ten nodes.
+
+### What didn't work
+
+A first counter label read 1 directory changes. Switched to a fixed noun label with the count separately displayed.
+
+### What I learned
+
+A stream descriptor can use the kernel grant ID plus method when the recipient checks the subscriber owner and method on attachment.
+
+### What was tricky to build
+
+Closing a model and revoking one grant differ. Only affected subscriptions stop on revocation. Coalescing limits delivery while a worker is occupied.
+
+### What warrants a second pair of eyes
+
+Review whether scoped metadata comparison should use a file change index if directory size grows.
+
+### What should be done in the future
+
+Finish the trusted utilities and verify an explicit revocation while the subscriber is alive.
+
+### Code review instructions
+
+Inspect runtime.listen, model-compiler.worker.ts, files.watch, Scope.tsx and the rAF flush in apps/Paint.tsx.
+
+### Technical details
+
+The graphics adapter retains the DOM canvas. Owner-bound service operations receive data, return stamp timing or a Blob, and never serialize a function.

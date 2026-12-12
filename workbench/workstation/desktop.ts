@@ -6,6 +6,7 @@ export function desktop({
   active,
   resolve,
   apps,
+  install,
   allocate,
   dispatch,
   windows,
@@ -22,6 +23,14 @@ export function desktop({
     return w
   }
   service('registry', {
+    async install({ bundle }) {
+      await install(bundle)
+      return { id: bundle.manifest.id }
+    },
+    programs: ({ dialect }) =>
+      apps().flatMap(
+        (a) => a.bundle?.programs.filter((p) => p.dialect === dialect) ?? [],
+      ),
     list: () => apps().map((a) => ({ id: key(a), title: a.title })),
     async launch({ appId, input, directory }, c) {
       const app = resolve(appId)
@@ -106,8 +115,8 @@ export function desktop({
       dispatch('change', { id, x, y })
       return { id, x, y }
     },
-    close: ({ id }) => {
-      release(id)
+    close: async ({ id }) => {
+      await release(id)
       return { closed: !active.has(id) }
     },
   })
@@ -147,6 +156,7 @@ export function desktop({
   registryGrant = broker.grant(shell, 'launcher', 'registry', [
     'list',
     'launch',
+    'install',
   ])
   desktopGrant = broker.grant(shell, 'desktop shell', 'desktop', [
     'openWindow',
@@ -161,7 +171,7 @@ export function desktop({
     broker.send(desktopGrant, method, { id, ...extra })
   return {
     key,
-    list: () => broker.send(registryGrant, 'list', {}),
+    install: (bundle) => broker.send(registryGrant, 'install', { bundle }),
     open: (app, input?, directory?) =>
       broker.send(registryGrant, 'launch', {
         appId: key(app),

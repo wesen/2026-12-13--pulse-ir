@@ -25,6 +25,7 @@ export const catalog: any[] = [
     mode: i ? 'code' : 'md',
     rights: {
       files: ['watch', 'list', 'read', 'createFile', 'resolve', 'write'],
+      journal: ['draft'],
       documents: ['transform'],
       clipboard: ['writeText', 'readText'],
     },
@@ -33,6 +34,7 @@ export const catalog: any[] = [
     title: 'Paint',
     component: Paint,
     rights: {
+      registry: ['programs'],
       graphics: ['open', 'start', 'points', 'finish', 'undo', 'redo', 'png'],
       files: ['read', 'createFile', 'write'],
     },
@@ -48,6 +50,7 @@ export const catalog: any[] = [
     title: 'Browser',
     component: Browser,
     rights: {
+      journal: ['bookmarks'],
       hypertext: ['open'],
       registry: ['list'],
       files: ['watch', 'resolve', 'readText', 'read'],
@@ -67,12 +70,13 @@ export const catalog: any[] = [
     icon: '{ }',
     description: 'Build an application',
     component: Builder,
-    rights: {},
+    rights: { builder: ['verify', 'build'] },
   },
   {
     title: 'Terminal',
     component: Terminal,
     rights: {
+      registry: ['programs'],
       workflow: ['run', 'cancel'],
       ui: ['list', 'inspect'],
       files: ['list', 'resolve', 'readText', 'mkdir'],
@@ -90,12 +94,19 @@ export const catalog: any[] = [
     component: Inspector,
     width: 1010,
     height: 660,
-    rights: { ui: ['list', 'inspect'], process: ['terminate', 'revoke'] },
+    rights: {
+      telemetry: ['sources', 'watch', 'toggle', 'clear'],
+      ui: ['list', 'inspect'],
+      process: ['terminate', 'revoke'],
+    },
   },
   {
     title: 'Settings',
     component: Settings,
-    rights: { files: ['list'] },
+    rights: {
+      workspace: ['export', 'restore', 'theme'],
+      files: ['list', 'watch'],
+    },
     width: 650,
     height: 455,
   },

@@ -6,9 +6,10 @@ export function Browser({ ctx }) {
     [at, go] = useState(0),
     [address, set] = useState(''),
     [page, show] = useState<any>({}),
-    [marks, bookmark] = useState<any[]>(
-      () => ctx.records().find((r) => r.key === 'bookmarks')?.items ?? [],
-    )
+    [marks, bookmark] = useState<any[]>([])
+  useEffect(() => {
+    ctx.bookmarks().then(bookmark).catch(ctx.error)
+  }, [])
   const current = stack[at]
   function visit(path, base = 'root') {
     change([...stack.slice(0, at + 1), { path, base }])
@@ -71,7 +72,7 @@ export function Browser({ ctx }) {
               ? marks.filter((m) => !same(m))
               : [...marks, current]
             bookmark(items)
-            ctx.record('bookmarks', { items }).catch(ctx.error)
+            ctx.bookmark(items).catch(ctx.error)
           }}
         >
           ☆

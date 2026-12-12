@@ -45,7 +45,12 @@ export const capture = {
   },
 }
 broker.trace = (row: RecordRow, value, handler) => {
-  if (!capture.enabled) return
+  if (
+    !capture.enabled ||
+    row.to === 'telemetry' ||
+    (row.to === 'ui' && row.method === 'inspect')
+  )
+    return
   const { request, from, to, owner, root, phase, method } = row
   if (phase === 'dispatch') {
     const previous = [...history.values()]
