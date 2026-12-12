@@ -1,4 +1,5 @@
-import { Kernel, empty, requireThat as check } from './kernel'
+import { scope } from './frame'
+import { Kernel, policy, empty, requireThat as check } from './kernel'
 import { spawn, call, source } from './host'
 import { controls } from './ui'
 import { bass } from './score'
@@ -20,8 +21,12 @@ export class Rack {
   rpc(name: string, input: any, signal?: AbortSignal) {
     return call(this.workers.get(name)!, input, signal)
   }
+  draw: (data: any) => void = () => {}
+  frames = 0
+  private timer: any
+  frameGrant: any
   async init() {
-    for (const name of ['ui', 'score', 'compiler']) {
+    for (const name of ['ui', 'score', 'frame', 'compiler']) {
       const worker = await spawn(name)
       if (this.closed) {
         worker.terminate()
@@ -56,6 +61,48 @@ export class Rack {
     )
     this.k.endpoint('Counter', { Ping: { check: empty, run: () => 1 } })
     this.ping = this.k.grant(this.owner, 'UI', 'Counter', ['Ping'])
+    await this.rpc('frame', { text: scope, apply: true })
+    this.k.endpoint('Graphics', {
+      Snapshot: {
+        check: (x) =>
+          x.token === this.voice.live?.token && x.samples.length === 64,
+        run: (x, c) => this.rpc('frame', x, c.signal),
+      },
+    })
+    this.frameGrant = this.k.grant(this.owner, 'Audio', 'Graphics', [
+      'Snapshot',
+    ])
+    let busy = false
+    const data = new Float32Array(256)
+    this.timer = setInterval(
+      async () => {
+        const live = this.voice.live
+        if (!live || busy || !this.k.valid(this.frameGrant)) return
+        busy = true
+        try {
+          const a = live.player.output
+          if (a.fftSize !== 256) a.fftSize = 256
+          a.getFloatTimeDomainData(data)
+          const samples = Array.from({ length: 64 }, (_, i) => data[i * 4])
+          const rms = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / 64)
+          const list = await this.k.send(this.frameGrant, 'Snapshot', {
+            samples,
+            rms,
+            time: live.player.ctx.currentTime,
+            token: live.token,
+          })
+          if (this.voice.live === live && this.k.valid(this.frameGrant)) {
+            this.draw(list)
+            this.frames++
+          }
+        } catch (e) {
+          this.error = String(e)
+        } finally {
+          busy = false
+        }
+      },
+      Math.ceil(1000 / policy.frames),
+    )
     this.ui = await this.rpc('ui', { text: controls, apply: true })
     this.update()
   }
@@ -81,6 +128,7 @@ export class Rack {
     }
   }
   close() {
+    clearInterval(this.timer)
     this.closed = true
     this.k.destroy(this.owner)
     this.voice?.stop()

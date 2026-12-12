@@ -1,7 +1,7 @@
 ---
 Title: Graphics and Frame programs
 Ticket: PATCHOS-007
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:50.620593381-05:00
+LastUpdated: 2026-12-12T13:22:22.840149413-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

@@ -147,3 +147,21 @@ async function play() {
   requireThat(!voice.live, 'Still live')
 }
 play()
+import { scope, bars, verifyFrame } from './frame'
+for (const text of [scope, bars]) {
+  const frame = verifyFrame(text)
+  const sample = frame.render({
+    samples: Array(64).fill(0.5),
+    rms: 0.5,
+    time: 0,
+  })
+  console.log(sample.shape, frame.work, sample.points[1])
+  requireThat(sample.points.length === 64, 'Wrong primitive count')
+}
+rejects(() =>
+  verifyFrame(
+    scope
+      .replace('"x",\n    135', '"unknown",\n    135')
+      .replace('"i"', '"forbidden"'),
+  ),
+)

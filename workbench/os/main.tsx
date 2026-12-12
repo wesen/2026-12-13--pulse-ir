@@ -1,3 +1,4 @@
+import { Surface } from './surface'
 import { createRoot } from 'react-dom/client'
 import { useReducer, useEffect, useState } from 'react'
 import { Rack } from './rack'
@@ -18,6 +19,7 @@ function Desktop() {
       {rack.error}
       {rack.ui && (
         <View
+          surface={<Surface rack={rack} />}
           {...rack.ui}
           status={rack.status}
           emit={(...args: [string, number]) => rack.emit(...args)}
