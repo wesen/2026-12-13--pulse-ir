@@ -4,14 +4,22 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "check": "esbuild check.ts --bundle --preserve-symlinks --platform=node --conditions=ctk-source --outfile=dist/check.cjs && node dist/check.cjs"
+    "check": "node check.mjs"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.3",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.12.4",
+    "@codemirror/state": "^6.7.4",
+    "@codemirror/view": "^6.43.11",
     "@go-go-golems/compiler-toolkit": "link:../compiler-toolkit/packages/toolkit",
     "@go-go-golems/ctk-backend": "link:../compiler-toolkit/packages/backend",
     "@go-go-golems/ctk-mid": "link:../compiler-toolkit/packages/mid",
     "@go-go-golems/ctk-workbench": "link:../compiler-toolkit/packages/workbench",
+    "@lezer/highlight": "^1.2.3",
     "@reduxjs/toolkit": "^2.16.0",
+    "codemirror": "^6.0.2",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

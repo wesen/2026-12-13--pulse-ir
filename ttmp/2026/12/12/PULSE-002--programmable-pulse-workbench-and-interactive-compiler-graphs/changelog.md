@@ -15,3 +15,7 @@ Delivered the intern guide to /ai/2026/12/12/PULSE-002 with a local interactive 
 ## 2026-12-12
 
 Ticket closed
+
+## 2026-12-12
+
+Capture compiler lineage and profile actual Wasm

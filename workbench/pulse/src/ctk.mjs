@@ -40,7 +40,8 @@ export function buildPulse(v) {
                 const env = new Map(f.params.map((p, i) => [p.id, ps[i]]));
                 x.params.forEach((p, i) => env.set(p.id, args.get(x.name)[i]));
                 const get = id => env.get(id), to = e => blocks.get(e.to).to(...e.args.map(get));
-                for (const i of x.ops) {
+                for (const [index, i] of x.ops.entries()) {
+                    b.loc(f.name + "/" + x.name + "/" + index, i.op);
                     let q, t;
                     if (Object.hasOwn(OPS, i.op)) {
                         t = OPS[i.op][2];
@@ -68,6 +69,7 @@ export function buildPulse(v) {
                     if (q)
                         env.set(i.id, nameAndType(q, i.id, t));
                 }
+                b.loc(f.name + "/" + x.name + "/term", x.term.op);
                 const t = x.term;
                 if (t.op === 'ret')
                     b.ret(...t.args.map(get));

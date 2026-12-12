@@ -1,13 +1,34 @@
-// Bundle this entry with CTK workspace dependencies; see README.
-import { installCTK } from './src/ctk.mjs';
+import { installCTK } from './src/ctk.mjs'
+import { inspect, measure } from '../inspection.ts'
+let current
 self.onmessage = ({ data }) => {
-    if (data?.type !== 'install' || typeof data.wire !== 'string')
-        return;
-    try {
-        const { verified: v, module, bytes, source, mid } = installCTK(data.wire);
-        self.postMessage({ type: 'installed', id: data.id, module, report: { work: v.work, stateBytes: v.stateBytes, analysisSteps: v.analysisSteps, accesses: v.accesses, wasmBytes: bytes.length, backend: 'CTK mid → Wasm', pulse: source.toString(), mid: mid.toString() } });
+  const { id, wire, type } = data
+  try {
+    if (type === 'measure' && current?.id === id) {
+      self.postMessage({
+        type: 'measured',
+        id,
+        result: measure(current.artifact, current.report, data),
+      })
     }
-    catch (e) {
-        self.postMessage({ type: 'rejected', id: data.id, error: String(e) });
-    }
-};
+    if (type !== 'install' || typeof wire !== 'string') return
+    const start = performance.now()
+    const artifact = installCTK(wire)
+    const report = inspect(artifact, data.controls ?? [])
+    report.compileMs = performance.now() - start
+    current = { id, artifact, report }
+    self.postMessage({
+      type: 'installed',
+      id,
+      module: artifact.module,
+      report,
+      bytes: artifact.bytes,
+    })
+  } catch (e) {
+    self.postMessage({
+      type: type === 'measure' ? 'measurementError' : 'rejected',
+      id,
+      error: String(e),
+    })
+  }
+}

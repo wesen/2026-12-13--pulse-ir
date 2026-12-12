@@ -108,3 +108,56 @@ The PDF is the guide. Browser interactions stay in the ticket's HTML companion. 
 ### Remaining requirements and next action
 
 No remaining design or delivery tasks. Product implementation is future work.
+
+## Step 3: Capture compiler lineage and profile actual Wasm
+
+Reopened PULSE-002 at 909a885. The experiments now inform a single emission path. The Worker retains the accepted artifact and exports serializable records.
+
+### Prompt Context
+
+**User prompt** (verbatim) "Ok, implement it, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)"
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Attached wire sites during buildPulse, linked real CTK identities, kept operands and users, and returned executable bytes. Added block profiling and plain offline measurement.
+
+### Why
+
+Kept the public submodule revision fetchable. A tracked unified patch modifies CTK construction and emission in a scratch copy for the build and check. The C app printer is coupled to its app. The local projection also carries effects, object IDs and origin arrays.
+
+### What worked
+
+pnpm check compared all 17 presets and found multiply sites step/entry/8 and step/complete/2. Both profiles counted 512 helper calls over four blocks. CodeMirror parsed JS CallExpression and JSON Property nodes.
+
+### What didn't work
+
+`printf 'a\\n' | patch --silent -o - - -i /tmp/pulse-probe.diff` reported `1 out of 1 hunk FAILED`. `pnpm add -D --offline diff` gave `ERR_PNPM_NO_OFFLINE_TARBALL`. A two-name `git apply --no-index -p0 /tmp/pulse-probe.diff` said `b: No such file or directory`. Same-path patches worked. The initial `pnpm check`, `node check.mjs` and standalone toolkit() probe stalled with piped git stdin. Stopped the three probes. `timeout 6 node check.mjs` then showed `spawnSync git EPERM` until file input and inherited stdio were used.
+
+### What I learned
+
+An instruction ordinal is local to a function. A captured ID is local to a compilation.
+
+### What was tricky to build
+
+Origins point to cloned values. Follow identity until a retained object is found. Preserve contributors through tee fusion.
+
+### What warrants a second pair of eyes
+
+Review the patch whenever the CTK pin changes. The browser UI will consume the new report at the next integration checkpoint.
+
+### What should be done in the future
+
+Move the backend delta upstream when publishing a toolkit revision is desired.
+
+### Code review instructions
+
+Read wasm-origins.patch, inspection.ts, then check.ts. Run pnpm check from workbench.
+
+### Technical details
+
+Offline timing includes buffer copies. Profile artifacts use their own expanded memory and never go into the worklet.
+

@@ -1,3 +1,4 @@
+import { toolkit } from './toolkit.mjs'
 import { build } from 'esbuild'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { singleHtml, packBlob } from '@go-go-golems/ctk-workbench/build'
@@ -5,6 +6,7 @@ import { singleHtml, packBlob } from '@go-go-golems/ctk-workbench/build'
 async function bundle(entry) {
   const result = await build({
     entryPoints: [entry],
+    plugins: entry.includes('compiler') ? [await toolkit()] : [],
     bundle: true,
     write: false,
     minify: true,

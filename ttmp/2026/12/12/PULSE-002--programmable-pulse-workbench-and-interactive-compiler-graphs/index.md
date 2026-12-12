@@ -1,7 +1,7 @@
 ---
 Title: Programmable Pulse workbench and interactive compiler graphs
 Ticket: PULSE-002
-Status: complete
+Status: active
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T12:19:09.789185045-05:00
+LastUpdated: 2026-12-12T12:20:14.914208824-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
