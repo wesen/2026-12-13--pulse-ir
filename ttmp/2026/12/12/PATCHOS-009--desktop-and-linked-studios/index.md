@@ -1,7 +1,7 @@
 ---
 Title: Desktop and linked studios
 Ticket: PATCHOS-009
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:51.406601714-05:00
+LastUpdated: 2026-12-12T13:28:05.567594054-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

@@ -47,6 +47,8 @@ type Job = {
   abort: AbortController
 }
 export type RecordRow = {
+  revision: number
+  program: string
   seq: number
   root: number
   request: number
@@ -81,6 +83,7 @@ export class Kernel {
   owners: Owner[] = []
   grants: Grant[] = []
   events: RecordRow[] = []
+  identify = (name: string) => ({ program: '', revision: 0 })
   observe = (row: RecordRow) => {}
   owner() {
     requireThat(this.owners.length < 8, 'Owner limit')
@@ -142,6 +145,7 @@ export class Kernel {
   private record(j: Job, phase: string, detail = '') {
     const { ctx, grant: g, method } = j
     const row = {
+      ...this.identify(g.to),
       seq: ++this.seq,
       owner: g.owner.id,
       root: ctx.root.id,

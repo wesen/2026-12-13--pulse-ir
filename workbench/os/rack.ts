@@ -3,7 +3,7 @@ import { scope } from './frame'
 import { Kernel, policy, empty, requireThat as check } from './kernel'
 import { spawn, call, source } from './host'
 import { controls } from './ui'
-import { bass } from './score'
+import { bass, filter } from './score'
 import { Voice } from './voice'
 import { synth } from './synth'
 export class Rack {
@@ -11,7 +11,55 @@ export class Rack {
   owner = this.k.owner()
   workers = new Map<string, Worker>()
   score = { text: bass, revision: 1, override: null as string | null }
+  programs: Record<string, string> = {
+    score: bass,
+    ui: controls,
+    pulse: filter(),
+    frame: scope,
+    aggregate,
+  }
+  revisions: Record<string, number> = {
+    score: 1,
+    ui: 1,
+    pulse: 1,
+    frame: 1,
+    aggregate: 1,
+  }
+  compiled: any
+  plan: any
+  uiGrant: any
   ui: any
+  async verify(kind: string, text: string, signal?: AbortSignal) {
+    if (kind === 'pulse') return this.rpc('compiler', { wire: text }, signal)
+    if (kind === 'score') return this.rpc('score', text, signal)
+    return this.rpc(kind, { text, apply: false }, signal)
+  }
+  async apply(kind: string, text: string) {
+    const checked = await this.verify(kind, text)
+    check(!this.closed, 'Closed')
+    if (kind === 'pulse' || kind === 'score') {
+      if (kind === 'score') this.plan = checked.plan
+      else this.compiled = checked
+      this.score = {
+        revision: this.score.revision + 1,
+        text: kind === 'score' ? text : this.score.text,
+        override: kind === 'pulse' ? text : this.score.override,
+      }
+    } else {
+      const result = await this.rpc(kind, { text, apply: true })
+      if (kind === 'ui') this.ui = result
+      if (kind === 'aggregate') this.counts = result.values
+    }
+    this.programs[kind] = text
+    this.revisions[kind]++
+    this.update()
+    if (
+      (kind === 'score' || kind === 'pulse') &&
+      (this.voice.live || this.status === 'Preparing')
+    )
+      await this.k.send(this.grant, 'Play', { revision: this.score.revision })
+    return checked
+  }
   voice: Voice
   grant: any
   ping: any
@@ -101,7 +149,7 @@ export class Rack {
             this.frames++
           }
         } catch (e) {
-          this.error = String(e)
+          this.error = String(e).replace(/^(Error: )+/, '')
         } finally {
           busy = false
         }
@@ -121,6 +169,17 @@ export class Rack {
     this.telemetry = this.k.grant(this.owner, 'Inspector', 'Telemetry', [
       'Reduce',
     ])
+    this.k.identify = (name) => {
+      const program =
+        {
+          UI: 'ui',
+          Synth: 'score',
+          Audio: 'pulse',
+          Graphics: 'frame',
+          Telemetry: 'aggregate',
+        }[name] ?? ''
+      return { program, revision: this.revisions[program] || 0 }
+    }
     this.k.observe = (row) => {
       if (row.to === 'Telemetry' || row.owner !== this.owner.id) return
       if (queue.length >= policy.history) {
@@ -139,32 +198,45 @@ export class Rack {
           rows: queue.splice(0),
         })
       } catch (e) {
-        this.error = String(e)
+        this.error = String(e).replace(/^(Error: )+/, '')
       } finally {
         reading = false
         this.update()
       }
     }, 1000 / policy.telemetry)
+    this.plan = (await this.verify('score', bass)).plan
+    this.compiled = await this.verify('pulse', this.programs.pulse)
+    this.k.endpoint('UI', {
+      Event: {
+        check: (x) => typeof x.name === 'string' && Number.isFinite(x.value),
+        run: async (m, c) => {
+          const turn = await this.rpc('ui', m, c.signal)
+          check(!this.closed, 'Closing')
+          this.ui.state = turn.state
+          this.update()
+          await Promise.all(
+            turn.out.map(([method, x]) =>
+              this.k.send(
+                method === 'Ping' ? this.ping : this.grant,
+                method,
+                method === 'Play' ? { revision: this.score.revision } : x,
+                c,
+              ),
+            ),
+          )
+        },
+      },
+    })
+    this.uiGrant = this.k.grant(this.owner, 'Shell', 'UI', ['Event'])
     this.ui = await this.rpc('ui', { text: controls, apply: true })
     this.update()
   }
   async emit(name: string, value = 0) {
     try {
       this.error = ''
-      const turn = await this.rpc('ui', { name, value })
-      check(!this.closed, 'Closing')
-      this.ui.state = turn.state
-      await Promise.all(
-        turn.out.map(([method, x]) =>
-          this.k.send(
-            method === 'Ping' ? this.ping : this.grant,
-            method,
-            method === 'Play' ? { revision: this.score.revision } : x,
-          ),
-        ),
-      )
+      await this.k.send(this.uiGrant, 'Event', { name, value })
     } catch (e) {
-      this.error = String(e)
+      this.error = String(e).replace(/^(Error: )+/, '')
     } finally {
       this.update()
     }

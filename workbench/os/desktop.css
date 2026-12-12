@@ -1,3 +1,153 @@
-.dock {
-  height: 100vh;
+.instrument {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
 }
+.instrument button,
+.ledger button,
+article button {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.instrument button:hover,
+.route button[aria-pressed='true'],
+.ledger button:hover {
+  background: var(--focus);
+  color: var(--blue);
+}
+.line,
+.widgets,
+.route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.line {
+  font: 12px/1.5 var(--font-code);
+  padding: 8px;
+  color: var(--ink-2);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+}
+.steps button {
+  font: 11px var(--font-code);
+  padding: 9px 0;
+  border-radius: 3px;
+}
+.steps .hit,
+.widgets button:first-child {
+  background: #097961;
+  color: white;
+}
+.steps .now {
+  outline: 2px solid #e98738;
+}
+.widgets > div {
+  width: 100%;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 22px,
+      var(--hair) 23px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 22px,
+      var(--hair) 23px
+    );
+  border: 1px solid var(--hair);
+}
+.widgets label,
+.instrument label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.instrument input {
+  width: 90px;
+  accent-color: #097961;
+}
+.widgets output {
+  color: var(--green);
+}
+.route button {
+  font: 11px var(--font-code);
+  flex: 1;
+}
+.counts {
+  font-size: 11px;
+}
+.ledger {
+  overflow: auto;
+  min-height: 0;
+}
+.ledger button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 14% 40% 26% 20%;
+  text-align: left;
+  font: 12px var(--font-code);
+  border: none;
+  border-bottom: 1px solid var(--hair);
+}
+.ledger em {
+  color: var(--green);
+}
+.ledger p {
+  padding: 0 12px;
+  color: var(--ink-2);
+}
+.permission {
+  padding: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.btn.solid {
+  background: var(--ink);
+  color: var(--bg);
+}
+.btn:disabled {
+  opacity: 0.4;
+}
+.instrument {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.widgets > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.widgets canvas {
+  max-height: 135px;
+}
+.steps {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+.steps button {
+  min-width: 0;
+}
+.route button {
+  white-space: nowrap;
+  padding: 6px 4px;
+}
+.line {
+  padding: 5px;
+}
+.ledger small {
+  font-size: 11px;
+}
+.ledger button {
+  grid-template-columns: 14% 41% 25% 20%;
+}
+.instrument { min-width:0;width:100%;box-sizing:border-box } .readout[role=status]{color:var(--green)}

@@ -1,33 +1,63 @@
-import { Surface } from './surface'
 import { createRoot } from 'react-dom/client'
 import { useReducer, useEffect, useState } from 'react'
+import { Provider } from 'react-redux'
 import { Rack } from './rack'
-import { View } from './view'
+import { Studio, store, dock, resetDrafts } from './studio'
 function Desktop() {
   const [, refresh] = useReducer((x) => x + 1, 0)
-  const [rack] = useState(() => new Rack(refresh))
+  const [rack, setRack] = useState(() => new Rack(refresh))
   useEffect(() => {
     rack.init().catch((e) => {
       rack.error = String(e)
       refresh()
     })
     return () => rack.close()
-  }, [])
+  }, [rack])
   return (
-    <article>
-      <h1>PatchOS</h1>
-      <output>{rack.counts.join(' / ')}</output>
-      {rack.error}
-      {rack.ui && (
-        <View
-          surface={<Surface rack={rack} />}
-          {...rack.ui}
-          status={rack.status}
-          emit={(...args: [string, number]) => rack.emit(...args)}
-        />
-      )}
-      <pre>{rack.k.events.map((e) => e.method + ' ' + e.phase).join('\n')}</pre>
-    </article>
+    <>
+      <div className="tools top">
+        <b className="logo">
+          Patch<span>OS</span>
+        </b>
+        <strong>Service desktop</strong>
+        <span className="sp" />
+        <button className="btn" onClick={() => dock.applyLayout('studio')}>
+          Studio
+        </button>
+        <button className="btn" onClick={() => dock.applyLayout('trace')}>
+          Trace
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            resetDrafts()
+            setRack(new Rack(refresh))
+          }}
+        >
+          Reset
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            document.documentElement.dataset.theme =
+              document.documentElement.dataset.theme === 'dark'
+                ? 'light'
+                : 'dark'
+          }}
+        >
+          ◐ Theme
+        </button>
+      </div>
+      <div className="readout" role="status">
+        {rack.error || rack.status} · {rack.workers.size} workers ·{' '}
+        {rack.k.events.length} events
+      </div>
+      {rack.ui && <Studio rack={rack} refresh={refresh} />}
+    </>
   )
 }
-createRoot(document.querySelector('main')!).render(<Desktop />)
+createRoot(document.querySelector('header')!).render(
+  <Provider store={store}>
+    <Desktop />
+  </Provider>,
+)

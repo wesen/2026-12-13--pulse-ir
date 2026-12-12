@@ -6,5 +6,5 @@
 - [x] Prepare and activate Pulse audio per owner with cancellation <!-- t:kykj -->
 - [x] Play a programmable bass score and update Tone after the author exits <!-- t:izue -->
 - [x] Drive Graphics and Telemetry from authorized snapshots and traces <!-- t:mo43 -->
-- [ ] Connect Patch Studio, IR Studio and System Inspector to real revisions <!-- t:rrfl -->
+- [x] Connect Patch Studio, IR Studio and System Inspector to real revisions <!-- t:rrfl -->
 - [ ] Export and reopen a project with fresh grants and verify offline HTML <!-- t:z2kg -->
