@@ -147,10 +147,42 @@ export async function author(code) {
     'builder',
     '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
   )
+  let bundle
   try {
-    return verify({ ...(await call(worker, null)), source: code })
+    bundle = { ...(await call(worker, null)), source: code }
   } finally {
     worker.terminate()
+  }
+  await compileWindows(bundle)
+  return verify(bundle)
+}
+
+// Only the author worker evaluates the outer builder. Imported and restored
+// packages supply data. Check their executable against the embedded JSX in
+// a clean compiler worker before allowing registration.
+export async function checkPackage(bundle) {
+  verify(bundle)
+  await compileWindows(bundle, true)
+  return bundle
+}
+async function compileWindows(bundle, compare = false) {
+  const components = bundle.programs.filter((p) => p.dialect === 'ctk-js/1')
+  if (!components.length) return
+  check(size(bundle) <= 2097152, 'Package too large')
+  const compiler = await spawn('jsx')
+  try {
+    for (const p of components) {
+      check(typeof p.wire.jsx === 'string', 'Expected JSX source')
+      const wire = await call(compiler, p.wire.jsx)
+      if (compare)
+        check(
+          JSON.stringify(wire) === JSON.stringify(p.wire),
+          'CTK bytecode does not match JSX. Rebuild in App Studio.',
+        )
+      p.wire = wire
+    }
+  } finally {
+    compiler.terminate()
   }
 }
 export const size = (x) => new TextEncoder().encode(JSON.stringify(x)).length
@@ -352,6 +384,7 @@ export function verify(bundle) {
         'frame',
         'pipe',
         'reduce',
+        'ctk-js',
       ].includes(p.dialect.split('/')[0]) &&
         p.dialect.endsWith('/1') &&
         size(p.wire) <= policy.wire,
@@ -362,6 +395,15 @@ export function verify(bundle) {
       m.windows.some((w) => w.name === model.window),
       'Missing window',
     )
+    const component = byName.get(model.view)
+    if (component?.dialect === 'ctk-js/1') {
+      check(
+        typeof component.wire.jsx === 'string' &&
+          Array.isArray(component.wire.functions),
+        'Missing executable',
+      )
+      continue
+    }
     stateOK(model.state, model.state.defaults)
     const names = model.handlers.map((h) => h.name)
     unique(names)

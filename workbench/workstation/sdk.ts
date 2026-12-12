@@ -234,6 +234,12 @@ export function app(id) {
       bundle.programs.push({ ...(p.build ? p.build() : p), name })
       return api
     },
+    react(window, jsx) {
+      const view = '@' + window + '/react'
+      api.program(view, { dialect: 'ctk-js/1', wire: { jsx } })
+      bundle.models.push({ window, view })
+      return api
+    },
     ui(window, builder) {
       const m = builder.build()
       const store = (dialect, name, data) => {

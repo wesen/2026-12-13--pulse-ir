@@ -71,3 +71,57 @@ Read the design first, then desktop.ts, process.ts and the original ticket 021 e
 ### Technical details
 
 The packed starting page is 1,475,464 bytes. The earlier twelve-function Inventory simulation required an explicit JSON binding. Its storage was a test port.
+
+## Step 2. Compile JSX and transport bytecode
+
+I wired the compiler into the offline packaging process. The new author operation records JSX as data. A separate worker transforms that string and invokes CTK. A compact JSON representation preserves function addresses, constants, handler tables and positions.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Support editing without a Node service.
+
+**Inferred user intent** Capture and inspect an executable object independent of any open desktop window.
+
+**Commit (code)** Design 6503a67. Compiler changes are included with this entry.
+
+### What I did
+
+Added `.react`, `jsx.worker.ts`, `jsx.ts` and `bytecode.ts`. Added the compiler worker blob. Added a narrowly scoped browser load hook for CTK program.ts in toolkit.mjs, alongside the existing submodule build integration. The pinned app is private and exposes no browser hash hook. Kept the submodule unchanged.
+
+### Why
+
+The browser needs synchronous function keys. CTK derives them from SHA-256, so the browser build uses the same algorithm with @noble/hashes. The opcode metadata and verification come straight from CTK.
+
+### What worked
+
+`pnpm typecheck` passed. The intermediate `pnpm workstation` packed 1,645,673 bytes before host execution was added. A browser-target esbuild probe using a stub createElement ran a two-function button through compile, JSON stringify/parse, decode, translate and HostRuntime. It returned `["button",null,"Hi"]` in 1,141 bytes of wire JSON. The printed GetNamedProperty identified createElement.
+
+### What didn't work
+
+`cd workbench && pnpm typecheck` first reported `workstation/sdk.ts(243,5): error TS1005: \',\' expected.` Fixed the method separator. The next run reported `TS2307: Cannot find module \'@go-go-golems/compiler-toolkit\'` and `TS2591: Cannot find name \'node:crypto\'` in the submodule. Added workbench paths to the linked packages, Acorn and Node declarations. The deliberate unsupported input reported `load at line 1: CTK cannot compile an async function`.
+
+### What I learned
+
+The original experiment could omit the crypto import because compilation took place in Node. A real offline compiler calls functionKey.
+
+### What was tricky to build
+
+Map entries need JSON representations. Position tuples retain the bytecode offset, transformed JS offset and source line. The opcode table supplies operand kinds. The runtime verifies reconstructed functions before translation.
+
+### What warrants a second pair of eyes
+
+Review browserJS against program.ts on submodule updates. Imported packages compare the stored artifact to a fresh compile of the JSX in a clean worker. The outer builder source is never evaluated during this check.
+
+### What should be done in the future
+
+Connect the transmitted artifact to a window session and exercise the actual React dispatcher.
+
+### Code review instructions
+
+Review `workbench/bytecode.ts` and `compileWindows` in runtime.ts. Run `pnpm typecheck` and `pnpm workstation` in workbench.
+
+### Technical details
+
+The executable wire has root, strict, jsx and functions fields. Instruction tuples contain offset, size, opcode, scale, operands and symbols. Code is pinned to CTK revision 3d99208.

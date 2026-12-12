@@ -3,6 +3,12 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "types": ["node"],
+    "paths": {
+      "@go-go-golems/compiler-toolkit": ["./node_modules/@go-go-golems/compiler-toolkit/src/index.ts"],
+      "@go-go-golems/ctk-mid": ["./node_modules/@go-go-golems/ctk-mid/src/index.ts"],
+      "acorn": ["./node_modules/acorn/dist/acorn"]
+    },
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx",

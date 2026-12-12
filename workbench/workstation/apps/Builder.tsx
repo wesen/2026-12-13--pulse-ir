@@ -6,7 +6,7 @@ export function Builder({ ctx }) {
   const [code, edit] = useState(ctx.input?.source ?? examples.Counter)
   const [bundle, set] = useState<any>()
   const [msg, note] = useState(
-    'Run trusted JavaScript only. Imported JSON is data.',
+    'Build trusted JS only. CTK React components run on the desktop.',
   )
   const [wire, toggle] = useState(false)
   const change = (s) => {
@@ -75,7 +75,7 @@ export function Builder({ ctx }) {
               if (f)
                 run(async () => {
                   if (f.size > 2097152) throw Error('Package too large')
-                  const b = ctx.verify(JSON.parse(await f.text()))
+                  const b = await ctx.verify(JSON.parse(await f.text()))
                   toggle(true)
                   return b
                 })

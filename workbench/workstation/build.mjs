@@ -29,6 +29,7 @@ await documentPage({
   workers: {
     model: 'workstation/model-compiler.worker.ts',
     builder: 'workstation/author.worker.ts',
+    jsx: 'workstation/jsx.worker.ts',
     echo: 'workstation/echo.worker.ts',
     compiler: 'workstation/compiler.worker.ts',
     processor: 'pulse/processor.worklet.mjs',

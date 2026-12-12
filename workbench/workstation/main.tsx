@@ -29,7 +29,15 @@ import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
 import { snapshot, mount, mode, scope } from './files'
-import { service, connect, author, verify, broker, delegate } from './runtime'
+import {
+  service,
+  connect,
+  author,
+  checkPackage,
+  verify,
+  broker,
+  delegate,
+} from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
 
@@ -116,7 +124,7 @@ service('workspace', {
 })
 service('builder', {
   build: ({ code }) => author(code),
-  verify: ({ bundle }) => verify(bundle),
+  verify: ({ bundle }) => checkPackage(bundle),
 })
 service('journal', {
   bookmarks: ({ items }) =>
@@ -404,7 +412,7 @@ function allocate(app, input, directory) {
   }
 }
 async function savePackage(b) {
-  register(b)
+  register(await checkPackage(b))
   try {
     await persist(b)
   } catch (e) {
@@ -704,6 +712,12 @@ async function loadPackages() {
   for (const r of list)
     if (r.status === 'fulfilled') register(r.value)
     else console.error(r.reason)
-  for (const b of installed()) register(b)
+  for (const b of installed()) {
+    try {
+      register(await checkPackage(b))
+    } catch (e) {
+      console.error(e)
+    }
+  }
 }
 mount().then(loadPackages).catch(console.error).finally(start)

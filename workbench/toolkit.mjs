@@ -35,3 +35,29 @@ export async function toolkit() {
     },
   }
 }
+
+// The JS frontend is currently a private CTK app. Keep the Node API out of
+// browser bundles, preserving the exact synchronous SHA-256 function key.
+export function browserJS() {
+  return {
+    name: 'ctk-js-browser',
+    setup(builder) {
+      builder.onLoad(
+        { filter: /\/apps\/js\/src\/program\.ts$/ },
+        async ({ path }) => {
+          const source = await readFile(path, 'utf8')
+          const contents = source
+            .replace(
+              "import { createHash } from 'node:crypto';",
+              "import { sha256 } from '@noble/hashes/sha2.js'; import { bytesToHex } from '@noble/hashes/utils.js';",
+            )
+            .replace(
+              "createHash('sha256').update(Uint8Array.from(bytes)).digest('hex')",
+              'bytesToHex(sha256(Uint8Array.from(bytes)))',
+            )
+          return { contents, loader: 'ts' }
+        },
+      )
+    },
+  }
+}
