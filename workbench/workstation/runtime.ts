@@ -104,7 +104,7 @@ export function delegate(c) {
   return (alias, method, input) => send(alias, method, input, c)
 }
 export function connect(label: string, imports: any[]) {
-  const owner = broker.owner()
+  const owner = broker.owner(label)
   const cleanup = new Set<() => void>()
   dispose.set(owner.id, cleanup)
   const grants = new Map(

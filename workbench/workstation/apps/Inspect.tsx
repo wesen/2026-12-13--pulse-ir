@@ -218,6 +218,38 @@ function Programs({ ctx, snapshot, initial }) {
     </div>
   )
 }
+function MountedProgram({ ctx, windowId, captured }) {
+  const [result, set] = useState<any>()
+  useEffect(() => {
+    if (captured || !windowId) return
+    let live = true
+    ctx.call('ui', 'inspect', { id: windowId }).then(
+      ({ view, version }) => {
+        if (live) set({ view, version })
+      },
+      (e) => {
+        if (live) set({ error: String(e) })
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [windowId, captured, ctx])
+  const program = captured ?? result
+  if (!program?.view)
+    return <p>{program?.error ?? 'Reading mounted program…'}</p>
+  return (
+    <Code
+      value={{
+        origin: captured ? 'Captured at mount' : 'Live ui.inspect',
+        version: program.version,
+        name: program.view.name,
+        dialect: program.view.dialect,
+        wire: program.view.wire,
+      }}
+    />
+  )
+}
 function Requests({ ctx, snapshot, go }) {
   const [id, choose] = useState<number>(),
     [tab, select] = useState('Input'),
@@ -227,7 +259,13 @@ function Requests({ ctx, snapshot, go }) {
   for (const row of snapshot.events) {
     if (root !== undefined && row.root !== root) continue
     if (
-      ![row.from, row.to, row.method, row.request]
+      ![
+        row.from,
+        row.to + '.' + row.method,
+        row.ownerLabel,
+        'PID ' + row.owner,
+        '#' + row.request,
+      ]
         .join(' ')
         .toLowerCase()
         .includes(search.toLowerCase())
@@ -241,7 +279,21 @@ function Requests({ ctx, snapshot, go }) {
   const item = items.find((x) => x.request === current?.request),
     prev = items.find((x) => x.request === item?.previous)
   const phases = snapshot.events.filter((x) => x.request === current?.request)
-  const pkg = snapshot.packages.find((b) => b.manifest.id === current?.from)
+  const pkg = snapshot.packages.find(
+    (b) => b.manifest.id === current?.ownerLabel,
+  )
+  const parentId = current?.parentRequest
+  const parent = parentId && snapshot.events.find((r) => r.request === parentId)
+  const mount =
+    item?.mount ??
+    (current?.to === 'ui' && current.method === 'mount'
+      ? snapshot.windows.find((w) => w.mountRequest === current.request)
+      : undefined)
+  function jump(request) {
+    find('')
+    choose(request)
+    select('Input')
+  }
   const stats = ctx.summarize(
     snapshot.events.filter((r) => root === undefined || r.root === root),
   )
@@ -258,7 +310,9 @@ function Requests({ ctx, snapshot, go }) {
     <div className="page">
       <div className="bar">
         <input
-          placeholder="Filter owner or method"
+          aria-label="Filter requests"
+          placeholder="Filter requests"
+          title="Search sender, service, PID, request number or method"
           value={search}
           onChange={(e) => find(e.target.value)}
         />
@@ -285,12 +339,18 @@ function Requests({ ctx, snapshot, go }) {
               }}
             >
               <small>
-                #{r.request} · {r.from}
+                #{r.request} · PID {r.owner}
               </small>
-              <strong>
-                {r.to}.{r.method}
-              </strong>
-              <small>{r.phase}</small>
+              <small className={r.phase === 'denied' ? 'denied' : ''}>
+                {r.phase}
+              </small>
+              <span className="request-path">
+                <span>{r.from}</span>
+                {' → '}
+                <strong>
+                  {r.to}.{r.method}
+                </strong>
+              </span>
             </button>
           ))}
           {!rows.length && (
@@ -303,22 +363,40 @@ function Requests({ ctx, snapshot, go }) {
         <div className="page">
           {current && (
             <>
-              <div className="bar">
-                <strong>
-                  {current.to}.{current.method}
-                </strong>
-                <i />
+              <div className="request-route">
+                <div>
+                  <small>From</small>
+                  <strong>{current.from}</strong>
+                </div>
+                <span aria-hidden="true">→</span>
+                <div>
+                  <small>To</small>
+                  <strong>
+                    {current.to}.{current.method}
+                  </strong>
+                </div>
                 <small>
-                  Root {current.root} · owner {current.owner}{' '}
+                  #{current.request} · Root {current.root}
                   {item?.elapsed != null
                     ? ' · ' + item.elapsed.toFixed(2) + ' ms'
                     : ''}
                 </small>
+                <small>
+                  Owner · {current.ownerLabel} · PID {current.owner}
+                </small>
+                {parent && (
+                  <button onClick={() => jump(parentId)}>
+                    ↑ Parent #{parentId} · {parent.to}.{parent.method}
+                  </button>
+                )}
+                {parentId && !parent && (
+                  <small>Parent #{parentId} expired</small>
+                )}
               </div>
               <div className="bar">
-                {phases.map((r) => (
+                {phases.map((r, i) => (
                   <small key={r.seq}>
-                    #{r.seq} {r.phase} →
+                    {i > 0 ? '→ ' : ''}#{r.seq} {r.phase}
                   </small>
                 ))}
                 <i />
@@ -326,7 +404,7 @@ function Requests({ ctx, snapshot, go }) {
                   <button
                     onClick={() =>
                       go({
-                        id: current.from,
+                        id: pkg.manifest.id,
                         program: item?.handler || 'source',
                       })
                     }
@@ -335,7 +413,32 @@ function Requests({ ctx, snapshot, go }) {
                   </button>
                 )}
               </div>
-              {!item ? (
+              {mount && (
+                <div className="bar mount-path">
+                  <small>
+                    Window #{mount.id} · PID {mount.owner} → {mount.app} →{' '}
+                    {mount.view?.name ?? mount.program}
+                  </small>
+                  <i />
+                  <button
+                    className={tab === 'View IR' ? 'primary' : ''}
+                    onClick={() => {
+                      choose(current.request)
+                      select(tab === 'View IR' ? 'Input' : 'View IR')
+                    }}
+                  >
+                    {tab === 'View IR' ? 'Back to request' : 'View IR'}
+                  </button>
+                </div>
+              )}
+              {mount && tab === 'View IR' ? (
+                <MountedProgram
+                  key={current.request}
+                  ctx={ctx}
+                  windowId={mount.id}
+                  captured={item?.mount}
+                />
+              ) : !item ? (
                 <div className="paper">
                   <h3>Metadata only</h3>Enable capture and repeat the action.
                   Requests already completed have no recorded payload.
@@ -371,8 +474,7 @@ function Requests({ ctx, snapshot, go }) {
                       <button
                         onClick={() => {
                           filter(undefined)
-                          find('')
-                          choose(prev.request)
+                          jump(prev.request)
                         }}
                       >
                         ← #{prev.request}

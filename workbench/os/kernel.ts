@@ -26,6 +26,7 @@ export type Grant = {
 type Root = { id: number; left: number }
 export type Context = {
   grantId?: number
+  endpoint?: string
   handler?: string
   root: Root
   depth: number
@@ -35,12 +36,15 @@ export type Context = {
 }
 type Owner = {
   id: number
+  label?: string
   live: boolean
   queue: Job[]
   credit: number
   last: number
 }
 type Job = {
+  from: string
+  parentRequest?: number
   identity: { program: string; revision: number }
   grant: Grant
   ctx: Context
@@ -56,6 +60,8 @@ export type RecordRow = {
   root: number
   request: number
   owner: number
+  ownerLabel?: string
+  parentRequest?: number
   from: string
   to: string
   method: string
@@ -89,10 +95,11 @@ export class Kernel {
   identify = (name: string) => ({ program: '', revision: 0 })
   trace?: (row: RecordRow, value: any, handler: string) => void
   observe = (row: RecordRow) => {}
-  owner() {
+  owner(label?: string) {
     requireThat(this.owners.length < 8, 'Owner limit')
     const owner: Owner = {
       id: ++this.serial,
+      label,
       live: true,
       credit: policy.rate,
       last: performance.now(),
@@ -152,9 +159,11 @@ export class Kernel {
       ...j.identity,
       seq: ++this.seq,
       owner: g.owner.id,
+      ownerLabel: g.owner.label,
+      parentRequest: j.parentRequest,
       root: ctx.root.id,
       request: ctx.request,
-      from: g.from,
+      from: j.from,
       to: g.to,
       method,
       phase,
@@ -217,6 +226,7 @@ export class Kernel {
         abort = new AbortController()
       const ctx = {
         grantId: g.id,
+        endpoint: g.to,
         owner,
         request: ++this.serial,
         handler: parent?.handler,
@@ -227,6 +237,9 @@ export class Kernel {
       let timer: any,
         finished = false
       const job: Job = {
+        // Delegation changes the sender while the grant still charges its owner.
+        from: parent?.endpoint ?? g.from,
+        parentRequest: parent?.request || undefined,
         identity: this.identify(g.to),
         grant: g,
         method,

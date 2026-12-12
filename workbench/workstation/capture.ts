@@ -14,6 +14,7 @@ export interface Exchange {
   reply?: any
   phase: string
   previous?: number
+  mount?: { id: number; owner: number; app: string; version: string; view: any }
 }
 const history = new Map<number, Exchange>()
 const encoder = new TextEncoder()
@@ -33,9 +34,27 @@ function preview(v) {
     ? { omitted: n, reason: 'Larger than one program' }
     : JSON.parse(text)
 }
+function remember(item: Exchange) {
+  const old = history.get(item.request)
+  used += size(item) - (old ? size(old) : 0)
+  history.set(item.request, item)
+  while (history.size && (used > capacity || history.size > policy.history)) {
+    const [key, first] = history.entries().next().value!
+    used -= size(first)
+    history.delete(key)
+  }
+}
 export const capture = {
   enabled: false,
   items: () => [...history.values()],
+  // Keep the resolved artifact separate from the actual request and reply.
+  mount(request, id, owner, bundle, name) {
+    const item = history.get(request)
+    if (!capture.enabled || !item) return
+    const { id: app, version } = bundle.manifest
+    const view = structuredClone(bundle.programs.find((p) => p.name === name))
+    remember({ ...item, mount: { id, owner, app, version, view } })
+  },
   clear() {
     history.clear()
     used = 0
@@ -55,7 +74,13 @@ broker.trace = (row: RecordRow, value, handler) => {
   if (phase === 'dispatch') {
     const previous = [...history.values()]
       .reverse()
-      .find((x) => x.owner === owner && x.to === to && x.method === method)
+      .find(
+        (x) =>
+          x.owner === owner &&
+          x.from === from &&
+          x.to === to &&
+          x.method === method,
+      )
     const item = {
       request,
       from,
@@ -69,8 +94,7 @@ broker.trace = (row: RecordRow, value, handler) => {
       input: preview(value),
       previous: previous?.request,
     }
-    used += size(item)
-    history.set(request, item)
+    remember(item)
   } else {
     const prior = history.get(request)
     if (!prior) return
@@ -80,13 +104,7 @@ broker.trace = (row: RecordRow, value, handler) => {
       reply: preview(value),
       elapsed: performance.now() - prior.start,
     }
-    used += size(next) - size(prior)
-    history.set(request, next)
-  }
-  while (history.size && (used > capacity || history.size > policy.history)) {
-    const [key, item] = history.entries().next().value!
-    used -= size(item)
-    history.delete(key)
+    remember(next)
   }
 }
 export function changes(a, b) {

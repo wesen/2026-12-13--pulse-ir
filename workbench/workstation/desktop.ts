@@ -1,5 +1,6 @@
 import { broker, service } from './runtime'
 import { startProcess } from './process'
+import { capture } from './capture'
 import { requireThat as check } from '../os/kernel'
 
 export function desktop({
@@ -14,7 +15,7 @@ export function desktop({
   inspect,
   focusId,
 }) {
-  const shell = broker.owner()
+  const shell = broker.owner('Desktop')
   const pending = new Map<number, any>()
   let desktopGrant, uiGrant, registryGrant
   const entry = (id) => {
@@ -126,8 +127,9 @@ export function desktop({
     mount: async ({ id, program }, c) => {
       const w = entry(id)
       check(!w.session && w.model?.view === program, 'Invalid mount')
+      const bundle = w.app.bundle
       w.session = await startProcess(
-        { bundle: w.app.bundle, model: w.model, input: w.ctx.input },
+        { bundle, model: w.model, input: w.ctx.input },
         w.api,
         (value) => {
           w.commit = value
@@ -136,6 +138,8 @@ export function desktop({
         },
         c.signal,
       )
+      w.mountRequest = c.request
+      capture.mount(c.request, id, w.api.owner.id, bundle, program)
       return { id, program, revision: w.revision }
     },
     async event({ id, ...data }, c) {

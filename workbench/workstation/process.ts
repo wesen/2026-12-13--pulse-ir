@@ -57,7 +57,8 @@ export async function startProcess(spec, api, publish, signal) {
         bind(binding)
         continue
       }
-      const context = parent && { ...parent, handler }
+      // The Action runs in the package even when ui.event initiated this turn.
+      const context = { ...parent, handler, endpoint: spec.bundle.manifest.id }
       const reply = (result) =>
         live() && run({ op: 'reply', id, ...result }, context).catch(fault)
       try {
