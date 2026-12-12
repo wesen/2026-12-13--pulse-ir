@@ -5,6 +5,7 @@ async function kernelTest() {
   const k = new Kernel(),
     o = k.owner()
   let hits = 0
+  k.identify = () => ({ program: 'test', revision: hits + 1 })
   k.endpoint('test', { Ping: { check: empty, run: () => ++hits } })
   const g = k.grant(o, 'a', 'test', ['Ping']),
     d = k.grant(o, 'b', 'test', ['Ping'], g)
@@ -15,6 +16,10 @@ async function kernelTest() {
     )
   requireThat(await denied(k.send({ ...g }, 'Ping', null)), 'Forged grant')
   requireThat((await k.send(d, 'Ping', null)) === 1, 'Missing reply')
+  requireThat(
+    k.events.find((row) => row.phase === 'reply')?.revision === 1,
+    'Reply lost dispatch revision',
+  )
   const queued = k.send(d, 'Ping', null)
   k.revoke(g)
   requireThat(

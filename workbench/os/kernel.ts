@@ -39,6 +39,7 @@ type Owner = {
   last: number
 }
 type Job = {
+  identity: { program: string; revision: number }
   grant: Grant
   ctx: Context
   method: string
@@ -145,7 +146,7 @@ export class Kernel {
   private record(j: Job, phase: string, detail = '') {
     const { ctx, grant: g, method } = j
     const row = {
-      ...this.identify(g.to),
+      ...j.identity,
       seq: ++this.seq,
       owner: g.owner.id,
       root: ctx.root.id,
@@ -189,6 +190,7 @@ export class Kernel {
       let timer: any,
         finished = false
       const job: Job = {
+        identity: this.identify(g.to),
         grant: g,
         method,
         ctx,
@@ -258,6 +260,7 @@ export class Kernel {
         try {
           const op = this.endpoints.get(g.to)![method]
           requireThat(op.check(input), 'Invalid ' + method + ' payload')
+          job.identity = this.identify(g.to)
           this.record(job, 'dispatch')
           Promise.resolve(op.run(input, ctx)).then(
             (value) => end(undefined, value),
