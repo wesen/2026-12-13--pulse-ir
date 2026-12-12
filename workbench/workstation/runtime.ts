@@ -125,6 +125,7 @@ export function valid(schema, x): boolean {
   }
 }
 export const functions = {
+  satAdd: (a, b) => Math.min(4294967295, a + b),
   max: Math.max,
   min: Math.min,
   field: (x, k) => {

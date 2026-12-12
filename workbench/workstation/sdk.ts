@@ -26,7 +26,7 @@ const E = (op, ...args) =>
   Object.assign(
     { $: op, args },
     constructors(
-      'field eq lt gt lte gte add sub mul div mod and or not formatInt concat contains trimEnd lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
+      'field satAdd eq lt gt lte gte add sub mul div mod and or not formatInt concat contains trimEnd lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
       (name, ...more) => E(name, { $: op, args }, ...more),
     ),
   )
@@ -319,3 +319,28 @@ export const score = program('score', {
   generate: (w, fn) => (w.code = block(fn)),
 })
 PatchSDK.score = score
+const streamRow = () => E('item', 0)
+export const pipe = program('pipe', {
+  import: (w, name, schema, rights) =>
+    (w.imports ??= []).push({ name, schema, rights }),
+  from: (w, cb) => {
+    w.source = cb({ pages: (alias, method, args) => ({ alias, method, args }) })
+    w.stages = []
+  },
+  filter: (w, f) => w.stages.push({ op: 'filter', expr: f(streamRow()) }),
+  map: (w, f) => w.stages.push({ op: 'map', expr: f(streamRow()) }),
+  take: (w, n) => w.stages.push({ op: 'take', n }),
+  call: (w, alias, method, f, options) =>
+    w.stages.push({ op: 'call', alias, method, expr: f(streamRow()), options }),
+  collect: (w, { max }) => (w.max = max),
+})
+export const reduce = program('reduce', {
+  event: (w, t) => (w.type = t),
+  state: (w, fields, defaults) => {
+    w.fields = fields
+    w.defaults = defaults
+  },
+  onEvent: (w, f) => (w.code = block(f)),
+  snapshot: (w, f) => (w.output = f(context())),
+})
+Object.assign(PatchSDK, { pipe, reduce })

@@ -7,7 +7,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/IR.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/Settings.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/apps/Tools.tsx
+      Note: Implementation
+    - Path: repo://workbench/workstation/archive.ts
+      Note: Implementation
+    - Path: repo://workbench/workstation/workflow.ts
+      Note: Implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T15:42:29.319176313-05:00
@@ -70,3 +80,61 @@ Read design-doc and start with workbench/inspection.ts.
 ### Technical details
 
 TERM-01, INSPECT-01, PKG-01, SEC-01, LIFE-01, PORT-01 are the primary gates.
+## Step 2. Implement workflows inspection and portable release
+
+Built Terminal, System Inspector, IR Studio and Settings. Packages and files share one IndexedDB transaction during restore.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-015 Step 1.
+
+**Assistant interpretation** Run inspectable typed workflows and service reports.
+
+**Inferred user intent** Round-trip applications and workspaces offline.
+
+**Commit (code)** This entry accompanies the milestone implementation. See the next checkpoint or the parent changelog for its commit.
+
+### What I did
+
+- workbench/workstation/workflow.ts
+- workbench/workstation/archive.ts
+- workbench/workstation/apps/Tools.tsx
+- workbench/workstation/apps/Settings.tsx
+- workbench/workstation/apps/IR.tsx
+- workbench/workstation/files.ts
+
+### Why
+
+A user creates a note, edits its illustration and installs an application that searches notes. Tomorrow they open a new browser profile. A useful export reproduces the bytes, the saved application and its logical settings. The old browser's database keys, live handles and authorization decisions must not become the authority of the new installation. The terminal and inspector make the distinction visible.
+
+### What worked
+
+Chrome compiled a 180 B module, measured 2.28 ms offline per second, profiled the Mid graph, rejected a tampered archive and restored the original seven entries in another profile.
+
+### What didn't work
+
+The Node probe lacked Uint8Array.fromBase64. A directory table alone would also miss package persistence.
+
+### What I learned
+
+Used a big-endian four-byte length, bounded UTF-8 manifest and raw SHA-256-addressed blobs. Profile counts run independently of timing. Source measurements are for a 440 Hz test tone.
+
+### What was tricky to build
+
+Built Terminal, System Inspector, IR Studio and Settings. Packages and files share one IndexedDB transaction during restore.
+
+### What warrants a second pair of eyes
+
+Expand static pipeline verification, service coverage and full handbook acceptance evidence.
+
+### What should be done in the future
+
+Keep the remaining acceptance evidence open until it is demonstrated. Recheck the cross-application scenarios.
+
+### Code review instructions
+
+Run pnpm typecheck and pnpm workstation under workbench. From the repository root run node with scripts/01-browser.cjs in this ticket followed by the path to Playwright. Inspect workflow.ts first.
+
+### Technical details
+
+TERM-01, INSPECT-01, PKG-01, SEC-01, LIFE-01, PORT-01 · Handbook sections 11–17. Used a big-endian four-byte length, bounded UTF-8 manifest and raw SHA-256-addressed blobs. Profile counts run independently of timing. Source measurements are for a 440 Hz test tone.

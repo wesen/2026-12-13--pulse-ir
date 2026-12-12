@@ -1,0 +1,201 @@
+import { pipe, t, reduce } from './sdk'
+import { evaluate, size, valid, limit, services } from './runtime'
+import { policy, requireThat as check } from '../os/kernel'
+import { integer } from '../os/language'
+const traffic = reduce
+  .program('Traffic')
+  .event('SystemEvent')
+  .state({ calls: t.u32, failed: t.u32 }, { calls: 0, failed: 0 })
+  .onEvent((b) =>
+    b.if(b.event.field('kind').eq('ipc.reply'), (c) => {
+      c.set('calls', c.get('calls').satAdd(1))
+      c.if(c.event.field('outcome').eq('error'), (d) =>
+        d.set('failed', d.get('failed').satAdd(1)),
+      )
+    }),
+  )
+  .snapshot((b) => ({ calls: b.get('calls'), failed: b.get('failed') }))
+  .limits({ maxWork: 100, maxStateBytes: 64 })
+  .build()
+export function summarize(events, program = traffic) {
+  const { fields, defaults, code, limits, output } = program.wire
+  const state = { ...defaults },
+    fuel = { left: 0 }
+  const env: any = { state, fuel }
+  function run(block) {
+    for (const [op, a, b, c] of block) {
+      check(--fuel.left >= 0, 'Reducer work')
+      if (op === 'if') run(evaluate(a, env) ? b : c)
+      else {
+        check(op === 'set' && Object.hasOwn(fields, a), 'Invalid reducer')
+        state[a] = evaluate(b, env)
+      }
+    }
+  }
+  const work = integer(limits.maxWork, 1, policy.work)
+  for (const r of events) {
+    fuel.left = work
+    env.event = {
+      ...r,
+      kind: ['reply', 'denied'].includes(r.phase)
+        ? 'ipc.reply'
+        : 'ipc.' + r.phase,
+      outcome: r.phase === 'denied' ? 'error' : 'ok',
+    }
+    run(code)
+    check(
+      valid(t.record(fields), state) &&
+        size(state) <= Math.min(limit, limits.maxStateBytes),
+      'Reducer state',
+    )
+  }
+  fuel.left = work
+  return evaluate(output, env)
+}
+const help = [
+  'ls [path] | name "text" | mime image/ | size 512 | take 10',
+  'cat path',
+  'open path',
+  'mkdir name',
+  'services',
+  'help',
+]
+function parse(line) {
+  const commands: string[][] = [[]]
+  for (const m of line.matchAll(/"([^"]*)"|'([^']*)'|[^\s|"']+|[|"']/g)) {
+    if (m[0] === '|') commands.push([])
+    else {
+      check(m[0] !== '"' && m[0] !== "'", 'Close the quote')
+      commands.at(-1)!.push(m[1] ?? m[2] ?? m[0])
+    }
+  }
+  return commands
+}
+export async function workflow(ctx, input, signal, progress) {
+  const fs = (k, v) => ctx.call('files', k, v)
+  const resolve = (path) => fs('resolve', { base: 'root', path })
+  const result = (rows, plan?) => ({ rows, plan })
+  let plan = input
+  if (typeof input === 'string') {
+    const [[cmd, arg, ...extra], ...rest] = parse(input)
+    check(
+      !extra.length && (cmd === 'ls' || !rest.length),
+      'Use help for syntax',
+    )
+    if (cmd === 'help') return result(help)
+    if (cmd === 'services')
+      return result(
+        [...services].map(([name, s]) => ({ name, methods: Object.keys(s) })),
+      )
+    if (cmd === 'mkdir')
+      return result([await fs('mkdir', { name: arg, parent: 'root' })])
+    if (cmd === 'cat' || cmd === 'open') {
+      const n = await resolve(arg)
+      if (cmd === 'open') {
+        ctx.openFile(n)
+        return result([n])
+      }
+      return result([(await fs('readText', { id: n.id })).text])
+    }
+    check(cmd === 'ls', 'Unknown command · try help')
+    const awaited = arg ? await resolve(arg) : null
+    const p = pipe
+      .program('Files')
+      .import('dir', t.cap('directory/1'), ['list'])
+      .from((b) =>
+        b.pages('dir', 'list', {
+          parent: arg ? awaited.id : 'root',
+          all: !arg,
+          limit: 100,
+        }),
+      )
+    for (const [op, value, ...extra] of rest) {
+      check(
+        !extra.length && value !== undefined,
+        'Expected one argument per stage',
+      )
+      if (op === 'take') p.take(+value)
+      else if (op === 'name')
+        p.filter((r) => r.field('name').lower().contains(value.toLowerCase()))
+      else if (op === 'mime') p.filter((r) => r.field('mime').startsWith(value))
+      else if (op === 'size') {
+        check(Number.isFinite(+value), 'Expected size')
+        p.filter((r) => r.field('size').gt(+value))
+      } else throw Error('Unknown stage ' + op)
+    }
+    plan = p
+      .collect({ max: 10000 })
+      .limits({ maxRows: 10000, maxRequests: 100, maxBytes: limit })
+      .build()
+  }
+  const { source, imports, limits, stages, max } = plan.wire
+  const allowed = (method) =>
+    imports.some((r) => r.name === source.alias && r.rights.includes(method))
+  check(
+    plan.dialect === 'pipe/1' && source.method === 'list' && allowed('list'),
+    'Expected directory pages',
+  )
+  const maxRows = integer(limits.maxRows, 1, 10000),
+    maxCalls = integer(limits.maxRequests, 1, 100)
+  const rows: any[] = [],
+    taken = stages.map((s) => (s.op === 'take' ? integer(s.n, 0, maxRows) : 0))
+  let cursor = null,
+    calls = 0,
+    count = 0,
+    bytes = 2
+  function charge() {
+    signal.throwIfAborted()
+    check(++calls <= maxCalls, 'Request budget exhausted')
+  }
+  for (const s of stages)
+    check(
+      ['filter', 'map', 'take'].includes(s.op) ||
+        (s.op === 'call' &&
+          s.alias === source.alias &&
+          s.method === 'readText' &&
+          allowed(s.method)),
+      'Unsupported pipeline stage',
+    )
+  integer(max, 1, maxRows)
+  pages: do {
+    charge()
+    const page = await fs('list', {
+      ...source.args,
+      limit: integer(source.args.limit, 1, 100),
+      cursor,
+    })
+    cursor = page.cursor
+    rowLoop: for (let item of page.rows) {
+      signal.throwIfAborted()
+      check(++count <= maxRows, 'Row budget exhausted')
+      const env = { fuel: { left: policy.work }, item0: item }
+      for (const [i, s] of stages.entries()) {
+        env.item0 = item
+        if (s.op === 'take') {
+          if (!taken[i]--) break pages
+          continue
+        }
+        const x = evaluate(s.expr, env)
+        if (s.op === 'filter') {
+          check(typeof x === 'boolean', 'Expected predicate')
+          if (!x) continue rowLoop
+        }
+        if (s.op === 'map') item = x
+        if (s.op === 'call') {
+          charge()
+          item = await fs(s.method, x)
+        }
+      }
+      bytes += size(item) + 1
+      check(
+        bytes <= Math.min(limit, limits.maxBytes),
+        'Output budget exhausted',
+      )
+      rows.push(item)
+      if (rows.length === max) break pages
+    }
+    progress(count)
+    if (cursor) await new Promise((resolve) => setTimeout(resolve, 0))
+  } while (cursor)
+  return result(rows, plan)
+}

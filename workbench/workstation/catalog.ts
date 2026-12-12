@@ -1,3 +1,6 @@
+import { IR } from './apps/IR'
+import { Terminal, Inspector } from './apps/Tools'
+import { Settings } from './apps/Settings'
 import { Music } from './apps/Music'
 import { Browser } from './apps/Browser'
 import { Paint, Viewer } from './apps/Paint'
@@ -53,5 +56,19 @@ export const catalog: any[] = [
     description: 'Build an application',
     component: Builder,
     rights: {},
+  },
+  {
+    title: 'Terminal',
+    component: Terminal,
+    rights: { files: ['list', 'resolve', 'readText', 'mkdir'] },
+  },
+  { title: 'IR Studio', component: IR, rights: {}, width: 1000, height: 640 },
+  { title: 'System Inspector', component: Inspector, rights: {} },
+  {
+    title: 'Settings',
+    component: Settings,
+    rights: { files: ['list'] },
+    width: 650,
+    height: 455,
   },
 ]

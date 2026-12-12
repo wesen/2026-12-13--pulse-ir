@@ -1,3 +1,19 @@
+import { filter } from '../os/score'
+import { workflow, summarize } from './workflow'
+import { archive, unpack } from './archive'
+import { installed, persist } from './files'
+function preference() {
+  try {
+    return localStorage.getItem('patchos.theme') === 'dark' ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
+function remember(theme) {
+  try {
+    localStorage.setItem('patchos.theme', theme)
+  } catch {}
+}
 import { Scope } from './Scope'
 import { unlock, instruments, compile } from './instrument'
 import { surface } from './graphics'
@@ -14,7 +30,7 @@ import { examples } from './apps/examples'
 import { PatchSDK } from './sdk'
 const slice = createSlice({
   name: 'desktop',
-  initialState: { wins: [] as any[], theme: 'light' },
+  initialState: { wins: [] as any[], theme: preference() },
   reducers: {
     open(s, a) {
       s.wins.push(a.payload)
@@ -43,6 +59,7 @@ const slice = createSlice({
 const store = configureStore({ reducer: slice.reducer })
 const dispatch = (name, payload?) =>
   store.dispatch(slice.actions[name](payload))
+store.subscribe(() => remember(store.getState().theme))
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 let serial = 0
@@ -85,6 +102,19 @@ function open(app, input?, directory?: string) {
       offset = active.size % 6
     const ctx: any = {
       watch,
+      filter,
+      workflow,
+      summarize,
+      theme: () => dispatch('theme'),
+      archive: () => archive(store.getState().theme),
+      restore: async (file) => {
+        if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
+          throw Error('Restore cancelled')
+        const m = await unpack(file)
+        remember(m.theme)
+        for (const x of active.values()) x.api.close()
+        location.reload()
+      },
       surface,
       Scope,
       unlock,
@@ -109,7 +139,7 @@ function open(app, input?, directory?: string) {
         if (target) open(target, input)
       },
       inspect: () => ({
-        events: broker.events,
+        events: broker.events.slice(),
         instruments: instruments(),
         grants: broker.grants.map((g) => ({
           owner: g.owner.id,
@@ -130,7 +160,7 @@ function open(app, input?, directory?: string) {
         if (b.manifest.requires.length) {
           request({ bundle: b, title: b.manifest.title }, true)
         } else {
-          register(b)
+          void savePackage(b)
           open({ bundle: b, title: b.manifest.title })
         }
       },
@@ -152,6 +182,14 @@ function open(app, input?, directory?: string) {
       width,
       height,
     })
+  }
+}
+async function savePackage(b) {
+  register(b)
+  try {
+    await persist(b)
+  } catch (e) {
+    alert('Session only · ' + e)
   }
 }
 function register(b) {
@@ -352,7 +390,7 @@ function Desktop() {
                   )
                 )
                   void unlock()
-                if (pending.install) register(pending.app.bundle)
+                if (pending.install) void savePackage(pending.app.bundle)
                 open(pending.app, undefined, dir)
               } catch (e) {
                 warn(String(e))
@@ -405,7 +443,14 @@ function start() {
   )
 }
 mount()
-  .then(() => Promise.all(Object.values(examples).map((code) => author(code))))
-  .then((list) => list.forEach(register))
+  .then(() =>
+    Promise.allSettled(Object.values(examples).map((code) => author(code))),
+  )
+  .then((list) => {
+    for (const r of list)
+      if (r.status === 'fulfilled') register(r.value)
+      else console.error(r.reason)
+    for (const b of installed()) register(b)
+  })
   .catch(console.error)
   .finally(start)

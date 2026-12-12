@@ -70,16 +70,39 @@ const seed = () => [
 ]
 function loadDB() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open('patchos.workstation', 1)
-    r.onupgradeneeded = () =>
-      r.result.createObjectStore('nodes', { keyPath: 'id' })
-    r.onsuccess = () => resolve(r.result)
+    const r = indexedDB.open('patchos.workstation', 2)
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains('nodes'))
+        r.result.createObjectStore('nodes', { keyPath: 'id' })
+      r.result.createObjectStore('packages', { keyPath: 'manifest.id' })
+    }
+    r.onsuccess = () => {
+      r.result.onversionchange = () => r.result.close()
+      resolve(r.result)
+    }
     r.onerror = () => reject(r.error)
   })
+}
+let apps: any[] = []
+export const installed = () => apps.slice()
+export async function persist(b) {
+  if (db)
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction('packages', 'readwrite')
+      tx.objectStore('packages').put(b)
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+  apps = [...apps.filter((x) => x.manifest.id !== b.manifest.id), b]
 }
 export async function mount() {
   try {
     db = await loadDB()
+    apps = await new Promise((resolve, reject) => {
+      const req = db!.transaction('packages').objectStore('packages').getAll()
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
   } catch {
     db = undefined
   }
@@ -133,6 +156,7 @@ function validate(tree: Map<string, Entry>) {
 function edit<T>(
   fn: (tree: Map<string, Entry>) => T,
   signal?: AbortSignal,
+  packages?: any[],
 ): Promise<T> {
   const stage = (old: Map<string, Entry>) => {
     signal?.throwIfAborted()
@@ -143,12 +167,16 @@ function edit<T>(
   }
   if (!db) {
     const r = stage(nodes)
+    if (packages) apps = packages
     nodes = r.tree
     changed()
     return Promise.resolve(r.result)
   }
   return new Promise((resolve, reject) => {
-    const tx = db!.transaction('nodes', 'readwrite'),
+    const tx = db!.transaction(
+        packages ? ['nodes', 'packages'] : ['nodes'],
+        'readwrite',
+      ),
       store = tx.objectStore('nodes'),
       req = store.getAll()
     let after: ReturnType<typeof stage>, failure
@@ -164,6 +192,7 @@ function edit<T>(
     }
     tx.oncomplete = () => {
       signal?.removeEventListener('abort', abort)
+      if (packages) apps = packages
       nodes = after.tree
       changed()
       resolve(after.result)
@@ -172,6 +201,11 @@ function edit<T>(
       try {
         const before = new Map<string, Entry>(req.result.map((n) => [n.id, n]))
         after = stage(before)
+        if (packages) {
+          const target = tx.objectStore('packages')
+          target.clear()
+          for (const b of packages) target.put(b)
+        }
         for (const [key, n] of after.tree)
           if (before.get(key) !== n) store.put(n)
         for (const k of before.keys()) if (!after.tree.has(k)) store.delete(k)
@@ -183,14 +217,18 @@ function edit<T>(
   })
 }
 export const snapshot = () => Array.from(nodes.values())
-export const restore = (entries: Entry[], signal) =>
-  edit((tree) => {
-    tree.clear()
-    for (const n of entries) {
-      check(!tree.has(n.id), 'Duplicate id')
-      tree.set(n.id, n)
-    }
-  }, signal)
+export const restore = (entries: Entry[], packages) =>
+  edit(
+    (tree) => {
+      tree.clear()
+      for (const n of entries) {
+        check(!tree.has(n.id), 'Duplicate id')
+        tree.set(n.id, n)
+      }
+    },
+    undefined,
+    packages,
+  )
 const meta = ({ blob, ...n }: Entry) => ({ ...n, size: blob.size })
 export function resolvePath(
   base: string,
@@ -310,6 +348,8 @@ function change(action, x, c) {
     } else {
       check(n.metaRev === x.expectedMetaRev, 'Metadata conflict')
       updated.metaRev++
+      if (['Documents', 'Pictures', 'Music', 'Projects'].includes(n.id))
+        throw Error('Protected workspace folder')
       if (action === 'trash' || action === 'restore')
         updated.deleted = action === 'trash'
       if (action === 'rename') updated.name = x.name
