@@ -179,3 +179,57 @@ Read ReactSession.tsx, the two paths in desktop.ts and ComponentProgram in apps/
 ### Technical details
 
 The pre-polish build was 2,016,084 bytes. The Counter module produced five functions. Two clicks resulted in eight calls across all functions including render and updater callbacks.
+
+## Step 4. Move application behavior into JSX
+
+Inventory and Synth Studio now use the executable mount path. The earlier View IR scripts remain selectable in App Studio under distinct package IDs. Synth Studio uses the same Frame and Score definitions for both presentations.
+
+### Prompt Context
+
+**User prompt** See Step 1.
+
+**Assistant interpretation** Replace simulated calls with real application work in the desktop.
+
+**Inferred user intent** Exercise storage, streams, audio and editing across the full application lifecycle.
+
+**Commit (code)** aa4b93c added the host and Counter. This step includes the other component ports and the expanded browser exercise.
+
+### What I did
+
+Moved the View IR examples into apps/views.ts. Added a hook-based Inventory, a Studio component with a Step child and an App Studio mixed language using Lezer parseMixed. Included bytecode.ts in the workstation source browser. The test package named Proof was written in the editor through Playwright.
+
+### Why
+
+Retaining View programs makes it possible to compare declarative state changes with React execution. The JS component calls the existing files and synth services. It has no storage device or audio graph of its own.
+
+### What worked
+
+`pnpm check:workstation` translated the programs after a JSON round trip. Counter used 7,359 wire bytes for five functions, Inventory 52,822 for 24 and Synth Studio 49,988 for 22. All were below policy.wire. Offline Chrome exercised a create, filtered deletion with a dialog, reload, expected-revision write and two watch notifications. A Play request carried 48 as the first pitch and square as the wave. Its child compiler request contained Pulse instructions. Chrome also exercised Tone and Stop.
+
+### What didn't work
+
+`cd workbench && pnpm typecheck` reported `Editor.tsx(206,58): error TS2322: Type 'SyntaxNode | null' is not assignable to type 'SyntaxNode'.` after adding the direct Lezer dependency. Explicitly allowed null while walking to the root. The ticket script initially timed out waiting for the exact name Stop capture. The UI included the recording dot. Corrected the browser selector to `● Stop capture`.
+
+### What I learned
+
+Highlighting the template contents only needs an overlay using the existing JSX parser. The language probe resolved Hello in a nested paragraph as JSXElement.
+
+### What was tricky to build
+
+The stored CTK package must agree with its component. The browser exercise edited a local package, exported it, altered its JSX without updating bytecode and observed the mismatch rejection. The original file was accepted. A cancelled launch created no window. Allowing launch ran the component. An undeclared service call rejected and the component handled it. Reload restored the package and asked for trust again.
+
+### What warrants a second pair of eyes
+
+Check the handling of asynchronous results when a user presses Stop during compilation, or closes a window waiting for a stream. The transport token prevents stale Play replies from changing the visible status.
+
+### What should be done in the future
+
+Add the final browser evidence and registration details to the guide.
+
+### Code review instructions
+
+Run `node ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-patchos/scripts/01-components.cjs /path/to/playwright` from the root after building. The test uses an offline browser context with its own IndexedDB.
+
+### Technical details
+
+The runtime counts function invocations. For the observed Studio run React invoked the Studio function nine times and Step 144 times. Sixteen controls per render explain the relationship. The table does not measure CPU time.

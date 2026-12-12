@@ -41,6 +41,9 @@ importers:
       '@go-go-golems/ctk-workbench':
         specifier: link:../compiler-toolkit/packages/workbench
         version: link:../compiler-toolkit/packages/workbench
+      '@lezer/common':
+        specifier: 1.5.2
+        version: 1.5.2
       '@lezer/highlight':
         specifier: ^1.2.3
         version: 1.2.3

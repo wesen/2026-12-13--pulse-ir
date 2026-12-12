@@ -1,3 +1,4 @@
+import type { SyntaxNode } from '@lezer/common'
 import { useEffect, useRef } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { EditorState, StateEffect, StateField } from '@codemirror/state'
@@ -202,7 +203,7 @@ export function Editor(props) {
           if (l < 1 || l > state.doc.lines) return
           const line = state.doc.line(l),
             pos = Math.min(line.to, line.from + s.cols[i] - 1)
-          let node = syntaxTree(state).resolveInner(pos, 1)
+          let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1)
           while (node && node.name !== 'CallExpression') node = node.parent
           spans.push(node ? { from: node.from, to: node.to } : line)
         })

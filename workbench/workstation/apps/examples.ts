@@ -1,156 +1,6 @@
-export const counter = `const { app, ui, act, t } = PatchSDK
-publish(app("local.counter").title("Counter").version("1.0.0")
- .window("main", { title:"Counter", width:360, height:260 })
- .ui("main", ui.model("main")
-   .state({ count:t.u32 }, { count:0 })
-   .on("up",act.event(t.unit).run(b =>
-     b.set("count",b.get("count").add(1))))
-   .view(v => v.column("root", {}, [
-     v.text("count", v.get("count").formatInt()),
-     v.button("plus","Increment").on("click","up")
-   ])))
- .build())`
-export const inventory = `const { app,ui,act,t }=PatchSDK
-const row=t.record({id:t.u32,name:t.string(80)})
-const rows=t.list(row,100)
-const form=ui.model("inventory")
- .state({changes:t.u32,text:t.string(80),rows,doc:t.string(64),rev:t.u32,next:t.u32,filter:t.string(80),status:t.string(256)},
-  {changes:0,text:"",doc:"",rev:0,next:3,filter:"",rows:[{id:1,name:"Synth cable"},{id:2,name:"Headphones"}],status:"Ready"})
-for(const key of ["text","filter"]) form.on(key,act.event(t.record({value:t.string(80)}))
- .run(b=>b.set(key,b.event.field("value"))))
-form.on("mount",act.event(t.unit).run(b=>b.request(b.cap("storage"),"watch",{}, {ok:"watching",error:"error"})))
-.on("watching",act.reply("directory/1","watch",t.unit).run(b=>b.subscribe(b.result,{key:"directory",handler:"changed"})))
-.on("changed",act.signal(t.unit).run(b=>b.set("changes",b.get("changes").add(1))))
-form.on("add",act.event(t.unit).run(b=>{
- b.if(b.get("text").length().gt(0), c=>{
-   c.set("rows",c.get("rows").append({name:c.get("text"),id:c.get("next")}))
-   c.set("next",c.get("next").add(1))
-   c.set("text","")
- })
-})).on("delete",act.event(row).run(b=>{
- b.request(b.cap("dialog"),"confirm",{message:"Remove item?"},
-   {ok:"confirmed",error:"error",capture:b.event})
-})).on("confirmed",act.reply("dialogs/1","confirm",row).run(b=>{
- b.if(b.result.field("confirmed"),c=>{
-   const all=c.get("rows")
-   c.each(all,100,(d,item,i)=>d.if(item.field("id").eq(d.capture.field("id")),
-     e=>e.set("rows",e.get("rows").remove(i))))
- })
-})).on("error",act.failure(t.unit).run(b=>b.set("status",b.event.field("message"))))
-form.on("save",act.event(t.unit).run(b=>{
- const opts={ok:"saved",error:"error"}
- const text=b.get("rows").json()
- b.if(b.get("doc").eq(""),c=>c.request(c.cap("storage"),"createFile",{name:"Inventory.json",text},opts),
- c=>c.request(c.cap("storage"),"write",{id:c.get("doc"),expectedRev:c.get("rev"),text},opts))
-})).on("saved",act.reply("directory/1","createFile",t.unit).run(b=>{
- b.set("doc",b.result.field("id"));b.set("rev",b.result.field("contentRev"));b.set("status","Saved")
-})).on("load",act.event(t.unit).run(b=>b.request(b.cap("storage"),"resolve",{base:"root",path:"Inventory.json"},{ok:"listed",error:"error"})))
-.on("listed",act.reply("directory/1","list",t.unit).run(b=>{
- b.request(b.cap("storage"),"readText",{id:b.result.field("id")},{ok:"loaded",error:"error"})
-})).on("loaded",act.reply("directory/1","readText",t.unit).run(b=>{
- b.set("rows",b.result.field("text").parse())
- b.set("doc",b.result.field("id"));b.set("rev",b.result.field("contentRev"));b.set("status","Loaded")
- b.each(b.get("rows"),100,(c,r)=>c.if(r.field("id").gte(c.get("next")),d=>d.set("next",r.field("id").add(1))))
-}))
-form.view(v=>v.column("content",{},[
- v.text("heading","Inventory"),v.text("updates",v.get("changes").formatInt().concat(" · directory updates")),
- v.row("entry",{},[v.input("item",v.get("text"),{label:"New item",max:80}).on("change","text").on("submit","add"),
-   v.button("add","Add").on("click","add")]),
- v.input("filter",v.get("filter"),{label:"Filter",max:80}).on("change","filter"),
- v.list("items",v.get("rows"),{keyBy:"id",max:100,item:r=>
-   v.when(r.field("name").lower().contains(v.get("filter").lower()),v.row("item",{},[
-     v.text("label",r.field("name")),v.button("remove","Remove").on("click","delete",r)
-   ]))}),
- v.row("actions",{},[v.button("save","Save").on("click","save"),v.button("load","Load").on("click","load"),v.text("status",v.get("status"))])
-]))
-publish(app("local.inventory").title("Inventory")
- .window("main",{title:"Inventory"})
- .require("storage",{iface:"directory/1",source:"builtin:files",rights:["watch","resolve","readText","createFile","write"]})
- .require("dialog",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
- .ui("main",form).build())`
-export const synth = `const {app,ui,act,t,score}=PatchSDK
-const step=t.record({id:t.u32,midi:t.u32,on:t.bool})
-const line=[36,43,48,39,36,51,43,46,41,48,53,44,39,46,51,43]
-const notes=line.map((midi,i)=>({id:i+1,midi,on:i%4!==3}))
-const display=PatchSDK.frame.program("Scope")
- .input("samples",t.list(t.f32,128)).limits({maxWork:4000,maxCommands:130})
- .draw(b=>b.pairs(b.input.field("samples"),128,({a,next,i,count})=>{
-  const x=k=>k.toF32().mul(b.width).div(count.sub(1).toF32())
-  const y=k=>b.height.mul(k.clamp(-1,1).mul(-.45).add(.5))
-  b.line(x(i),y(a),x(i.add(1)),y(next),{color:"#85e3ca",width:1.6})
- }))
-const pattern=score.program("Pulse line").ticksPerBeat(480)
- .limits({maxTicks:3840,maxNotes:16,maxWork:2000})
- .generate(b=>b.repeat(16,16,(c,i)=>{
-   const row=c.params.notes.atProven(i)
-   c.if(row.field("on"),d=>d.emitNote({tick:i.mul(240),duration:210,
-    midi:row.field("midi"),velocity:c.choose(i.and(3).eq(0),.85,.58),wave:c.params.wave}))
- }))
-const m=ui.model("instrument").state({
- notes:t.array(step,16),wave:t.string(12),tone:t.f32,bpm:t.u32,status:t.string(512)
-},{notes,wave:"saw",tone:.22,bpm:112,status:"Ready"})
-const reply={ok:"ready",error:"error",latest:"transport"}
-m.on("play",act.event(t.unit).run(b=>{
- b.set("status","Preparing…")
- b.request(b.cap("audio"),"play",{score:b.program("line"),params:{notes:b.get("notes"),wave:b.get("wave")},tone:b.get("tone"),bpm:b.get("bpm")},reply)
-})).on("stop",act.event(t.unit).run(b=>b.request(b.cap("audio"),"stop",{},reply)))
-.on("ready",act.reply("synth/1","play",t.unit).run(b=>b.set("status",b.result.field("status"))))
-.on("error",act.failure(t.unit).run(b=>b.set("status",b.event.field("message"))))
-for(const [key,type] of Object.entries({tone:t.f32,bpm:t.u32,wave:t.string(12)}))
- m.on(key,act.event(t.record({value:type})).run(b=>{
- b.set(key,b.event.field("value"))
- if(key==="tone")b.send(b.cap("audio"),"setParam",{value:b.get(key)})
- else b.set("status","Press Play to apply")
- }))
-m.on("edit",act.event(step).run(b=>{
- b.set("notes",b.get("notes").replace(b.event.field("id").sub(1),b.event))
- b.set("status","Press Play to apply")
-}))
-m.view(v=>v.column("panel",{},[
- v.row("transport",{},[v.text("status",v.get("status")),
- v.button("play","▶ Play",{active:true}).on("click","play"),v.button("stop","Stop").on("click","stop")]),
- v.surface("waveform",v.program("display")),
- v.row("settings",{},[
- v.select("wave",v.get("wave"),["saw","square","triangle","sine"],{label:"Wave"}).on("change","wave"),
- v.slider("tempo",v.get("bpm"),{label:"BPM",min:60,max:190}).on("change","bpm"),
- v.slider("tone",v.get("tone"),{label:"Tone",min:.01,max:1,step:.01}).on("change","tone")]),
- v.text("help","STEP   /   Toggle the gate above each MIDI pitch"),
- v.list("notes",v.get("notes"),{columns:8,keyBy:"id",max:16,item:r=>{
- const id=r.field("id"),midi=r.field("midi"),on=r.field("on")
- return v.column("step",{},[
- v.button("gate",id.formatInt(),{active:on}).on("click","edit",{id,midi,on:on.not()}),
- v.input("pitch",midi,{type:"number",min:0,max:127,ariaLabel:"Pitch"}).on("change","edit",{id,midi:v.event("value"),on})
- ])
- }})
-]))
-publish(app("local.studio").title("Synth Studio").window("main",{title:"Synth Studio",width:880,height:564})
- .require("audio",{iface:"synth/1",source:"builtin:synth",rights:["scope","play","stop","setParam"]})
- .program("display",display).program("line",pattern).ui("main",m).build())`
-const toolkit = `const {app,ui,brush,pipe,t}=PatchSDK
-const cross=brush.program("Cross").footprint({maxRadius:64})
- .pixel(({dx,dy,math,params})=>{
- const a=math.min(math.abs(dx),math.abs(dy)).lte(params.radius.div(4))
- return math.rgba(...["r","g","b"].map(k=>params.color.field(k)),a)
- })
-const images=pipe.program("Pictures").import("dir",t.cap("directory/1"),["list"])
- .from(b=>b.pages("dir","list",{all:true,limit:100}))
- .filter(r=>r.field("mime").startsWith("image/"))
- .map(r=>({name:r.field("name"),bytes:r.field("size")}))
- .take(20).collect({max:20}).limits({maxRows:10000,maxRequests:100,maxBytes:65536})
-publish(app("local.art").title("Art Tools").window("main",{title:"Art Tools",width:410,height:215})
- .program("Cross",cross).program("Pictures",images)
- .ui("main",ui.model("info").state({},{}).view(v=>v.column("info",{},[
- v.text("title","Art Tools"),v.text("usage","Launch Paint for the Cross brush or open Terminal and choose Pictures.")
- ]))).build())`
-export const viewExamples = {
-  'Art Tools': toolkit,
-  Counter: counter,
-  Inventory: inventory,
-  'Synth Studio': synth,
-}
-
+import { instrumentPrograms, viewExamples } from './views'
 export const examples = {
-  ...viewExamples,
+  'Art Tools': viewExamples['Art Tools'],
   Counter: `const { app } = PatchSDK
 publish(app("local.counter").title("Counter")
   .window("main", { title: "Counter", width: 360, height: 260 })
@@ -167,5 +17,170 @@ function Counter() {
   </div>
 }
 publish(Counter)
+\`).build())`,
+  Inventory: `const { app } = PatchSDK
+publish(app("local.inventory").title("Inventory")
+  .window("main", { title:"Inventory", width:640, height:490 })
+  .require("storage", { iface:"directory/1", source:"builtin:files",
+    rights:["watch","resolve","readText","createFile","write"] })
+  .require("dialog", { iface:"dialogs/1", source:"builtin:dialogs", rights:["confirm"] })
+  .react("main", \`
+const { useState, useEffect, useRef } = React
+
+function Inventory({ os }) {
+  const [rows, setRows] = useState([{id:1, name:"Synth cable"}, {id:2, name:"Headphones"}])
+  const [text, setText] = useState("")
+  const [filter, setFilter] = useState("")
+  const [status, setStatus] = useState("Ready")
+  const [changes, setChanges] = useState(0)
+  const next = useRef(3)
+  const doc = useRef(null)
+  const busy = status === "Loading…" || status === "Saving…"
+
+  useEffect(() => os.watch("storage", "watch", () => setChanges(n => n+1)), [os])
+
+  function add() {
+    if (!text.trim() || rows.length >= 100) return
+    setRows(rows.concat({id:next.current++, name:text.trim()}))
+    setText("")
+    setStatus("Edited")
+  }
+  function remove(row) {
+    os.call("dialog", "confirm", {message:"Remove " + row.name + "?"})
+      .then(reply => {
+        if (reply.confirmed) {
+          setRows(list => list.filter(item => item.id !== row.id))
+          setStatus("Edited")
+        }
+      }).catch(report)
+  }
+  function report(e) { setStatus(String(e)) }
+  function save() {
+    setStatus("Saving…")
+    const text = JSON.stringify(rows)
+    const file = doc.current
+    const request = file
+      ? os.call("storage", "write", {id:file.id, expectedRev:file.contentRev, text})
+      : os.call("storage", "createFile", {name:"Inventory.json", text})
+    request.then(result => {
+      doc.current = result
+      setStatus("Saved")
+    }).catch(report)
+  }
+  function load() {
+    setStatus("Loading…")
+    os.call("storage", "resolve", {base:"root", path:"Inventory.json"})
+      .then(file => os.call("storage", "readText", {id:file.id}))
+      .then(file => {
+        const list = JSON.parse(file.text)
+        const ids = new Set()
+        if (!Array.isArray(list) || list.length > 100) throw Error("Invalid inventory")
+        list.forEach(item => {
+          if (!Number.isSafeInteger(item.id) || ids.has(item.id) ||
+              typeof item.name !== "string" || item.name.length > 80) throw Error("Invalid inventory item")
+          ids.add(item.id)
+        })
+        next.current = list.reduce((n, item) => Math.max(n, item.id+1), 1)
+        doc.current = file
+        setRows(list)
+        setStatus("Loaded")
+      }).catch(report)
+  }
+
+  const shown = rows.filter(row => row.name.toLowerCase().includes(filter.toLowerCase()))
+  return <div className="page inventory">
+    <div className="bar">
+      <strong>Inventory.json</strong><i/>
+      <button disabled={busy} onClick={load}>Load</button>
+      <button disabled={busy} className="primary" onClick={save}>Save</button>
+    </div>
+    <div className="line entry">
+      <input aria-label="New item" placeholder="New item" maxLength={80} value={text}
+        onChange={e => setText(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter" && !busy) add() }}/>
+      <button disabled={busy || !text.trim() || rows.length >= 100} onClick={add}>Add</button>
+      <input aria-label="Filter" placeholder="Filter items" value={filter}
+        onChange={e => setFilter(e.target.value)}/>
+    </div>
+    <div className="fill">
+      {shown.map(row => <div key={row.id} className="line item">
+        <small>#{row.id}</small>{row.name}<i/>
+        <button disabled={busy} onClick={() => remove(row)}>Remove</button>
+      </div>)}
+      {!shown.length && <p>No matching items</p>}
+    </div>
+    <output className="line"><b>{status}</b><i/>{shown.length} / {rows.length} items · {changes} directory updates</output>
+  </div>
+}
+publish(Inventory)
+\`).build())`,
+
+  'Synth Studio': `${instrumentPrograms}
+publish(app("local.studio").title("Synth Studio")
+  .window("main", { title:"Synth Studio", width:880, height:564 })
+  .require("audio", { iface:"synth/1", source:"builtin:synth",
+    rights:["scope","play","stop","setParam"] })
+  .program("display", display).program("line", pattern)
+  .react("main", \`
+const { useState, useRef } = React
+const initial = \${JSON.stringify(notes)}
+
+function Step({ note, edit }) {
+  return <div className="layout column">
+    <button aria-pressed={note.on} className={note.on ? "primary" : ""}
+      onClick={() => edit({on:!note.on})}>{note.id}</button>
+    <input type="number" aria-label="Pitch" min={0} max={127} value={note.midi}
+      onChange={e => edit({midi:e.target.value === "" ? "" : Number(e.target.value)})}/>
+  </div>
+}
+
+function Studio({ os }) {
+  const [notes, setNotes] = useState(initial)
+  const [wave, setWave] = useState("saw")
+  const [bpm, setBpm] = useState(112)
+  const [tone, setTone] = useState(0.22)
+  const [status, setStatus] = useState("Ready")
+  const transport = useRef(0)
+  function send(method) {
+    const token = ++transport.current
+    const args = method === "play"
+      ? {score:os.program("line"), params:{notes,wave}, tone, bpm} : {}
+    setStatus(method === "play" ? "Preparing…" : "Stopping…")
+    os.call("audio", method, args).then(reply => {
+      if (transport.current === token) setStatus(reply.status)
+    }).catch(e => { if (transport.current === token) setStatus(String(e)) })
+  }
+  function edit(id, patch) {
+    setNotes(rows => rows.map(row => row.id === id ? {...row, ...patch} : row))
+    setStatus("Press Play to apply")
+  }
+  function changeTone(value) {
+    setTone(value)
+    os.call("audio", "setParam", {value}).catch(e => setStatus(String(e)))
+  }
+  const valid = notes.every(n => Number.isInteger(n.midi) && n.midi >= 0 && n.midi <= 127)
+  return <div className="package instrument">
+    <div className="line">
+      <button className="primary" disabled={!valid} onClick={() => send("play")}>▶ Play</button>
+      <button onClick={() => send("stop")}>Stop</button>
+      <i/><small>{valid ? status : "Enter MIDI pitches from 0 to 127"}</small>
+    </div>
+    <os.Scope name="display"/>
+    <div className="layout row">
+      <label>Wave<select value={wave} onChange={e => {setWave(e.target.value);setStatus("Press Play to apply")}}>
+        {["saw","square","triangle","sine"].map(w => <option key={w}>{w}</option>)}
+      </select></label>
+      <label>BPM<input type="range" min={60} max={190} value={bpm}
+        onChange={e => {setBpm(Number(e.target.value));setStatus("Press Play to apply")}}/><b>{bpm}</b></label>
+      <label>Tone<input type="range" min={0.01} max={1} step={0.01} value={tone}
+        onChange={e => changeTone(Number(e.target.value))}/><b>{tone.toFixed(2)}</b></label>
+    </div>
+    <small>16 STEPS &nbsp; / &nbsp; Toggle a gate above its MIDI pitch</small>
+    <div className="matrix">{notes.map(note =>
+      <Step key={note.id} note={note} edit={patch => edit(note.id, patch)}/>
+    )}</div>
+  </div>
+}
+publish(Studio)
 \`).build())`,
 }

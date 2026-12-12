@@ -1091,3 +1091,52 @@ header b {
   color: var(--violet);
   overflow-wrap: anywhere;
 }
+
+.inventory .entry,
+.inventory .item,
+.inventory .bar {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.inventory .entry {
+  background: var(--soft);
+}
+.inventory .entry input:first-child {
+  flex: 1;
+}
+.inventory .entry input:last-child {
+  width: 34%;
+  margin-left: 10px;
+}
+.inventory .item small {
+  width: 5ch;
+}
+.inventory .item {
+  overflow-wrap: anywhere;
+}
+.inventory .item:hover {
+  background: var(--soft);
+}
+.inventory .item button {
+  font-size: 12px;
+}
+.inventory .item button:hover {
+  color: var(--accent);
+}
+.inventory output b {
+  color: var(--green);
+}
+.instrument .matrix {
+  grid-template-columns: repeat(8, minmax(65px, 1fr));
+}
+.instrument .row {
+  justify-content: space-between;
+}
+.instrument .row label:not(:first-child) {
+  flex: 1;
+  margin-left: 14px;
+}
+.instrument .row b {
+  font: 13px var(--font-code);
+  min-width: 4ch;
+}

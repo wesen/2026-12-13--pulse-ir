@@ -14,6 +14,7 @@ for (const file of [
   'os/kernel.ts',
   'os/compile.ts',
   'audio.ts',
+  'bytecode.ts',
   'pulse/processor.worklet.mjs',
 ])
   modules[file] = await readFile(file, 'utf8')

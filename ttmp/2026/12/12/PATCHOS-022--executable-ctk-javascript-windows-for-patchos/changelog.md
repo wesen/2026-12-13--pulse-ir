@@ -15,3 +15,7 @@ Added offline JSX compilation, verified CTK transport and checks for stored exec
 ## 2026-12-12
 
 Added trusted CTK React sessions, grant-scoped calls, program-aware mount requests and live instruction inspection. Verified independent Counter launches.
+
+## 2026-12-12
+
+Ported Inventory and Synth Studio, added mixed JSX editing, retained View IR examples and verified real service routes plus package round trips in offline Chrome.

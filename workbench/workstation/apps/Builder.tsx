@@ -1,7 +1,14 @@
-import { PackageData } from './Data'
-import { useState } from 'react'
-import { examples } from './examples'
 import { Editor } from '../../Editor'
+import { packageLanguage, PackageData } from './Data'
+import { useState } from 'react'
+import { examples as shipped } from './examples'
+import { viewExamples } from './views'
+const examples = {
+  ...shipped,
+  'Counter · View IR': viewExamples.Counter,
+  'Inventory · View IR': viewExamples.Inventory,
+  'Synth Studio · View IR': viewExamples['Synth Studio'],
+}
 export function Builder({ ctx }) {
   const [code, edit] = useState(ctx.input?.source ?? examples.Counter)
   const [bundle, set] = useState<any>()
@@ -27,6 +34,7 @@ export function Builder({ ctx }) {
       )
     } catch (e) {
       set(null)
+      toggle(false)
       note(String(e))
     }
   }
@@ -76,6 +84,7 @@ export function Builder({ ctx }) {
                 run(async () => {
                   if (f.size > 2097152) throw Error('Package too large')
                   const b = await ctx.verify(JSON.parse(await f.text()))
+                  edit(b.source ?? '')
                   toggle(true)
                   return b
                 })
@@ -92,6 +101,7 @@ export function Builder({ ctx }) {
         ) : (
           <Editor
             js
+            language={packageLanguage}
             preset="app"
             text={code}
             edit={change}

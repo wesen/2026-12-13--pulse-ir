@@ -3,22 +3,73 @@ import { presentations } from './apps/listings'
 import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
-import { broker, connect, verify, instance } from './runtime'
-import { viewExamples as examples } from './apps/examples'
+import { broker, connect, verify, instance, size } from './runtime'
+import { examples } from './apps/examples'
+import { compileComponent } from './jsx'
+import { startReact } from './ReactSession'
+import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
 for (const [name, code] of Object.entries(examples)) {
+  let bundle
+  new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => (bundle = b))
+  const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
+  if (!component) continue
+  component.wire = compileComponent(component.wire.jsx)
+  const pkg = verify(JSON.parse(JSON.stringify(bundle)))
+  const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
+  const api = connect(name, pkg.manifest.requires)
+  const session = startReact({ executable, bundle: pkg, input: null, api })
+  const compiled = session.inspect()
+  assert(
+    compiled.calls.length === component.wire.functions.length,
+    'Missing translated function',
+  )
+  assert(
+    presentations(executable)[0].lines.some((l) =>
+      l.text.includes('CreateClosure'),
+    ),
+    'Missing JS listing',
+  )
+  assert(
+    presentations(compiled.ign).length === compiled.calls.length,
+    'Missing ign listing',
+  )
+  console.log(
+    name,
+    compiled.calls.length,
+    'functions',
+    size(component.wire),
+    'wire bytes',
+  )
+  session.close()
+  api.close()
+}
+for (const [name, code] of Object.entries(viewExamples)) {
   let bundle: any
   new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => {
     bundle = verify(b)
   })
   const report = analyze(bundle, bundle.models[0])
-  const sections=presentations(bundle)
-  assert(sections.length===bundle.programs.length, name+' missing program listings')
-  if(name==='Synth Studio'){
-    const score = bundle.programs.find(p=>p.dialect==='score/1')
-    const input=presentations({score,bpm:120})
-    assert(input.some(s=>s.path==='$.score'&&s.lines.some(l=>l.text.includes('score.emitNote'))),'Missing nested score')
-    assert(input.some(s=>s.lines.some(l=>l.text.includes('$.bpm = 120'))),'Missing request data')
+  const sections = presentations(bundle)
+  assert(
+    sections.length === bundle.programs.length,
+    name + ' missing program listings',
+  )
+  if (name === 'Synth Studio') {
+    const score = bundle.programs.find((p) => p.dialect === 'score/1')
+    const input = presentations({ score, bpm: 120 })
+    assert(
+      input.some(
+        (s) =>
+          s.path === '$.score' &&
+          s.lines.some((l) => l.text.includes('score.emitNote')),
+      ),
+      'Missing nested score',
+    )
+    assert(
+      input.some((s) => s.lines.some((l) => l.text.includes('$.bpm = 120'))),
+      'Missing request data',
+    )
   }
   if (name === 'Counter') {
     assert(

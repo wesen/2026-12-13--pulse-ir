@@ -23,6 +23,7 @@
     "@go-go-golems/ctk-backend": "link:../compiler-toolkit/packages/backend",
     "@go-go-golems/ctk-mid": "link:../compiler-toolkit/packages/mid",
     "@go-go-golems/ctk-workbench": "link:../compiler-toolkit/packages/workbench",
+    "@lezer/common": "1.5.2",
     "@lezer/highlight": "^1.2.3",
     "@noble/hashes": "^2.5.0",
     "@reduxjs/toolkit": "^2.16.0",

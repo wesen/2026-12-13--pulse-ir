@@ -1,4 +1,5 @@
-import { javascript } from '@codemirror/lang-javascript'
+import { jsxLanguage } from '@codemirror/lang-javascript'
+import { parseMixed } from '@lezer/common'
 import { InstructionText } from '../../Trace'
 import { presentations, type Section } from './listings'
 import { memo, useMemo, useState } from 'react'
@@ -6,7 +7,23 @@ import { stringify } from 'yaml'
 import { yamlLanguage } from '@codemirror/lang-yaml'
 import { styleTags, tags } from '@lezer/highlight'
 import { Editor } from '../../Editor'
-const jsxMode = javascript({ jsx: true })
+// In a package the outer script is JS, while the .react argument is JSX.
+// The same language also handles standalone JSX from a live window.
+export const packageLanguage = jsxLanguage.configure({
+  wrap: parseMixed((node, input) => {
+    if (node.name !== 'TemplateString') return null
+    const prop = node.node.parent?.prevSibling?.lastChild
+    if (
+      prop?.name !== 'PropertyName' ||
+      input.read(prop.from, prop.to) !== 'react'
+    )
+      return null
+    return {
+      parser: jsxLanguage.parser,
+      overlay: [{ from: node.from + 1, to: node.to - 1 }],
+    }
+  }),
+})
 export const yamlMode = yamlLanguage.configure({
   props: [
     styleTags({
@@ -35,7 +52,7 @@ const Source = memo(function Source({
     <div className="editor code-view">
       <Editor
         js={js}
-        language={js ? jsxMode : yamlMode}
+        language={js ? packageLanguage : yamlMode}
         label={js ? 'Inspected code' : 'YAML'}
         preset={js ? 'inspect' : 'yaml'}
         text={text}
