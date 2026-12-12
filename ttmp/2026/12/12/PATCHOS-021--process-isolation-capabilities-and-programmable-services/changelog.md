@@ -31,3 +31,7 @@ Ticket closed
 ## 2026-12-12
 
 Verified all fourteen published screenshots and the final desktop preview.
+
+## 2026-12-12
+
+Follow-up 0e18a27 and 9ff7a74. Trace immediate callers, resolve mounted programs and toggle CTK listings with YAML. Recorded an isolated CTK React probe.
