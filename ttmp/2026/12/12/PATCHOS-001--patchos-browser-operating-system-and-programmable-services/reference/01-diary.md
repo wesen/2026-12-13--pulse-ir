@@ -70,3 +70,14 @@ Compare sections 1, 2 and 15 of the imported handoff to the index. Inspect workb
 ### Technical details
 
 The immutable input is sources/patchos-design.md. Recheck it with cmp against the download. No workbench code changed in this step.
+
+## Step 2. Organize the implementation series
+
+**User prompt (verbatim)**
+
+Ok, create the tickets, create design docs, then implement each one after the other, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill).
+
+After each ticket,  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill).
+ Commit and push the bsidian vault when done (go-go-parc vault).
+
+The new instruction authorizes the full series. Keep the original handoff in one place and link each design to its relevant sections. Start from e80cff2.
