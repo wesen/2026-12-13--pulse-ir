@@ -1,7 +1,7 @@
 ---
 Title: PatchOS browser operating system and programmable services
 Ticket: PATCHOS-001
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -18,7 +18,7 @@ RelatedFiles:
       Note: Revision ownership
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:09:00.974296106-05:00
+LastUpdated: 2026-12-12T13:49:42.421201361-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -52,3 +52,15 @@ Start with a counter that exercises real messaging and revocation. Next make Pla
 - [PATCHOS-011 · Coding agent and Slop integration](../PATCHOS-011--coding-agent-and-slop-integration/index.md)
 - [PATCHOS-012 · Application browser and runnable problems](../PATCHOS-012--application-browser-and-runnable-problems/index.md)
 - [PATCHOS-013 · JavaScript builders and editable melodies](../PATCHOS-013--javascript-builders-and-editable-melodies/index.md)
+
+## Integrated result
+
+Build with `cd workbench && pnpm os`. Open `workbench/dist/patchos.html` from the repository root. See [the operator guide](../../../../../workbench/os/README.md) and [the illustrated technical report](https://github.com/go-go-golems/go-go-parc/blob/main/Projects/2026/12/12/PROJECT%20REPORT%20-%20PATCHOS-001%20A%20programmable%20audio%20desktop%20-%20A%20Technical%20Deep%20Dive.md). The report links all twelve implementation chapters.
+
+## Which parts of the sequencer are programmable?
+
+Two adjacent controls use different update paths. The Tone slider is a widget in ui/1. The trusted React renderer in `workbench/os/view.tsx` turns that declaration into a range input. Moving it sends a named event to the installed handler. The handler sets local tone and emits SetTone. The grant determines whether Synth can receive that request. A user can edit the widget label or handler and install that change independently of the score.
+
+The row of pitch selectors belongs to the host. `workbench/os/studio.tsx` looks for a widget bound to Play and conditionally mounts `Melody.tsx`. That React component reads the plan and calls a host editing function to apply a score revision. The score controls the number of steps and their musical content. The UI program has no instruction for constructing the grid or handling a pitch selection. The tempo buttons, master gain and bypass also belong to the host. The Pair counter example removes the Play binding and therefore hides the grid. This is a convention in the desktop code, not an instruction in the UI language.
+
+A practical way to see the distinction is to change the label of the Play button while keeping its handler name. The button caption changes, the sequencer remains visible, and the same Play request appears in System Inspector. Then change a pitch. The score revision advances while the UI revision stays constant.
