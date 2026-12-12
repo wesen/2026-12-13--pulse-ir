@@ -365,3 +365,32 @@ article code {
     font-size: 10px;
   }
 }
+.diff del,
+.diff ins {
+  display: block;
+  text-decoration: none;
+  padding: 5px;
+  border-left: 3px solid;
+}
+.diff del {
+  color: var(--rust);
+  background: var(--linked);
+}
+.diff ins {
+  color: var(--green);
+  background: var(--focus);
+}
+article pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.controlLink {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: bold;
+  color: var(--blue);
+}
+.controlLink:hover {
+  text-decoration: underline;
+}

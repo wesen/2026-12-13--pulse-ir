@@ -129,24 +129,8 @@ export function compile(values: Record<string, any> = {}) {
     compiler.postMessage({ type: 'install', id, wire: text })
     return
   }
-  const setup =
-    prefix +
-    '\nconst api=self.createPulse(' +
-    (prefix.split('\n').length + 1) +
-    ',' +
-    JSON.stringify(values) +
-    ',' +
-    rate +
-    ');const pulse=api.pulse;\n'
-  const code =
-    setup +
-    text +
-    '\n;postMessage({built:api.finish()});self.onmessage=e=>postMessage({docs:api.describe(e.data,' +
-    rate +
-    ')});\n//# sourceURL=pulse-draft.js'
-  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
-  const w = (author = new Worker(url))
-  URL.revokeObjectURL(url)
+  const { w, setup } = spawnAuthor(text, values)
+  author = w
   let built = false
   w.onerror = (e) => {
     if (w !== author) return
@@ -221,10 +205,14 @@ export async function boot() {
   }
   select(0)
 }
-export function measure(samples: Float32Array, profile: boolean) {
+export function measure(
+  samples: Float32Array,
+  profile: boolean,
+  source: string,
+) {
   const { id, values } = getState()
   compiler.postMessage(
-    { id, type: 'measure', samples, profile, rate, values },
+    { id, type: 'measure', samples, profile, rate, values, source },
     [samples.buffer],
   )
 }
@@ -234,3 +222,64 @@ window.addEventListener('keydown', (e) => {
     compile()
   }
 })
+
+function spawnAuthor(text: string, values: Record<string, any>) {
+  const setup =
+    prefix +
+    '\nconst api=self.createPulse(' +
+    (prefix.split('\n').length + 1) +
+    ',' +
+    JSON.stringify(values) +
+    ',' +
+    rate +
+    ');const pulse=api.pulse;\n'
+  const code =
+    setup +
+    text +
+    '\n;postMessage({built:api.finish()});self.onmessage=e=>postMessage({docs:api.describe(e.data,' +
+    rate +
+    ')});\n//# sourceURL=pulse-draft.js'
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+  const w = new Worker(url)
+  URL.revokeObjectURL(url)
+
+  return { w, setup }
+}
+
+// Preview is a separate request on the same compiler. Never replace the
+// installed artifact or send the proposed module to the audio graph.
+export function preview(
+  text: string,
+  signal: AbortSignal,
+  done: (text: string) => void,
+) {
+  const { js, values } = getState()
+  const { port1, port2 } = new MessageChannel()
+  let candidate: Worker | undefined
+  function close() {
+    candidate?.terminate()
+    port1.close()
+  }
+  signal.addEventListener('abort', close, { once: true })
+  port1.onmessage = ({ data }) => {
+    close()
+    done(data)
+  }
+  function send(built) {
+    candidate?.terminate()
+    const { wire, controls, initial, watches } = built
+    compiler.postMessage(
+      { type: 'preview', wire, controls, initial, watches },
+      [port2],
+    )
+  }
+  if (!js) return send({ wire: text })
+  candidate = spawnAuthor(text, values).w
+  candidate.onmessage = ({ data }) => {
+    if (data.built) send(data.built)
+  }
+  candidate.onerror = (e) => {
+    close()
+    done(e.message)
+  }
+}

@@ -41,3 +41,9 @@ const html = page.replace(
 await mkdir('dist', { recursive: true })
 await writeFile('dist/pulse.html', html)
 console.log('dist/pulse.html', Buffer.byteLength(html), 'bytes')
+await mkdir('dist/slop', { recursive: true })
+await writeFile('dist/slop/app.json', await readFile('app.json'))
+await writeFile(
+  'dist/slop/pulse.html',
+  html.replace("connect-src 'none'", "connect-src 'self'"),
+)

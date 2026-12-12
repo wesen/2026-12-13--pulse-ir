@@ -1,5 +1,5 @@
 import * as wire from './pulse/programs.mjs'
-import { OPS } from './pulse/src/model.mjs'
+import { OPS, PROFILE } from './pulse/src/model.mjs'
 import type { Site, Control } from './inspection'
 
 type Lambda = (x: any, ctx?: any) => any
@@ -56,6 +56,7 @@ class Documented {
   }
 }
 class Parameter extends Documented {
+  declaration = new Error().stack
   spec: any = { min: 0, max: 1, step: 0.01 }
   structural = false
   slider(min, max) {
@@ -138,10 +139,12 @@ class Method extends Documented {
   }
   fn: Function
 }
-class Fragment {
+class Fragment extends Documented {
   methods = {}
   method(type, key, setup) {
-    this.methods[key] = configure(new Method(), setup)
+    const method = configure(new Method(), setup)
+    method.type = type
+    this.methods[key] = method
     return this
   }
   extend(type, methods) {
@@ -161,10 +164,14 @@ class Definition extends Documented {
   constructor(public title: string) {
     super()
   }
-  input() {
+  inputs = new Map<string, string>()
+  outputs = new Map<string, string>()
+  input(name, type = 'f32') {
+    this.inputs.set(name, type)
     return this
   }
-  output() {
+  output(name, type = 'f32') {
+    this.outputs.set(name, type)
     return this
   }
   param(name, fn) {
@@ -182,6 +189,37 @@ class Definition extends Documented {
   with(fragment) {
     Object.assign(this.methods, fragment.methods)
     return this
+  }
+  processor(name, part) {
+    return this.use(name, part)
+  }
+  patch(connect) {
+    // Compose the chosen mono chain into the same per-sample builder.
+    return this.process(({ components, input, output }) => {
+      const sink = Symbol('output')
+      const link = (signal) => ({
+        connect: (destination) => {
+          if (destination === sink) {
+            output.write(signal)
+            return
+          }
+          const def = this.parts.get(destination)
+          if (!def || def.inputs.size !== 1 || def.outputs.size !== 1)
+            throw Error('A patch processor needs one declared input and output')
+          const result = components[destination]({
+            [[...def.inputs.keys()][0]]: signal,
+          })
+          return link(result[[...def.outputs.keys()][0]])
+        },
+      })
+      connect({
+        sources: { input: link(input.read()) },
+        processors: Object.fromEntries(
+          [...this.parts.keys()].map((k) => [k, k]),
+        ),
+        output: sink,
+      })
+    })
   }
   process(fn) {
     this.body = fn
@@ -207,6 +245,12 @@ const methods = {
   ...Object.fromEntries(Object.keys(OPS).map((k) => [k, k])),
 }
 export const reference = {
+  project: 'Group .processor(name, component) instances in a mono .patch().',
+  patch: 'Connect sources.input to named processors and output.',
+  use: 'Instantiate a named component with independent state.',
+  ringBuffer: 'Power-of-two delay storage. Read oldest() and push(sample).',
+  smooth: 'Smooth a live control over a time constant in milliseconds.',
+  choice: 'Choose a compile-time value from an array.',
   program: 'Declare a processor by name.',
   param: 'Declare a live slider or a structural choice.',
   slider: 'slider(min, max) · numerical control',
@@ -257,6 +301,7 @@ export function author(
   let root: Definition, sequence: any, raw: any, voice: Lambda
   const docs = new Map<string, Documented>()
   const pulse = {
+    project: (name: string) => (root = new Definition(name)),
     program: (name: string) => (root = new Definition(name)),
     component: (name: string) => new Definition(name),
     fragment: () => new Fragment(),
@@ -362,9 +407,9 @@ export function author(
     const entry = block,
       main = wire.fn('process', [], 'unit', entry)
     let fn = main
-    const site = (): Site => {
+    const site = (stack = new Error().stack): Site => {
       const frames = [
-        ...(new Error().stack ?? '').matchAll(/pulse-draft\.js:(\d+):(\d+)/g),
+        ...(stack ?? '').matchAll(/pulse-draft\.js:(\d+):(\d+)/g),
       ].filter((m) => Number(m[1]) > prefix)
       return {
         lines: frames.map((m) => Number(m[1]) - prefix),
@@ -382,7 +427,7 @@ export function author(
       ) {
         super()
         for (const [k, m] of Object.entries(registry) as any)
-          this[k] = (...args) => m.fn.call(this, ...args)
+          if (m.type === type) this[k] = (...args) => m.fn.call(this, ...args)
       }
       [Symbol.toPrimitive]() {
         throw Error(
@@ -531,7 +576,7 @@ export function author(
       function arm(f) {
         const start = n,
           entry = wire.block(uid(), [], [], wire.ret()),
-          args:any[] = [],
+          args: any[] = [],
           cache = new Map()
         block = entry
         fn.blocks.push(block)
@@ -600,7 +645,7 @@ export function author(
         else {
           c.slot = alloc('f32', 1)
           if (c.smoothing) {
-            const previous:any = storage(new Memory().initial(c.value))
+            const previous: any = storage(new Memory().initial(c.value))
             smoothers.push(() => {
               const next = previous
                 .read()
@@ -611,19 +656,28 @@ export function author(
               previous.write(next)
               params[key] = next
             })
-          } else if (controls.filter((c) => c.slot).length >= 10) {
+          } else if (
+            controls.filter((c) => c.slot).length >=
+            PROFILE.maxParams - 2
+          ) {
             Object.defineProperty(params, key, {
               enumerable: true,
               get: () => read(c.slot, index(0)),
             })
-          } else params[key] = read(c.slot, index(0))
+          } else {
+            params[key] = read(c.slot, index(0))
+            Object.assign(params[key].at, site(p.declaration), {
+              label: name,
+              doc: p.description,
+            })
+          }
         }
         controls.push(c)
       }
       for (const [name, f] of def.states) {
         const m = configure(new Memory(), f, { params })
         state[name] = storage(m)
-        docs.set(instance + '.' + name, m)
+        docs.set(instance ? instance + '.' + name : name, m)
       }
       for (const [key, part] of def.parts) {
         const label = instance ? instance + '.' + key : key
@@ -631,6 +685,10 @@ export function author(
         components[key] = (args) => {
           const old = path
           path = label
+          for (const [key, type] of part.inputs) {
+            if (args[key]?.type !== type)
+              throw Error(label + ' expects ' + key + ': ' + type)
+          }
           const result = part.body({
             ...sub,
             input: args,
@@ -641,6 +699,10 @@ export function author(
               ),
             },
           })
+          for (const [key, type] of part.outputs) {
+            if (result?.[key]?.type !== type)
+              throw Error(label + ' must return ' + key + ': ' + type)
+          }
           path = old
           return result
         }

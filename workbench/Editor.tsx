@@ -39,7 +39,7 @@ const style = HighlightStyle.define([
 ])
 // Read actual JSON property positions, including compact or reordered objects.
 function wireSites(state: EditorState) {
-  const map = new Map<string, ReturnType<typeof syntaxTree>["topNode"]>()
+  const map = new Map<string, ReturnType<typeof syntaxTree>['topNode']>()
   const tree =
     ensureSyntaxTree(state, state.doc.length, 100) ?? syntaxTree(state)
   const prop = (obj, k) =>

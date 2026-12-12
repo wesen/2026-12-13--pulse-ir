@@ -137,4 +137,33 @@ pulse.program("Bass filter")
     })
   })`,
   },
+  {
+    name: 'Patch / edge',
+    note: 'A differentiator followed by a level stage. Open Graph → Patch to visit each component.',
+    code: `const edge = pulse.component("Difference")
+  .input("x").output("y")
+  .state("last", s => s.f32())
+  .process(({input, state}) => {
+    const y = input.x.sub(state.last.read())
+    state.last.write(input.x)
+    return {y}
+  })
+
+const level = pulse.component("Level")
+  .input("x").output("y")
+  .param("gain", p => p.slider(0, 5).default(2))
+  .process(({input, params}) => ({
+    y: input.x.mul(params.gain)
+  }))
+
+pulse.project("Edge")
+  .processor("edge", edge)
+  .processor("amp", level)
+  .patch(({sources, processors, output}) => {
+    sources.input
+      .connect(processors.edge)
+      .connect(processors.amp)
+      .connect(output)
+  })`,
+  },
 ]

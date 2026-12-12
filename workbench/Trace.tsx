@@ -221,6 +221,27 @@ export function Why({ ctx }) {
       <h3>
         {r.stage} / {r.fn} / {r.ref}
       </h3>
+      <button
+        className="btn"
+        onClick={() => ctx.setPin({ id: ctx.id, row: r })}
+      >
+        Pin
+      </button>
+      {ctx.pin && (
+        <div>
+          <h4>Pinned · #{ctx.pin.id}</h4>
+          <button
+            className="jump"
+            disabled={ctx.pin.id !== ctx.id}
+            onClick={() => choose(ctx.pin.row)}
+          >
+            {ctx.pin.row.text}
+          </button>
+          <button className="btn" onClick={() => ctx.setPin(null)}>
+            Clear pin
+          </button>
+        </div>
+      )}
       <p className="formula">{r.text}</p>
       <p>{reason(r, ctx)}</p>
       {r.site && (

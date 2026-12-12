@@ -99,12 +99,21 @@ const dock = new Dock({
   },
 })
 dock.build()
-function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
+function Scope({
+  player,
+  synth,
+  spectrum,
+}: {
+  spectrum: boolean
+  player: Player | null
+  synth: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!,
       g = canvas.getContext('2d')!
     const data = new Float32Array(player?.input.fftSize ?? 0)
+    const bins = new Uint8Array(player?.input.frequencyBinCount ?? 0)
     let frame: number
     function draw() {
       frame = requestAnimationFrame(draw)
@@ -128,6 +137,28 @@ function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
         g.fillStyle = i ? accent : ink
         g.font = 'bold 11px Arial'
         g.fillText(i ? '02   PROCESSED' : '01   INPUT', 12, y - h * 0.25 + 18)
+        if (spectrum && player) {
+          const analyser = i ? player.output : player.input
+          analyser.getByteFrequencyData(bins)
+          for (let j = 0; j < bins.length; j++) {
+            const left = (w * Math.log1p(j)) / Math.log1p(bins.length)
+            const right = (w * Math.log1p(j + 1)) / Math.log1p(bins.length)
+            g.fillRect(
+              left,
+              y + h * 0.2,
+              right - left,
+              (-h * 0.35 * bins[j]) / 255,
+            )
+          }
+          g.fillText(
+            'Log frequency   ·   ' +
+              Math.round(player.ctx.sampleRate / 2) +
+              ' Hz max',
+            140,
+            y - h * 0.25 + 18,
+          )
+          continue
+        }
         if (player)
           (i ? player.output : player.input).getFloatTimeDomainData(data)
         g.strokeStyle = g.fillStyle
@@ -163,14 +194,16 @@ function Scope({ player, synth }: { player: Player | null; synth: boolean }) {
     }
     draw()
     return () => cancelAnimationFrame(frame)
-  }, [player, synth])
+  }, [player, synth, spectrum])
   return <canvas ref={ref} aria-label="Input and processed waveforms" />
 }
 
 function App() {
   const state = useSelector((s: State) => s)
   const { text, preset, id, status, report, js, sites, docs, values } = state
+  const [spectrum, setSpectrum] = useState(false)
   const [stats, setStats] = useState<any>()
+  const [pin, setPin] = useState<any>()
   const [fn, setFn] = useState('step')
   const focus = report?.rows[state.focus]
   useEffect(() => {
@@ -188,6 +221,8 @@ function App() {
   }
   const ctx = {
     ...state,
+    pin,
+    setPin,
     focus,
     choose,
     pick,
@@ -333,8 +368,14 @@ function App() {
             />
           </label>
         </div>
-        <Scope player={player} synth={!file} />
-        <div className="readout">{audio}</div>
+        <Scope player={player} synth={!file} spectrum={spectrum} />
+        <div className="readout">
+          <span>{audio}</span>
+          <span className="sp" />
+          <button className="btn" onClick={() => setSpectrum(!spectrum)}>
+            {spectrum ? 'Waveforms' : 'Spectrum'}
+          </button>
+        </div>
       </section>
     ),
 
@@ -371,12 +412,12 @@ function App() {
           <button
             className="btn"
             onClick={() => {
-              edit(state.wire, false)
+              edit(state.wire, false, preset, false)
               compile()
               dock.open('Code')
             }}
           >
-            Edit as raw JSON
+            Edit as raw JSON (drops control bindings)
           </button>
         </div>
         <pre>{state.wire}</pre>

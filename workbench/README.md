@@ -1,14 +1,58 @@
 # Pulse audio workbench
 
-From the repository root, use Node 24 and pnpm 10.
+[Open the local Slop app](http://apps.localhost:18300/pulse) with a signed-in account that has access to the pulse store. For the offline version open `dist/pulse.html` directly in Chrome after building.
+
+## Try a feedback loop
+
+1. Start with Resonator. Choose **Load & play** to hear the synth, or **Open WAV** and load a local loop. Toggle **Wet** and compare the signals in the scope and spectrum.
+2. Move Feedback while playing. The worklet reads a live control at the next block boundary. Change Delay to resize the ring. This builds another revision. Load it to hear the new delay.
+3. Click the `old.mul(params.feedback)` line. Follow the inputs and users in Trace, inspect the read in Proof, and follow the multiply through Lowering to the Wasm instruction. Pin a selection or use Back. Generated instructions may have no direct source. The Wasm panel includes the binary download.
+4. Open Perf. Benchmark times offline rendering including buffer copies. Profile counts executions in a separate instrumented module. Neither measures device CPU load. Compare the build and playback revision numbers before interpreting results.
+
+## Authoring
+
+The eight JS examples in [examples.ts](examples.ts) include a sequenced bass voice, reusable filters, a patch and a block processor. Start with this sample processor.
+
+```js
+pulse.program("Gain")
+  .param("level", p => p.slider(0, 2).default(0.7).runtime()
+    .doc(d => d.title("Output level")))
+  .process(({input, output, params}) => {
+    output.write(input.read().mul(params.level))
+  })
+```
+
+Use Ctrl/Cmd+Enter to compile. JavaScript runs at build time in a Worker. The operations on symbolic samples construct Pulse IR. Only run trusted drafts, including previews. Preset changes replace the draft. The 17 raw JSON presets operate directly on Pulse wire data. Builder controls and documentation live outside the wire format.
+
+The demo processes mono audio in 128-frame blocks with a 4096-byte processor state budget. [builder.ts](builder.ts) defines expressions and controls, [session.ts](session.ts) coordinates revisions, [inspection.ts](inspection.ts) records compiler relationships, and [audio.ts](audio.ts) owns playback.
+
+## Coding agent
+
+On Slop, open Agent and send “Add a live output trim to this resonator.” [agent.ts](agent.ts) opens a per-viewer Slop conversation. Send shares the current source, controls, selected compiler context, diagnostics, documentation and latest measurements with the configured model. WAV samples stay in the browser. Slop retains the conversation and charges the viewer's model budget. The model can read a bundled example or propose a replacement draft.
+
+Review the change, then use **Compile preview** to run the proposed code separately. **Apply to editor** changes the draft. Compile and load it when ready. The standalone page provides offline commands for explanation, measurements and a simple gain edit.
+
+## Build and publish
+
+From the repository root with Node 24 and pnpm 10 run
 
 ```sh
 git submodule update --init compiler-toolkit
 cd workbench
 pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm check
 pnpm build
 ```
 
-Open **dist/pulse.html** directly in Chrome. Choose **Load & play** to run the synth or **Open WAV** then **Load & play** for a local loop. Toggle **Wet** to hear dry input. Presets replace the draft. Editing leaves the playing revision alone until the next load. Use Ctrl/Cmd+Enter to compile and **Layout → Lowering** to compare the graphs.
+The build uses [toolkit.mjs](toolkit.mjs) to apply [wasm-origins.patch](wasm-origins.patch) to temporary copies of the pinned compiler sources. This keeps the checkout reproducible while the backend change is local.
 
-`pnpm check` compares CTK with the interpreter across the preset bank. The [intern guide](../ttmp/2026/12/12/PULSE-001--pulse-browser-workbench/design-doc/01-building-the-pulse-audio-workbench.md) explains the compiler and audio graph.
+To update the existing local mount after building, run this from `workbench/`.
+
+```sh
+slop --server local push dist/slop --store pulse-app
+```
+
+Only the manifest and hosted HTML go into that snapshot. The hosted page allows same-origin Slop requests. The standalone page disables network connections.
+
+Read the [intern guide](../ttmp/2026/12/12/PULSE-002--programmable-pulse-workbench-and-interactive-compiler-graphs/design-doc/01-from-javascript-to-sound-with-interactive-pulse-graphs.md) for design background and the [diary](../ttmp/2026/12/12/PULSE-002--programmable-pulse-workbench-and-interactive-compiler-graphs/reference/01-diary.md) for implementation decisions and measured results.

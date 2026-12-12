@@ -7,7 +7,13 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/agent.ts
+      Note: Slop session and tools
+    - Path: repo://workbench/app.tsx
+      Note: Browser entry point
+    - Path: repo://workbench/inspection.ts
+      Note: Trace and benchmark implementation
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-12T12:08:14.033401244-05:00
@@ -266,4 +272,57 @@ Read session.ts then Editor.tsx and Trace.tsx. The browser probe takes a Playwri
 ### Technical details
 
 The local assistant provides deterministic commands. The optional connected path uses an explicitly supplied MessagePort. The dry and wet branches continue rendering during source inspection.
+
+
+## Step 6: Publish the Pulse workbench and proposal tools to local Slop
+
+After 5bc010c I completed the review flow and shipped the browser build. Additional user prompt (verbatim) “publish to the locall slop computer, see `slop help --all`, that should allow you to use the use(agent) API to do the coding agent.”
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Added the patch example, spectrum, pinned selection, knob links and preview compiler. Replaced a temporary MessagePort model host with agent.ts and Slop's native capability.
+
+### Why
+
+A standalone file has no provider. Slop already handles identity, model selection and budgets. Its shell injects the runtime before the application script.
+
+### What worked
+
+Typecheck, check and build passed. Chrome verified live Feedback 0.44 and Delay 128 to 256 while #2 kept playing. The 4 s synth profile at 48 kHz counted 192000 steps and 1500 blocks. A 440 Hz WAV reached peaks of 0.305131 in and 0.453395 out. Fixture proposal compiled to 144 bytes.
+
+### What didn't work
+
+pnpm add --offline @codemirror/merge failed with ERR_PNPM_NO_OFFLINE_META. Used common prefix and suffix lines to isolate the changed region. Automatic review blocked a Chrome sign-in as jig@example.test because the identity lacked explicit approval. No sign-in or model request followed.
+
+### What I learned
+
+The CLI default points to yolo. Explicit --server local targeted the intended server.
+
+### What was tricky to build
+
+Keep the HTML hash intact. Only the Slop variant allows same-origin connections to the runtime. A preview sends the candidate via its own channel and never installs it.
+
+### What warrants a second pair of eyes
+
+Review trusted JS before pressing Compile preview. Chrome tested the bundled capability with a fixture, not an authenticated live backend.
+
+### What should be done in the future
+
+Expand the panel into thread and settings views and publish to yolo as newly requested.
+
+### Code review instructions
+
+Read workbench/agent.ts, Panels.tsx and session.ts. Reproduce with scripts/05-studio.cjs and 06-slop.cjs using the Playwright package path as argument.
+
+### Technical details
+
+slop --server local push workbench/dist/slop --store pulse-app sent two files. Created pulse from pulse-app, enabled sample for @member and mounted http://apps.localhost:18300/pulse. Opened both builds via xdg-open.
 

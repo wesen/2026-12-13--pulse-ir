@@ -1,6 +1,9 @@
+import { runtime, send, stop } from './agent'
 import { useState, useEffect } from 'react'
+import { md } from '@go-go-golems/ctk-workbench/page'
 import { reference } from './builder'
 import {
+  preview,
   adjust,
   compile,
   dispatch,
@@ -38,7 +41,25 @@ export function Parameters({ ctx, player }) {
         return (
           <div className="control" key={c.name}>
             <label>
-              <strong>{c.name}</strong>
+              {c.slot ? (
+                <button
+                  className="controlLink"
+                  title="Trace the parameter read"
+                  onClick={() => {
+                    const read = report.rows.find(
+                      (r) => r.stage === 'Pulse' && r.region === c.slot,
+                    )
+                    if (read) {
+                      ctx.choose(read)
+                      ctx.open('Pulse')
+                    }
+                  }}
+                >
+                  {c.name} ↗
+                </button>
+              ) : (
+                <strong>{c.name}</strong>
+              )}
               <small>{live ? 'LIVE' : 'REBUILD'}</small>
             </label>
             {c.choices ? (
@@ -118,12 +139,16 @@ export function Docs({ docs }) {
           name.includes(query) && (
             <section key={name}>
               <h3>{name}</h3>
-              {Object.entries(info).map(([k, v]) => (
-                <p key={k}>
-                  <small>{k} </small>
-                  {typeof v === 'string' ? v : JSON.stringify(v)}
-                </p>
-              ))}
+              {Object.entries(info).map(([k, v]) =>
+                k === 'markdown' && typeof v === 'string' ? (
+                  <div key={k} dangerouslySetInnerHTML={{ __html: md(v) }} />
+                ) : (
+                  <p key={k}>
+                    <small>{k} </small>
+                    {typeof v === 'string' ? v : JSON.stringify(v)}
+                  </p>
+                ),
+              )}
               {fields.map(([label, value]) => (
                 <p key={label}>
                   {label} · {value}
@@ -160,7 +185,11 @@ export async function benchmark(file, bpm, profile) {
       for (let i = 0; i < data.length; i++)
         samples[i] += data[i] / buffer.numberOfChannels
     }
-    measure(samples, profile)
+    measure(
+      samples,
+      profile,
+      file?.name ?? (sequence?.name ?? 'Synth') + ' · ' + bpm + ' BPM',
+    )
   } catch (e) {
     if (getState().id === id)
       dispatch(
@@ -211,7 +240,7 @@ export function Performance({ ctx, file, bpm, player, stats }) {
             {m.profile ? 'Instrumented counts' : 'Offline · includes copies'}
           </h4>
           <p>
-            {duration.toFixed(3)} s of audio · {m.blocks} blocks ·{' '}
+            {m.source} · {duration.toFixed(3)} s of audio · {m.blocks} blocks ·{' '}
             {JSON.stringify(m.values)}
           </p>
           {!m.profile && m.ms > 0 && (
@@ -284,48 +313,72 @@ export function Proof({ ctx }) {
   )
 }
 
-// The embedding page may explicitly provide a MessagePort. No network credentials
-// or model code are bundled with the downloadable page.
-let port: MessagePort | undefined
+function Review({ proposal, ctx, discard }) {
+  const [result, setResult] = useState('')
+  const [runner] = useState(() => new AbortController())
+  useEffect(() => () => runner.abort(), [runner])
+  const before = ctx.text.split('\n'),
+    after = proposal.text.split('\n')
+  let a = 0,
+    b = 0
+  while (a < before.length && before[a] === after[a]) a++
+  while (
+    b < Math.min(before.length, after.length) - a &&
+    before.at(-b - 1) === after.at(-b - 1)
+  )
+    b++
+  return (
+    <section>
+      <h4>Proposed change · from line {a + 1}</h4>
+      <pre className="diff">
+        <del>{before.slice(a, before.length - b).join('\n')}</del>
+        <ins>{after.slice(a, after.length - b).join('\n')}</ins>
+      </pre>
+      <details>
+        <summary>Full proposed draft</summary>
+        <pre>{proposal.text}</pre>
+      </details>
+      <p>Preview runs the proposed code in a fresh Worker. Review it first.</p>
+      <button
+        className="btn"
+        onClick={() => {
+          setResult('Compiling…')
+          preview(proposal.text, runner.signal, setResult)
+        }}
+      >
+        Compile preview
+      </button>
+      <button
+        className="btn"
+        onClick={() => {
+          edit(proposal.text)
+          ctx.open('Code')
+        }}
+      >
+        Apply to editor
+      </button>
+      <button className="btn" onClick={discard}>
+        Discard
+      </button>
+      <p>{result}</p>
+    </section>
+  )
+}
 export function Agent({ ctx, file, bpm }) {
   const [answer, setAnswer] = useState(''),
     [proposal, setProposal] = useState<any>(),
     [prompt, setPrompt] = useState(''),
-    [connected, setConnected] = useState(false)
-  useEffect(() => {
-    function connect(e) {
-      if (
-        window.parent === window ||
-        e.source !== window.parent ||
-        e.origin !== location.origin ||
-        e.origin === 'null' ||
-        e.data?.type !== 'pulse-agent' ||
-        !e.ports[0]
+    [busy, setBusy] = useState(false)
+  async function ask() {
+    if (!prompt.trim() || busy) return
+    setProposal(null)
+    if (runtime) {
+      setBusy(true)
+      setAnswer('Waiting for Slop…')
+      await send(ctx, prompt, setAnswer, (text) =>
+        setProposal({ id: ctx.id, text }),
       )
-        return
-      port = e.ports[0]
-      setConnected(true)
-      port!.onmessage = ({ data }) => {
-        if (data.id !== getState().id) return
-        setAnswer(String(data.answer))
-        if (typeof data.source === 'string')
-          setProposal({ id: data.id, text: data.source })
-      }
-    }
-    window.addEventListener('message', connect)
-    return () => window.removeEventListener('message', connect)
-  }, [])
-  function ask() {
-    if (port) {
-      port.postMessage({
-        id: ctx.id,
-        prompt,
-        selection: ctx.focus,
-        source: ctx.text,
-        diagnostic: ctx.status,
-        controls: ctx.values,
-        measurement: ctx.measurement,
-      })
+      setBusy(false)
       return
     }
     if (/bench|profile/i.test(prompt) && ctx.report) {
@@ -333,7 +386,12 @@ export function Agent({ ctx, file, bpm }) {
       ctx.open('Perf')
       return
     }
-    if (/gain|volume|level/i.test(prompt) && ctx.js) {
+    if (
+      /gain|volume|level/i.test(prompt) &&
+      ctx.js &&
+      !ctx.text.includes('pulse.component(') &&
+      ctx.text.includes('.process(')
+    ) {
       const match = ctx.text.match(/output\.write\((.*)\)/)
       if (match) {
         setProposal({
@@ -367,11 +425,11 @@ export function Agent({ ctx, file, bpm }) {
   }
   return (
     <article>
-      <h3>{connected ? 'Connected coding agent' : 'Local assistant'}</h3>
+      <h3>{runtime ? 'Slop coding agent' : 'Local assistant'}</h3>
       <p>
-        {connected
-          ? 'Send this source, selection and latest metrics to the connected host.'
-          : 'Offline commands: explain the selection, benchmark, profile or add a gain slider to a sample processor. Connect a host for model replies.'}
+        {runtime
+          ? 'Send this source, selection and latest metrics to your Slop model session.'
+          : 'Offline commands: explain the selection, benchmark, profile or add a gain slider to a sample processor. Open the Slop app for model replies.'}
       </p>
       <input
         placeholder="Add a gain slider"
@@ -381,20 +439,17 @@ export function Agent({ ctx, file, bpm }) {
           if (e.key === 'Enter') ask()
         }}
       />
-      <button className="btn" onClick={ask}>
-        {connected ? 'Send' : 'Run'}
+      <button className="btn" onClick={busy ? stop : ask}>
+        {busy ? 'Stop' : runtime ? 'Send' : 'Run'}
       </button>
-      <p>{answer}</p>
+      <p style={{ whiteSpace: 'pre-wrap' }}>{answer}</p>
       {proposal && proposal.id === ctx.id && (
         <>
-          <h4>Proposed draft</h4>
-          <pre>{proposal.text}</pre>
-          <button className="btn" onClick={() => edit(proposal.text)}>
-            Apply to editor
-          </button>
-          <button className="btn" onClick={() => setProposal(null)}>
-            Discard
-          </button>
+          <Review
+            proposal={proposal}
+            ctx={ctx}
+            discard={() => setProposal(null)}
+          />
         </>
       )}
     </article>

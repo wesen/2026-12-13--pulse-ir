@@ -27,3 +27,7 @@ Build the fluent author API and audio control path
 ## 2026-12-12
 
 Link the CodeMirror editor, controls, graphs and performance dock
+
+## 2026-12-12
+
+Publish the Pulse workbench and proposal tools to local Slop
