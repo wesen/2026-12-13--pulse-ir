@@ -137,3 +137,57 @@ Run pnpm typecheck and pnpm workstation under workbench. From the repository roo
 ### Technical details
 
 GFX-01, GFX-02, WEB-01 · Handbook sections 9, 11.3, 12.4–5. Kept link callbacks in a ref and bound numerical brush operations once per stamp. The final run measured 5.3, 4.5 and 2.4 ms. The 64 MiB undo budget permits at most one full 4096 square RGBA snapshot.
+
+## Step 3. Lower brush programs through CTK
+
+Moved raster kernels to verified Mid and added an Art Tools package.
+
+### Prompt Context
+
+**User prompt** “make sure this is a slick OS, visually and implementation wise. we are breaking new ground, no quality compromise”
+
+**Assistant interpretation** Lower brush programs through CTK.
+
+**Inferred user intent** Keep the workbench programmable and legible.
+
+**Commit (code)** See the parent changelog for the implementation commit.
+
+### What I did
+
+Built four-return Wasm functions in brush.ts. Kept Canvas and layer history on the host.
+
+### Why
+
+Guest brush expressions need a numeric vocabulary with no browser imports.
+
+### What worked
+
+A 51 B probe returned [2,2,2,4]. The updated offline script selected Cross, rendered and reloaded the PNG.
+
+### What didn't work
+
+The node probe needed the document build nodePaths. The first Worker message contained builder callbacks and could not clone.
+
+### What I learned
+
+Program.build now emits plain data. Browser stamp preparation measured 7.9, 3.2 and 0.8 ms for Ink, Mist and Cross. These observations do not establish a general speedup.
+
+### What was tricky to build
+
+The worker shares the Pulse compilation entry but never accepts caller-supplied Mid.
+
+### What warrants a second pair of eyes
+
+Review imported brush limits and extreme pen movement.
+
+### What should be done in the future
+
+Tile large surfaces and evaluate pressure inside kernels.
+
+### Code review instructions
+
+Run pnpm check:workstation then scripts/01-browser.cjs. Inspect graphics.ts and brush.ts.
+
+### Technical details
+
+Four exactly representable dyadic samples compare alpha against the radial equation.

@@ -1,5 +1,5 @@
 import { brush, t } from './sdk'
-import { functions } from './runtime'
+import { spawn, call } from '../os/host'
 const presets = ['Ink', 'Mist', 'Ring'].map((name) =>
   brush
     .program(name)
@@ -32,32 +32,42 @@ function stamp(p, radius, hex) {
     .slice(1)
     .match(/../g)
     .map((s) => parseInt(s, 16) / 255)
-  const params = {
-    dx: 0,
-    dy: 0,
-    radius,
-    color: { r, g: b1, b, a: 1 },
-    pressure: 1,
-    opacity: 1,
-  }
-  // Bind the closed numerical tree once. Avoid allocating expression arrays per pixel.
-  function bind(node): () => number {
-    if (typeof node !== 'object') return () => node
-    if (node.$ === 'param') return () => params[node.args[0]]
-    const [a, b] = node.args.map(bind),
-      op = functions[node.$]
-    return () => op(a(), b())
-  }
-  const channels = p.wire.pixel.map(bind)
   for (let i = 0; i < size * size; i++) {
-    params.dx = (i % size) - radius
-    params.dy = Math.floor(i / size) - radius
-    for (let j = 0; j < 4; j++) pixels.data[4 * i + j] = channels[j]() * 255
+    const rgba = p.pixel(
+      (i % size) - radius,
+      Math.floor(i / size) - radius,
+      radius,
+      1,
+      1,
+      r,
+      b1,
+      b,
+      1,
+    )
+    for (let j = 0; j < 4; j++) pixels.data[i * 4 + j] = rgba[j] * 255
   }
   g.putImageData(pixels, 0, 0)
   return { bitmap: g.canvas, ms: performance.now() - start }
 }
-export function surface(target: HTMLCanvasElement) {
+export async function surface(target: HTMLCanvasElement, extra, signal) {
+  const brushes = [...presets, ...extra]
+  const worker = await spawn('compiler')
+  const kernels: any[] = []
+  try {
+    const result = await call(worker, { brushes }, signal)
+    for (const [i, { bytes, error }] of result.entries()) {
+      if (error) {
+        if (i < presets.length) throw Error(error)
+        continue
+      }
+      const { pixel } = new WebAssembly.Instance(new WebAssembly.Module(bytes))
+        .exports
+      kernels.push({ ...brushes[i], pixel, bytes: bytes.length })
+    }
+  } finally {
+    worker.terminate()
+  }
+
   const { width: w, height: h } = target,
     g = target.getContext('2d')!
   const layers = [canvas(w, h), canvas(w, h)]
@@ -97,7 +107,7 @@ export function surface(target: HTMLCanvasElement) {
     present()
   }
   return {
-    brushes: presets.map((p) => p.name),
+    brushes: kernels.map((p) => p.name),
     undo: () => swap(undo, redo),
     redo: () => swap(redo, undo),
     load(img) {
@@ -105,9 +115,10 @@ export function surface(target: HTMLCanvasElement) {
       present()
     },
     start(pos, i, r, color, brush, erase) {
+      r = Math.min(r, kernels[brush].wire.footprint.maxRadius)
       const id = [brush, r, color].join('/')
       if (key !== id) {
-        cached = stamp(presets[brush], r, color)
+        cached = stamp(kernels[brush], r, color)
         key = id
       }
       gesture = { before: snapshot(i), last: pos, r, layer: layers[i], erase }

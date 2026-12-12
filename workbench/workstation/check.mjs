@@ -21,6 +21,7 @@ for (const [file, m] of Object.entries(output.metafile.inputs))
 await build({
   entryPoints: ['workstation/check.ts'],
   platform: 'node',
+  nodePaths: ['node_modules'],
   bundle: true,
   outfile: 'workstation/dist/check.cjs',
   conditions: ['ctk-source'],

@@ -26,7 +26,7 @@ const E = (op, ...args) =>
   Object.assign(
     { $: op, args },
     constructors(
-      'field satAdd eq lt gt lte gte add sub mul div mod and or not formatInt concat contains trimEnd lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
+      'field abs clamp sqrt toF32 satAdd eq lt gt lte gte add sub mul div mod and or not formatInt concat contains trimEnd lower at atProven length append remove replace startsWith endsWith join json parse pick slice',
       (name, ...more) => E(name, { $: op, args }, ...more),
     ),
   )
@@ -54,6 +54,22 @@ function block(fn, depth = 0) {
       'set request send subscribe unsubscribe timer cancelTimer fail emitNote push emit draw',
       (op, ...args) => code.push([op, ...args]),
     ),
+    width: E('param', 'width'),
+    height: E('param', 'height'),
+    ...constructors('line circle rect clear text polyline', (op, ...args) =>
+      code.push(['draw', op, args]),
+    ),
+    pairs: (items, max, cb) => {
+      const first = code.length
+      cb({
+        a: E('item', depth),
+        next: E('param', 'next'),
+        i: E('index', depth),
+        count: E('param', 'count'),
+      })
+      const body = code.splice(first)
+      code.push(['pairs', items, max, body, depth])
+    },
     if: (cond, y, n) => code.push(['if', cond, child(y), child(n)]),
     ifSome: (opt, y, n) =>
       code.push(['ifSome', opt, child((c) => y(c, opt)), child(n)]),
@@ -259,7 +275,7 @@ export function program(dialect, methods) {
           data.docs = typeof d === 'function' ? d(data) : d
           return builder
         },
-        build: () => data,
+        build: () => JSON.parse(JSON.stringify(data)),
       }
       for (const [k, method] of Object.entries<Function>(methods))
         builder[k] = (...args) => {
@@ -308,7 +324,9 @@ export const brush = program('brush', {
       pressure: E('param', 'pressure'),
       params: context().params,
       math: {
-        ...constructors('max min sub add mul div', (k, ...a) => E(k, ...a)),
+        ...constructors('max min sub add mul div abs clamp sqrt', (k, ...a) =>
+          E(k, ...a),
+        ),
         rgba: (...values) => values,
       },
     })),
@@ -344,3 +362,8 @@ export const reduce = program('reduce', {
   snapshot: (w, f) => (w.output = f(context())),
 })
 Object.assign(PatchSDK, { pipe, reduce })
+export const frame = program('frame', {
+  input: (w, k, type) => ((w.inputs ??= {})[k] = type),
+  draw: (w, fn) => (w.code = block(fn)),
+})
+PatchSDK.frame = frame

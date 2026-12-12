@@ -69,6 +69,13 @@ export const synth = `const {app,ui,act,t,score}=PatchSDK
 const step=t.record({id:t.u32,midi:t.u32,on:t.bool})
 const line=[36,43,48,39,36,51,43,46,41,48,53,44,39,46,51,43]
 const notes=line.map((midi,i)=>({id:i+1,midi,on:i%4!==3}))
+const display=PatchSDK.frame.program("Scope")
+ .input("samples",t.list(t.f32,128)).limits({maxWork:4000,maxCommands:130})
+ .draw(b=>b.pairs(b.input.field("samples"),128,({a,next,i,count})=>{
+  const x=k=>k.toF32().mul(b.width).div(count.sub(1).toF32())
+  const y=k=>b.height.mul(k.clamp(-1,1).mul(-.45).add(.5))
+  b.line(x(i),y(a),x(i.add(1)),y(next),{color:"#85e3ca",width:1.6})
+ }))
 const pattern=score.program("Pulse line").ticksPerBeat(480)
  .limits({maxTicks:3840,maxNotes:16,maxWork:2000})
  .generate(b=>b.repeat(16,16,(c,i)=>{
@@ -99,7 +106,7 @@ m.on("edit",act.event(step).run(b=>{
 m.view(v=>v.column("panel",{},[
  v.row("transport",{},[v.text("status",v.get("status")),
  v.button("play","▶ Play",{active:true}).on("click","play"),v.button("stop","Stop").on("click","stop")]),
- v.surface("waveform",null),
+ v.surface("waveform",v.program("display")),
  v.row("settings",{},[
  v.select("wave",v.get("wave"),["saw","square","triangle","sine"],{label:"Wave"}).on("change","wave"),
  v.slider("tempo",v.get("bpm"),{label:"BPM",min:60,max:190}).on("change","bpm"),
@@ -115,8 +122,25 @@ m.view(v=>v.column("panel",{},[
 ]))
 publish(app("local.studio").title("Synth Studio").window("main",{title:"Synth Studio",width:880,height:564})
  .require("audio",{iface:"synth/1",source:"builtin:synth",rights:["play","stop","setParam"]})
- .program("line",pattern).ui("main",m).build())`
+ .program("display",display).program("line",pattern).ui("main",m).build())`
+const toolkit = `const {app,ui,brush,pipe,t}=PatchSDK
+const cross=brush.program("Cross").footprint({maxRadius:64})
+ .pixel(({dx,dy,math,params})=>{
+ const a=math.min(math.abs(dx),math.abs(dy)).lte(params.radius.div(4))
+ return math.rgba(...["r","g","b"].map(k=>params.color.field(k)),a)
+ })
+const images=pipe.program("Pictures").import("dir",t.cap("directory/1"),["list"])
+ .from(b=>b.pages("dir","list",{all:true,limit:100}))
+ .filter(r=>r.field("mime").startsWith("image/"))
+ .map(r=>({name:r.field("name"),bytes:r.field("size")}))
+ .take(20).collect({max:20}).limits({maxRows:10000,maxRequests:100,maxBytes:65536})
+publish(app("local.art").title("Art Tools").window("main",{title:"Art Tools",width:410,height:215})
+ .program("Cross",cross).program("Pictures",images)
+ .ui("main",ui.model("info").state({},{}).view(v=>v.column("info",{},[
+ v.text("title","Art Tools"),v.text("usage","Launch Paint for the Cross brush or open Terminal and choose Pictures.")
+ ]))).build())`
 export const examples = {
+  'Art Tools': toolkit,
   Counter: counter,
   Inventory: inventory,
   'Synth Studio': synth,

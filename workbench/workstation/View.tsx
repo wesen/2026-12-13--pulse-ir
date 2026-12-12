@@ -200,7 +200,9 @@ export function View({ bundle, model, api, input }) {
           </table>
         )
       case 'surface':
-        return <Scope key={key} owner={api.owner.id} />
+        return (
+          <Scope key={key} owner={api.owner.id} program={val ?? undefined} />
+        )
       case 'richText':
         return <p key={key}>{String(val)}</p>
       case 'progress':

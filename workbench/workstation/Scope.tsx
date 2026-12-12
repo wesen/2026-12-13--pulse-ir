@@ -1,7 +1,8 @@
+import { paintFrame, waveform } from './frame'
 import { useEffect, useRef } from 'react'
 import { observe } from './instrument'
 import { policy } from '../os/kernel'
-export function Scope({ owner }) {
+export function Scope({ owner, program = waveform }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current!,
@@ -18,15 +19,19 @@ export function Scope({ owner }) {
       g.fillRect(0, c.height / 2, c.width, 1)
       samples.fill(0)
       p?.output.getFloatTimeDomainData(samples)
-      let peak = 0
-      g.strokeStyle = '#85e3ca'
-      g.lineWidth = 1.6
-      g.beginPath()
-      samples.forEach((v, i) => {
-        peak = Math.max(peak, Math.abs(v))
-        g.lineTo(i, ((1 - v) * c.height) / 2)
-      })
-      g.stroke()
+      const peak = samples.reduce((n, x) => Math.max(n, Math.abs(x)), 0)
+      try {
+        paintFrame(g, program, {
+          samples: Array.from(
+            { length: 128 },
+            (_, i) => samples[Math.floor((i * (samples.length - 1)) / 127)],
+          ),
+        })
+      } catch (e) {
+        g.fillStyle = '#fff'
+        g.fillText(String(e), 10, 22)
+        return
+      }
       g.fillStyle = '#e1ebf0'
       g.font = '12px monospace'
       g.fillText(
@@ -59,6 +64,6 @@ export function Scope({ owner }) {
       clearInterval(timer)
       clearInterval(stats)
     }
-  }, [owner])
+  }, [owner, program])
   return <canvas className="scope" ref={ref} width={800} height={126} />
 }

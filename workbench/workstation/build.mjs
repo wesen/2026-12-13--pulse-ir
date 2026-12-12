@@ -9,7 +9,7 @@ await documentPage({
   workers: {
     builder: 'workstation/author.worker.ts',
     echo: 'workstation/echo.worker.ts',
-    compiler: 'os/compiler.worker.ts',
+    compiler: 'workstation/compiler.worker.ts',
     processor: 'pulse/processor.worklet.mjs',
   },
 })

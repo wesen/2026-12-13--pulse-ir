@@ -138,3 +138,57 @@ Run pnpm typecheck and pnpm workstation under workbench. From the repository roo
 ### Technical details
 
 UI-03, AUDIO-01, AUDIO-02 · Handbook sections 10, 12.7. Reused the data URL form from os/rack.ts and sent the active revision. Each started player owns its nodes and pending ready promise. A generation guard rejects superseded compiles.
+
+## Step 3. Bind Frame to the live analyser
+
+Synth Studio now supplies its own waveform geometry as Frame IR.
+
+### Prompt Context
+
+**User prompt** “make sure this is a slick OS, visually and implementation wise. we are breaking new ground, no quality compromise”
+
+**Assistant interpretation** Bind Frame to the live analyser.
+
+**Inferred user intent** Keep the workbench programmable and legible.
+
+**Commit (code)** See the parent changelog for the implementation commit.
+
+### What I did
+
+Added pairs and geometry statements to the public builder and a bounded presenter.
+
+### Why
+
+Instrument authors can change rendering by editing package code.
+
+### What worked
+
+The fixture emitted 127 segments from 128 points and Chrome reported 12 blocks at 48 kHz before Stop.
+
+### What didn't work
+
+The pairs callback emitted into the outer block. The next run exhausted the fixture budget by charging literal containers.
+
+### What I learned
+
+Capture the commands written by the callback. Charge instructions, expressions and iterations for Frame.
+
+### What was tricky to build
+
+The callback uses its enclosing builder. The loop body has to preserve its own index.
+
+### What warrants a second pair of eyes
+
+Review complex geometry and background redraw costs.
+
+### What should be done in the future
+
+Extend general subscription handling beyond direct presentation.
+
+### Code review instructions
+
+Review frame.ts and Scope.tsx. Run pnpm check:workstation and the offline audio script.
+
+### Technical details
+
+The latest sample buffer is downsampled to 128 points without putting audio blocks in Redux.

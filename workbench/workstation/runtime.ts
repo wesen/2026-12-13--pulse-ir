@@ -125,6 +125,10 @@ export function valid(schema, x): boolean {
   }
 }
 export const functions = {
+  toF32: Math.fround,
+  abs: Math.abs,
+  sqrt: Math.sqrt,
+  clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   satAdd: (a, b) => Math.min(4294967295, a + b),
   max: Math.max,
   min: Math.min,
@@ -169,7 +173,7 @@ export const functions = {
 }
 export function evaluate(node, env): any {
   if (!node || typeof node !== 'object') return node
-  check(--env.fuel.left >= 0, 'Expression work exhausted')
+  if (node.$) check(--env.fuel.left >= 0, 'Expression work exhausted')
   if (Array.isArray(node)) return node.map((x) => evaluate(x, env))
   if (!Object.hasOwn(node, '$'))
     return Object.fromEntries(
@@ -198,7 +202,10 @@ export function evaluate(node, env): any {
   }
   check(Object.hasOwn(functions, node.$), 'Unknown operation')
   const v = functions[node.$](...node.args.map((x) => evaluate(x, env)))
-  check(typeof v !== 'number' || Number.isFinite(v), 'Non-finite number')
+  check(
+    typeof v !== 'number' || Number.isFinite(v),
+    'Non-finite number ' + node.$,
+  )
   if (typeof v === 'object' || typeof v === 'string')
     check(size(v) <= limit, 'Expression result too large')
   return v

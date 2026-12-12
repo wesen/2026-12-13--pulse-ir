@@ -14,6 +14,7 @@ export function Paint({ ctx }) {
     [status, say] = useState('Drag to draw · Esc cancels a stroke')
   useEffect(() => {
     let live = true
+    const controller = new AbortController()
     ctx.canClose = () => !dirty.current || confirm('Discard unsaved strokes?')
     async function init() {
       const c = ref.current!
@@ -34,7 +35,16 @@ export function Paint({ ctx }) {
         c.width = img.width
         c.height = img.height
       }
-      const surface = ctx.surface(c)
+      const surface = await ctx.surface(
+        c,
+        ctx.inspect().programs.filter((p) => p.dialect === 'brush/1'),
+        controller.signal,
+      )
+      if (!live) {
+        img?.close()
+        return
+      }
+      say('CTK / Wasm · Drag to draw · Esc cancels a stroke')
       if (img) {
         surface.load(img)
         img.close()
@@ -44,6 +54,7 @@ export function Paint({ ctx }) {
     init().catch((e) => say(e.message))
     return () => {
       live = false
+      controller.abort()
     }
   }, [])
   function pos(e) {
@@ -218,8 +229,8 @@ export function Viewer({ ctx }) {
     [zoom, scale] = useState(0)
   const file = nodes.find((x) => x.id === id) ?? nodes[0]
   useEffect(() => {
-    let live = true,
-      u = ''
+    let live = true
+    let u = ''
     show('')
     if (file)
       ctx

@@ -27,7 +27,7 @@ const { chromium } = require(process.argv[2])
     const c = p.locator('canvas').last(),
       box = await c.boundingBox()
     await p.waitForTimeout(150)
-    for (const [i, n] of ['Ink', 'Mist', 'Ring'].entries()) {
+    for (const [i, n] of ['Ink', 'Mist', 'Cross'].entries()) {
       await btn(n)
       await p.mouse.move(box.x + 80, box.y + 90 + i * 90)
       await p.mouse.down()

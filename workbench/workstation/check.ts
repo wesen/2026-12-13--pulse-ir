@@ -46,3 +46,34 @@ pending.then(
     console.log('Packages, dependency boundary and revocation passed')
   },
 )
+import { compileBrush } from './brush'
+import { brush } from './sdk'
+const kernel = brush
+  .program('Test')
+  .footprint({ maxRadius: 64 })
+  .pixel(({ dx, dy, math }) =>
+    math.rgba(1, 0, 0, math.max(0, math.sub(1, dx.mul(dx).add(dy.mul(dy))))),
+  )
+  .build()
+const pixel: any = new WebAssembly.Instance(
+  new WebAssembly.Module(compileBrush(kernel).slice()),
+).exports.pixel
+for (const x of [0, 0.5, 1, 2])
+  assert(pixel(x, 0)[3] === Math.max(0, 1 - x * x), 'Brush mismatch')
+console.log('Brush center, falloff, edge and exterior agree')
+import { paintFrame, waveform } from './frame'
+let segments = 0
+paintFrame(
+  {
+    canvas: { width: 800, height: 126 },
+    beginPath() {},
+    moveTo() {},
+    lineTo() {
+      segments++
+    },
+    stroke() {},
+  } as any,
+  waveform,
+  { samples: Array(128).fill(0) },
+)
+assert(segments === 127, 'Incomplete scope')

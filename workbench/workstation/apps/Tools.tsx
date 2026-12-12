@@ -5,7 +5,7 @@ export function Terminal({ ctx }) {
     [data, set] = useState<any>({ rows: [] }),
     [status, say] = useState('Type help for commands'),
     [wire, toggle] = useState(false)
-  const running = useRef<AbortController|null>(null)
+  const running = useRef<AbortController | null>(null)
   const [history, save] = useState<string[]>([]),
     index = useRef(0)
   useEffect(() => () => running.current?.abort(), [])
