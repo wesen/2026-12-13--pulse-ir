@@ -57,6 +57,7 @@ const help = [
   'cat path',
   'open path',
   'mkdir name',
+  'ui     (list windows) · ui 1     (inspect window 1)',
   'services',
   'help',
 ]
@@ -82,6 +83,12 @@ export async function workflow(ctx, input, signal, progress) {
       !extra.length && (cmd === 'ls' || !rest.length),
       'Use help for syntax',
     )
+    if (cmd === 'ui')
+      return result(
+        arg
+          ? [await ctx.call('ui', 'inspect', { id: Number(arg) })]
+          : await ctx.call('ui', 'list', {}),
+      )
     if (cmd === 'help') return result(help)
     if (cmd === 'services')
       return result(

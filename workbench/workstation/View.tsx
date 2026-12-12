@@ -1,7 +1,13 @@
 import { Scope } from './Scope'
-import { useReducer, useState, useEffect, useMemo } from 'react'
+import {
+  useReducer,
+  useLayoutEffect,
+  useState,
+  useEffect,
+  useMemo,
+} from 'react'
 import { evaluate, instance } from './runtime'
-export function View({ bundle, model, api, input }) {
+export function View({ bundle, model, api, input, commit }) {
   const [, refresh] = useReducer((x) => x + 1, 0)
   const [error, report] = useState('')
   const host = useMemo(
@@ -11,7 +17,13 @@ export function View({ bundle, model, api, input }) {
   useEffect(() => {
     if (model.handlers.some((h) => h.name === 'mount')) host.turn('mount')
   }, [host])
-  function render(n, env): any {
+  const [tabs, setTabs] = useState<Record<string, number>>({})
+  const widgets: any[] = []
+  const { state } = host.env
+  useLayoutEffect(() => {
+    commit({ state, transition: host.transition, widgets })
+  }, [host, state, tabs])
+  function render(n, env, parent = ''): any {
     if (!n) return null
     if (--env.fuel.left < 0) throw Error('View work exceeded')
     const { kind, key, options: p, events, children } = n
@@ -35,7 +47,8 @@ export function View({ bundle, model, api, input }) {
         report(String(e))
       }
     }
-    const nested = () => children.map((c) => render(c, env))
+    const path = parent + '/' + key
+    const nested = () => children.map((c) => render(c, env, path))
     const attr = {
       disabled: !!evaluate(p.disabled, env),
       title: p.tooltip,
@@ -43,9 +56,28 @@ export function View({ bundle, model, api, input }) {
     }
     const label = String(p.label ?? '')
     if (evaluate(p.hidden, env)) return null
+    const active = kind === 'button' ? !!evaluate(p.active, env) : undefined
+    const widget = {
+      path,
+      kind,
+      value:
+        kind === 'surface'
+          ? val?.name
+          : kind === 'list'
+            ? val?.length
+            : (val ?? undefined),
+      active,
+      disabled: attr.disabled || undefined,
+      bindings: Object.keys(events).length
+        ? Object.fromEntries(
+            Object.entries<any>(events).map(([k, v]) => [k, v.handler]),
+          )
+        : undefined,
+    }
+    widgets.push(widget)
     switch (kind) {
       case 'when':
-        return render(children[val ? 0 : 1], env)
+        return render(children[val ? 0 : 1], env, path)
       case 'list': {
         if (
           val.length > p.max ||
@@ -67,11 +99,15 @@ export function View({ bundle, model, api, input }) {
           >
             {val.map((x, i) => (
               <div key={x[p.keyBy]}>
-                {render(children[0], {
-                  ...env,
-                  ['item' + p.depth]: x,
-                  ['index' + p.depth]: i,
-                })}
+                {render(
+                  children[0],
+                  {
+                    ...env,
+                    ['item' + p.depth]: x,
+                    ['index' + p.depth]: i,
+                  },
+                  path + '[' + x[p.keyBy] + ']',
+                )}
               </div>
             ))}
           </div>
@@ -81,7 +117,7 @@ export function View({ bundle, model, api, input }) {
         return (
           <button
             key={key}
-            className={evaluate(p.active, env) ? 'primary' : ''}
+            className={active ? 'primary' : ''}
             {...attr}
             onClick={() => emit('click')}
           >
@@ -207,15 +243,27 @@ export function View({ bundle, model, api, input }) {
         return <p key={key}>{String(val)}</p>
       case 'progress':
         return <progress key={key} value={val} max={p.max} />
-      case 'tabs':
+      case 'tabs': {
+        const selected = tabs[path] ?? 0
         return (
-          <Tabs
-            key={key}
-            nodes={children}
-            draw={(c) => render(c, env)}
-            select={(key) => emit('change', { key })}
-          />
+          <div key={key}>
+            <div>
+              {children.map((c, i) => (
+                <button
+                  key={c.key}
+                  onClick={() => {
+                    setTabs({ ...tabs, [path]: i })
+                    emit('change', { key: c.key })
+                  }}
+                >
+                  {c.key}
+                </button>
+              ))}
+            </div>
+            {render(children[selected], env, path)}
+          </div>
         )
+      }
       default:
         return (
           <div
@@ -245,25 +293,4 @@ export function View({ bundle, model, api, input }) {
   } catch (e) {
     return <output>{String(e)}</output>
   }
-}
-function Tabs({ nodes, draw, select }) {
-  const [i, set] = useState(0)
-  return (
-    <>
-      <div>
-        {nodes.map((c, j) => (
-          <button
-            key={c.key}
-            onClick={() => {
-              set(j)
-              select(c.key)
-            }}
-          >
-            {c.key}
-          </button>
-        ))}
-      </div>
-      {draw(nodes[i])}
-    </>
-  )
 }

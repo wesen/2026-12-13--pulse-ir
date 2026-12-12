@@ -62,7 +62,10 @@ export const catalog: any[] = [
   {
     title: 'Terminal',
     component: Terminal,
-    rights: { files: ['list', 'resolve', 'readText', 'mkdir'] },
+    rights: {
+      ui: ['list', 'inspect'],
+      files: ['list', 'resolve', 'readText', 'mkdir'],
+    },
   },
   {
     title: 'IR Studio',
@@ -76,7 +79,7 @@ export const catalog: any[] = [
     component: Inspector,
     width: 1010,
     height: 660,
-    rights: {},
+    rights: { ui: ['list', 'inspect'] },
   },
   {
     title: 'Settings',

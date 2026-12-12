@@ -1,3 +1,4 @@
+import { Live } from './Live'
 import { useState, useEffect } from 'react'
 import { Code, PackageData } from './Data'
 const files = {
@@ -341,15 +342,17 @@ export function Inspector({ ctx }) {
   return (
     <div className="page">
       <div className="bar">
-        {['Requests', 'Programs', 'Permissions', 'Audio'].map((k) => (
-          <button
-            key={k}
-            onClick={() => select(k)}
-            className={tab === k ? 'primary' : ''}
-          >
-            {k}
-          </button>
-        ))}
+        {['Requests', 'Live UI', 'Programs', 'Permissions', 'Audio'].map(
+          (k) => (
+            <button
+              key={k}
+              onClick={() => select(k)}
+              className={tab === k ? 'primary' : ''}
+            >
+              {k}
+            </button>
+          ),
+        )}
         <i />
         <button onClick={() => pause(!paused)}>
           {paused ? 'Resume' : 'Pause'}
@@ -373,7 +376,9 @@ export function Inspector({ ctx }) {
         </button>
       </div>
       <div className="fill monitor">
-        {tab === 'Requests' ? (
+        {tab === 'Live UI' ? (
+          <Live ctx={ctx} windows={snapshot.windows} />
+        ) : tab === 'Requests' ? (
           <Requests
             ctx={ctx}
             snapshot={snapshot}

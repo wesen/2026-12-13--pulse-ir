@@ -192,3 +192,13 @@ Review frame.ts and Scope.tsx. Run pnpm check:workstation and the offline audio 
 ### Technical details
 
 The latest sample buffer is downsampled to 128 points without putting audio blocks in Redux.
+
+### Workstation evidence
+
+Captured in Chrome at 1440 × 900. See the baseline report in PATCHOS-014 for the recorded interaction and its limitations.
+
+![Audio](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-audio.png)
+
+![Stats](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-stats.png)
+
+![Score](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-score.png)

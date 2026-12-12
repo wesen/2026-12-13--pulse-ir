@@ -144,3 +144,21 @@ Run pnpm typecheck and pnpm workstation under workbench. From the repository roo
 ### Technical details
 
 UI-01, UI-02 · Handbook sections 2–6, 7.1, 12.9, 17.3. The kernel already owns revocation. Its new admission helper checks per-owner queue credit before state publication. Generated JS stays in a temporary Blob worker while only data reaches the interpreter.
+
+### Workstation evidence
+
+Captured in Chrome at 1440 × 900. See the baseline report in PATCHOS-014 for the recorded interaction and its limitations.
+
+![Desktop](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-desktop.png)
+
+![State](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-state.png)
+
+![Widgets](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-widgets.png)
+
+![View](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-view.png)
+
+![Action](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-action.png)
+
+![Source](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-source.png)
+
+![Studio](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-studio.png)

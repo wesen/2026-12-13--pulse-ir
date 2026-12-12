@@ -374,6 +374,7 @@ export function instance(bundle, model, api, update, report, input = null) {
     model.handlers.map((h) => [h.name, programs.get(h.program).wire]),
   )
   let state = structuredClone(model.state.defaults)
+  let transition: any = { kind: 'mount', program: model.view }
   const timers = new Map(),
     epochs = new Map()
   api.cleanup.add(() => timers.forEach(clearTimeout))
@@ -444,6 +445,15 @@ export function instance(bundle, model, api, update, report, input = null) {
       execute(handler.code, env)
       check(broker.canSubmit(api.owner, effects.length, parent), 'Mailbox full')
       stateOK(model.state, next)
+      transition = {
+        kind: handler.type,
+        handler: name,
+        program: parent.handler,
+        before: state,
+        requests: effects
+          .filter((e) => e.alias)
+          .map(({ alias, method }) => ({ alias, method })),
+      }
       state = next
       update()
       for (const { op, t, alias, method, args, opts } of effects) {
@@ -490,6 +500,9 @@ export function instance(bundle, model, api, update, report, input = null) {
   }
   return {
     turn,
+    get transition() {
+      return transition
+    },
     root: programs.get(model.view).wire,
     get env() {
       return { state, input, programs, fuel: { left: policy.work } }

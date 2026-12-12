@@ -191,3 +191,11 @@ Run pnpm check:workstation then scripts/01-browser.cjs. Inspect graphics.ts and 
 ### Technical details
 
 Four exactly representable dyadic samples compare alpha against the radial equation.
+
+### Workstation evidence
+
+Captured in Chrome at 1440 × 900. See the baseline report in PATCHOS-014 for the recorded interaction and its limitations.
+
+![Paint](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-paint.png)
+
+![Browser](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-browser.png)

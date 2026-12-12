@@ -77,3 +77,57 @@ Read source §§1.4, 12.9, 13.3 and 16.2 beside the milestone exit demonstration
 ### Technical details
 
 Source SHA-256 is 18ca65a896f95b513f16c85fe140d5ed30673232cdf0ca6b31add46c963f0c98. The loopback page was supplied by Playwright. Neither restart result proves durable storage in another browser or profile.
+
+## Step 2. Record the baseline and publish the project report
+
+Added live queries and published the illustrated baseline in go-go-parc at 6190c71.
+
+### Prompt Context
+
+**User prompt** “remember to take screenshots for the diary and vaultl report” · “use yaml + synta highlighting instead of json for rendering so it’s more easily readable”
+
+**Assistant interpretation** Record the baseline and publish the project report.
+
+**Inferred user intent** Make each ownership boundary directly observable.
+
+**Commit (code)** 0d3c3ee guides, 353c95f desktop, 3492512 documents, 50c14bd graphics, 71dbcc3 audio, 5b55eba workflows, 6529065 CTK brushes and Frame, 9fc8e7f recovery, 57f5826 inspection.
+
+### What I did
+
+Tracked the program bound to each window and added Terminal ui and ui 1.
+
+### Why
+
+The user asked where the displayed program lives. The registry can hold a different version.
+
+### What worked
+
+Chrome observed count 1 then 2, widget bindings, native TypeScript and both local IRs. Published 25 PNG files alongside the 4,840-word article.
+
+### What didn't work
+
+Capturing two foreground tabs was unreliable until the gallery explicitly brought Paint to the front. The first live article check returned 404.
+
+### What I learned
+
+The baseline launches and processes UI locally. Only service effects are messages.
+
+### What was tricky to build
+
+Avoided an extra evaluator by collecting widget values during rendering.
+
+### What warrants a second pair of eyes
+
+The new service tickets must remove the implicit launch and local mutation path.
+
+### What should be done in the future
+
+Follow PATCHOS-020 and PATCHOS-021.
+
+### Code review instructions
+
+Read design-doc/02 and run PATCHOS-015 scripts/02-live.cjs.
+
+### Technical details
+
+Source capture is read-only. YAML aliases are disabled when compiling editable Pulse.

@@ -192,3 +192,29 @@ Review capture.ts, apps/Inspect.tsx, apps/Data.tsx, os/kernel.ts. Run scripts/03
 ### Technical details
 
 Capture uses one package-sized ring. Binary data is summarized, large replies omitted, and the trace is absent from archives.
+
+### Workstation evidence
+
+Captured in Chrome at 1440 × 900. See the baseline report in PATCHOS-014 for the recorded interaction and its limitations.
+
+![Trace](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-trace.png)
+
+![Changes](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-changes.png)
+
+![Reply](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-reply.png)
+
+![Compile](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-compile.png)
+
+![Pulse](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-pulse.png)
+
+![Graph](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-graph.png)
+
+![Wasm](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-wasm.png)
+
+![Settings](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-settings.png)
+
+![Terminal](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-terminal.png)
+
+![Handler](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-handler.png)
+
+![Wire](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-wire.png)

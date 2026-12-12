@@ -185,3 +185,9 @@ See PATCHOS-019 scripts/02-gallery.cjs, files.ts and archive.ts.
 ### Technical details
 
 The manifest includes journal entries. Recovery text and bookmark entries undergo schema checks before the database transaction.
+
+### Workstation evidence
+
+Captured in Chrome at 1440 × 900. See the baseline report in PATCHOS-014 for the recorded interaction and its limitations.
+
+![Note](../../PATCHOS-014--patchos-workstation-v3/sources/screenshots/v3-note.png)

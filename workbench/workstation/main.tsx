@@ -27,7 +27,7 @@ import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
 import { snapshot, mount, watch, mode, scope } from './files'
-import { connect, author, verify, broker, services } from './runtime'
+import { service, connect, author, verify, broker, services } from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
 import { PatchSDK } from './sdk'
@@ -70,6 +70,40 @@ store.subscribe(() => {
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 let serial = 0
+function windows() {
+  return store.getState().wins.map(({ id, title, hidden }) => {
+    const w = active.get(id)
+    return {
+      id,
+      title,
+      hidden: !!hidden,
+      owner: w.api.owner.id,
+      renderer: w.model ? 'view/1' : 'React',
+      revision: w.revision ?? 0,
+    }
+  })
+}
+// Inspector rights are reserved for trusted desktop tools. UI snapshots contain local model data.
+service('ui', {
+  list: () => windows(),
+  inspect: ({ id }) => {
+    const w = active.get(id)
+    if (!w) throw Error('Window closed')
+    const summary = windows().find((r) => r.id === id)
+    if (!w.model) return summary
+    const b = w.app.bundle
+    const program = (name) => b.programs.find((p) => p.name === name)
+    return structuredClone({
+      ...summary,
+      app: b.manifest.id,
+      version: b.manifest.version,
+      source: b.source,
+      view: program(w.model.view),
+      actions: w.model.handlers.map((h) => program(h.program)),
+      ...w.commit,
+    })
+  },
+})
 function download(name, data) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]))
@@ -109,6 +143,13 @@ function open(app, input?, directory?: string) {
       win = m?.windows.find((x) => x.name === model.window),
       offset = active.size % 6
     const ctx: any = {
+      commit: (value) => {
+        const w = active.get(id)
+        if (w) {
+          w.revision = (w.revision ?? 0) + 1
+          w.commit = value
+        }
+      },
       watch,
       record,
       records,
@@ -161,6 +202,7 @@ function open(app, input?, directory?: string) {
         if (target) open(target, input)
       },
       inspect: () => ({
+        windows: windows(),
         messages: capture.items(),
         events: broker.events.slice(),
         instruments: instruments(),
@@ -328,6 +370,7 @@ function Window({ w, z }) {
             title="View source and IR"
             onClick={() =>
               ctx.open('System Inspector', {
+                window: w.id,
                 title: app.title,
                 id: app.bundle?.manifest.id,
               })
@@ -350,6 +393,7 @@ function Window({ w, z }) {
         <Boundary>
           {model ? (
             <View
+              commit={ctx.commit}
               api={api}
               bundle={app.bundle}
               model={model}
