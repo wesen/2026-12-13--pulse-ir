@@ -14,10 +14,13 @@ export const inventory = `const { app,ui,act,t }=PatchSDK
 const row=t.record({id:t.u32,name:t.string(80)})
 const rows=t.list(row,100)
 const form=ui.model("inventory")
- .state({text:t.string(80),rows,doc:t.string(64),rev:t.u32,next:t.u32,filter:t.string(80),status:t.string(256)},
-  {text:"",doc:"",rev:0,next:3,filter:"",rows:[{id:1,name:"Synth cable"},{id:2,name:"Headphones"}],status:"Ready"})
+ .state({changes:t.u32,text:t.string(80),rows,doc:t.string(64),rev:t.u32,next:t.u32,filter:t.string(80),status:t.string(256)},
+  {changes:0,text:"",doc:"",rev:0,next:3,filter:"",rows:[{id:1,name:"Synth cable"},{id:2,name:"Headphones"}],status:"Ready"})
 for(const key of ["text","filter"]) form.on(key,act.event(t.record({value:t.string(80)}))
  .run(b=>b.set(key,b.event.field("value"))))
+form.on("mount",act.event(t.unit).run(b=>b.request(b.cap("storage"),"watch",{}, {ok:"watching",error:"error"})))
+.on("watching",act.reply("directory/1","watch",t.unit).run(b=>b.subscribe(b.result,{key:"directory",handler:"changed"})))
+.on("changed",act.signal(t.unit).run(b=>b.set("changes",b.get("changes").add(1))))
 form.on("add",act.event(t.unit).run(b=>{
  b.if(b.get("text").length().gt(0), c=>{
    c.set("rows",c.get("rows").append({name:c.get("text"),id:c.get("next")}))
@@ -50,7 +53,7 @@ form.on("save",act.event(t.unit).run(b=>{
  b.each(b.get("rows"),100,(c,r)=>c.if(r.field("id").gte(c.get("next")),d=>d.set("next",r.field("id").add(1))))
 }))
 form.view(v=>v.column("content",{},[
- v.text("heading","Inventory"),
+ v.text("heading","Inventory"),v.text("updates",v.get("changes").formatInt().concat(" directory changes")),
  v.row("entry",{},[v.input("item",v.get("text"),{label:"New item",max:80}).on("change","text").on("submit","add"),
    v.button("add","Add").on("click","add")]),
  v.input("filter",v.get("filter"),{label:"Filter",max:80}).on("change","filter"),
@@ -62,7 +65,7 @@ form.view(v=>v.column("content",{},[
 ]))
 publish(app("local.inventory").title("Inventory")
  .window("main",{title:"Inventory"})
- .require("storage",{iface:"directory/1",source:"builtin:files",rights:["resolve","readText","createFile","write"]})
+ .require("storage",{iface:"directory/1",source:"builtin:files",rights:["watch","resolve","readText","createFile","write"]})
  .require("dialog",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
  .ui("main",form).build())`
 export const synth = `const {app,ui,act,t,score}=PatchSDK
@@ -121,7 +124,7 @@ m.view(v=>v.column("panel",{},[
  }})
 ]))
 publish(app("local.studio").title("Synth Studio").window("main",{title:"Synth Studio",width:880,height:564})
- .require("audio",{iface:"synth/1",source:"builtin:synth",rights:["play","stop","setParam"]})
+ .require("audio",{iface:"synth/1",source:"builtin:synth",rights:["scope","play","stop","setParam"]})
  .program("display",display).program("line",pattern).ui("main",m).build())`
 const toolkit = `const {app,ui,brush,pipe,t}=PatchSDK
 const cross=brush.program("Cross").footprint({maxRadius:64})

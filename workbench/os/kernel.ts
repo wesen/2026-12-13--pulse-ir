@@ -25,6 +25,7 @@ export type Grant = {
 }
 type Root = { id: number; left: number }
 export type Context = {
+  grantId?: number
   handler?: string
   root: Root
   depth: number
@@ -174,8 +175,10 @@ export class Kernel {
       }
     }
   }
+  onRevoke = (_g: Grant) => {}
   revoke(g: Grant) {
     g.live = false
+    this.onRevoke(g)
     for (const j of this.pending) if (!this.valid(j.grant)) j.end('Revoked')
   }
   destroy(o: Owner) {
@@ -213,6 +216,7 @@ export class Kernel {
       const owner = g.owner,
         abort = new AbortController()
       const ctx = {
+        grantId: g.id,
         owner,
         request: ++this.serial,
         handler: parent?.handler,

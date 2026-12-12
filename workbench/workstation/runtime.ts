@@ -3,6 +3,62 @@ import { call, spawn } from '../os/host'
 import { widgets } from './sdk'
 let actionRoot = 0
 export const broker = new Kernel()
+// A producer is selected by the *actual grant*, never by the subscribing package.
+const producers = new Map<string, Function>()
+const streams = new Map<Function, any>()
+export function stream(service, method, start) {
+  producers.set(service + '.' + method, start)
+  return (_, c) => ({ stream: c.grantId, method })
+}
+export function streamCount(owner) {
+  return [...streams.values()].filter((g) => g.owner.id === owner).length
+}
+broker.onRevoke = () => {
+  for (const [stop, g] of streams) if (!broker.valid(g)) stop()
+}
+export function listen(owner, handle, notify, onStop = () => {}) {
+  const g = broker.grants.find(
+    (g) => g.id === handle.stream && g.owner.id === owner,
+  )
+  check(
+    g && broker.valid(g) && g.methods.includes(handle.method),
+    'Invalid stream grant',
+  )
+  const start = producers.get(g.to + '.' + handle.method)
+  check(start && streamCount(owner) < policy.pending, 'Stream unavailable')
+  const release = start(g.owner, notify)
+  const stop = () => {
+    if (!streams.delete(stop)) return
+    release()
+    onStop()
+  }
+  streams.set(stop, g)
+  return stop
+}
+export function observeStream(owner, service, method, notify, report) {
+  let active = true,
+    stop
+  const grant = broker.grants.find(
+    (g) =>
+      g.owner.id === owner &&
+      g.to === service &&
+      g.methods.includes(method) &&
+      broker.valid(g),
+  )
+  if (grant)
+    broker
+      .send(grant, method, {})
+      .then((handle) => {
+        if (active) stop = listen(owner, handle, notify)
+      })
+      .catch((e) => {
+        if (active) report(e)
+      })
+  return () => {
+    active = false
+    stop?.()
+  }
+}
 export const guestServices = new Set(['dialogs', 'echo'])
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
@@ -456,7 +512,19 @@ export function instance(bundle, model, api, update, report, input = null) {
             api.grant(alias, y)
             check(size(args) <= limit, 'Message too large')
             effects.push({ op, alias, method: y, args, opts })
-          } else throw Error('No bound stream')
+          } else if (op === 'subscribe' || op === 'unsubscribe') {
+            const opts = op === 'subscribe' ? ev(y) : { key: ev(x) }
+            check(safe(opts.key), 'Missing subscription key')
+            if (op === 'subscribe')
+              check(
+                handlers.get(opts.handler)?.type === 'signal',
+                'Expected signal handler',
+              )
+            effects.push({
+              op,
+              t: { ...opts, stream: op === 'subscribe' ? ev(x) : null },
+            })
+          } else throw Error('Invalid action')
         }
       }
       parent.handler = model.handlers.find((h) => h.name === name).program
@@ -475,6 +543,10 @@ export function instance(bundle, model, api, update, report, input = null) {
       state = next
       update()
       for (const { op, t, alias, method, args, opts } of effects) {
+        if (op === 'subscribe' || op === 'unsubscribe') {
+          api.bind(t)
+          continue
+        }
         if (op === 'timer' || op === 'cancelTimer') {
           const key = t.key ?? t
           clearTimeout(timers.get(key))

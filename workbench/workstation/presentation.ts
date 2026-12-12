@@ -105,6 +105,9 @@ export function mountModel({ bundle, model, input }, api, publish) {
   present()
   if (model.handlers.some((h) => h.name === 'mount')) host.turn('mount')
   return {
+    signal(handler, value) {
+      host.turn(handler, value)
+    },
     event({ path, name, event }, parent) {
       const binding = bindings.get(path)
       check(binding, 'Widget closed or disabled')

@@ -1,3 +1,5 @@
+import { service, dispose } from './runtime'
+import { requireThat as check, policy } from '../os/kernel'
 import { brush, t } from './sdk'
 import { spawn, call } from '../os/host'
 const presets = ['Ink', 'Mist', 'Ring'].map((name) =>
@@ -49,7 +51,7 @@ function stamp(p, radius, hex) {
   g.putImageData(pixels, 0, 0)
   return { bitmap: g.canvas, ms: performance.now() - start }
 }
-export async function surface(target: HTMLCanvasElement, extra, signal) {
+async function surface(target: HTMLCanvasElement, extra, signal) {
   const brushes = [...presets, ...extra]
   const worker = await spawn('compiler')
   const kernels: any[] = []
@@ -147,3 +149,65 @@ export async function surface(target: HTMLCanvasElement, extra, signal) {
       ),
   }
 }
+
+// The DOM binding never crosses IPC. Paint has one declared canvas per owner.
+const canvases = new Map<
+  number,
+  { canvas: HTMLCanvasElement; surface?: Awaited<ReturnType<typeof surface>> }
+>()
+export function attachCanvas(id, canvas) {
+  const cleanup = dispose.get(id)
+  check(cleanup, 'Process closed')
+  canvases.set(id, { canvas })
+  cleanup.add(() => canvases.delete(id))
+}
+function drawing(c) {
+  const s = canvases.get(c.owner.id)?.surface
+  check(s, 'Open a surface first')
+  return s
+}
+service('graphics', {
+  async open({ image, extra }, c) {
+    const slot = canvases.get(c.owner.id)
+    check(slot && !slot.surface, 'Canvas unavailable')
+    const bitmap = image ? await createImageBitmap(image) : null
+    try {
+      if (bitmap) {
+        check(
+          bitmap.width * bitmap.height <= 4096 * 4096,
+          'Image exceeds undo budget',
+        )
+        slot.canvas.width = bitmap.width
+        slot.canvas.height = bitmap.height
+      }
+      const s = await surface(slot.canvas, extra, c.signal)
+      c.signal.throwIfAborted()
+      if (bitmap) s.load(bitmap)
+      slot.surface = s
+      return { brushes: s.brushes }
+    } finally {
+      bitmap?.close()
+    }
+  },
+  start: ({ pos, layer, radius, color, brush, erase }, c) =>
+    drawing(c).start(pos, layer, radius, color, brush, erase),
+  points: ({ points }, c) => {
+    check(points.length <= policy.work, 'Pointer budget exceeded')
+    const s = drawing(c)
+    for (const p of points) s.point(p)
+    return { count: points.length }
+  },
+  finish: ({ cancel }, c) => {
+    drawing(c).finish(cancel)
+    return {}
+  },
+  undo: (_, c) => {
+    drawing(c).undo()
+    return {}
+  },
+  redo: (_, c) => {
+    drawing(c).redo()
+    return {}
+  },
+  png: (_, c) => drawing(c).png(),
+})

@@ -14,49 +14,41 @@ export function Paint({ ctx }) {
     [status, say] = useState('Drag to draw · Esc cancels a stroke')
   useEffect(() => {
     let live = true
-    const controller = new AbortController()
     ctx.canClose = () => !dirty.current || confirm('Discard unsaved strokes?')
     async function init() {
-      const c = ref.current!
-      const img = file
-        ? await createImageBitmap(
-            (await ctx.call('files', 'read', { id: file.id })).blob,
-          )
+      ctx.attachCanvas(ref.current!)
+      const image = file
+        ? (await ctx.call('files', 'read', { id: file.id })).blob
         : null
-      if (!live) {
-        img?.close()
-        return
-      }
-      if (img) {
-        if (img.width * img.height > 4096 * 4096) {
-          img.close()
-          throw Error('Image exceeds undo budget')
-        }
-        c.width = img.width
-        c.height = img.height
-      }
-      const surface = await ctx.surface(
-        c,
-        ctx.programs('brush/1'),
-        controller.signal,
-      )
-      if (!live) {
-        img?.close()
-        return
-      }
+      if (!live) return
+      const info = await ctx.call('graphics', 'open', {
+        image,
+        extra: ctx.programs('brush/1'),
+      })
+      if (!live) return
       say('CTK / Wasm · Drag to draw · Esc cancels a stroke')
-      if (img) {
-        surface.load(img)
-        img.close()
-      }
-      bind(surface)
+      bind(info)
     }
     init().catch((e) => say(e.message))
     return () => {
       live = false
-      controller.abort()
+      cancelAnimationFrame(frame.current)
     }
   }, [])
+  const frame = useRef(0),
+    points = useRef<any[]>([])
+  const command = (method, input = {}) =>
+    ctx.call('graphics', method, input).catch((e) => say(String(e)))
+  function flush() {
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    if (points.current.length)
+      command('points', { points: points.current.splice(0) })
+  }
+  function finish(cancel) {
+    flush()
+    command('finish', { cancel })
+  }
   function pos(e) {
     const b = e.currentTarget.getBoundingClientRect(),
       c = ref.current!
@@ -68,7 +60,7 @@ export function Paint({ ctx }) {
   }
   async function save(download = false) {
     try {
-      const blob = await s.png(),
+      const blob = await ctx.call('graphics', 'png', {}),
         filename = name.endsWith('.png') ? name : name + '.png'
       if (download) return ctx.download(filename, blob)
       const n = await (file?.name === filename
@@ -102,7 +94,7 @@ export function Paint({ ctx }) {
             key={k}
             disabled={!s}
             onClick={() => {
-              s[k]()
+              command(k)
               dirty.current = true
             }}
           >
@@ -190,31 +182,37 @@ export function Paint({ ctx }) {
             tabIndex={0}
             ref={ref}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') s?.finish(true)
+              if (e.key === 'Escape') s && finish(true)
             }}
             onPointerDown={(e) => {
               if (!s || !e.isPrimary) return
               e.currentTarget.focus()
               e.currentTarget.setPointerCapture(e.pointerId)
-              say(
-                'Stamp · ' +
-                  s
-                    .start(pos(e), layer, radius, color, brush, erase)
-                    .toFixed(1) +
-                  ' ms',
-              )
+              command('start', {
+                pos: pos(e),
+                layer,
+                radius,
+                color,
+                brush,
+                erase,
+              }).then((ms) => {
+                if (typeof ms === 'number')
+                  say('Stamp · ' + ms.toFixed(1) + ' ms')
+              })
             }}
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId))
-                s.point(pos(e))
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                points.current.push(pos(e))
+                if (!frame.current) frame.current = requestAnimationFrame(flush)
+              }
             }}
             onPointerUp={(e) => {
               if (e.isPrimary && s) {
-                s.finish(false)
+                finish(false)
                 dirty.current = true
               }
             }}
-            onLostPointerCapture={() => s?.finish(true)}
+            onLostPointerCapture={() => s && finish(true)}
           />
         </div>
       </div>

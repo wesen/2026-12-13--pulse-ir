@@ -40,7 +40,7 @@ export function Music({ ctx }) {
           Stop
         </button>
       </div>
-      <Scope owner={ctx.owner} />
+      <Scope service="player" owner={ctx.owner} />
       <div className="bar">
         Tone
         <input

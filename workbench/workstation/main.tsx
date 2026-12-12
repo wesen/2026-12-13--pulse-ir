@@ -1,3 +1,4 @@
+import { observeStream, streamCount } from './runtime'
 import { desktop } from './desktop'
 import { capture, changes } from './capture'
 import { source } from '../os/host'
@@ -20,14 +21,14 @@ function remember(theme) {
 }
 import { Scope } from './Scope'
 import { unlock, instruments, releaseAudio } from './instrument'
-import { surface } from './graphics'
+import { attachCanvas } from './graphics'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { catalog } from './catalog'
-import { snapshot, mount, watch, mode, scope } from './files'
+import { snapshot, mount, mode, scope } from './files'
 import {
   service,
   connect,
@@ -88,7 +89,7 @@ function windows() {
       hidden: !!hidden,
       owner: w.api.owner.id,
       realm: w.model ? 'Worker' : 'Host',
-      subscriptions: w.session?.subscriptions?.size ?? 0,
+      subscriptions: streamCount(w.api.owner.id),
       renderer: w.model ? 'view/1' : 'React',
       revision: w.revision ?? 0,
     }
@@ -241,7 +242,8 @@ function allocate(app, input, directory) {
         win = m?.windows.find((x) => x.name === model.window),
         offset = active.size % 6
       const ctx: any = {
-        watch,
+        watch: (notify) =>
+          observeStream(api.owner.id, 'files', 'watch', notify, problem),
         record,
         records,
         filter,
@@ -265,7 +267,7 @@ function allocate(app, input, directory) {
             else dispatch('focus', -1)
           }
         },
-        surface,
+        attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas),
         Scope,
         unlock,
         capture,

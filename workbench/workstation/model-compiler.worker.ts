@@ -41,6 +41,9 @@ self.onmessage = async ({ data, ports: [port] }: MessageEvent) => {
             'Undeclared effect',
           )
         },
+        bind(binding) {
+          effects.push({ binding })
+        },
         send(alias, method, args, parent) {
           return new Promise((resolve, reject) => {
             const id = ++serial
@@ -51,6 +54,7 @@ self.onmessage = async ({ data, ports: [port] }: MessageEvent) => {
       }
       session = mountModel(data.spec, api, publish)
     } else if (data.op === 'event') session.event(data.input, {})
+    else if (data.op === 'signal') session.signal(data.handler, data.value)
     else if (data.op === 'reply') {
       const pending = replies.get(data.id)
       replies.delete(data.id)

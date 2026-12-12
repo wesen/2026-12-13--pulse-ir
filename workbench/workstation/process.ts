@@ -1,3 +1,4 @@
+import { listen } from './runtime'
 import { call, spawn } from '../os/host'
 import { requireThat as check } from '../os/kernel'
 
@@ -5,7 +6,36 @@ export async function startProcess(spec, api, publish, signal) {
   const worker = await spawn('model')
   const controller = new AbortController()
   const live = () => !controller.signal.aborted && api.owner.live
+  const subscriptions = new Map<string, Function>()
+  function bind({ key, handler, stream }) {
+    subscriptions.get(key)?.()
+    if (!stream) return
+    let busy = false,
+      latest: any,
+      dirty = false
+    async function deliver(value) {
+      latest = value
+      dirty = true
+      if (busy) return
+      busy = true
+      try {
+        while (live() && dirty && subscriptions.get(key) === stop) {
+          dirty = false
+          await run({ op: 'signal', handler, value: latest })
+        }
+      } catch (e) {
+        fault(e)
+      } finally {
+        busy = false
+      }
+    }
+    const stop = listen(api.owner.id, stream, deliver, () =>
+      subscriptions.delete(key),
+    )
+    subscriptions.set(key, stop)
+  }
   const close = () => {
+    subscriptions.forEach((stop) => stop())
     controller.abort()
     worker.terminate()
     api.cleanup.delete(close)
@@ -18,7 +48,11 @@ export async function startProcess(spec, api, publish, signal) {
       revision = frame.revision
       publish(frame)
     }
-    for (const { id, alias, method, args, handler } of effects) {
+    for (const { id, alias, method, args, handler, binding } of effects) {
+      if (binding) {
+        bind(binding)
+        continue
+      }
       const context = parent && { ...parent, handler }
       const reply = (result) =>
         live() && run({ op: 'reply', id, ...result }, context).catch(fault)

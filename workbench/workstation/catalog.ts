@@ -24,7 +24,7 @@ export const catalog: any[] = [
     component: Document,
     mode: i ? 'code' : 'md',
     rights: {
-      files: ['list', 'read', 'createFile', 'resolve', 'write'],
+      files: ['watch', 'list', 'read', 'createFile', 'resolve', 'write'],
       documents: ['transform'],
       clipboard: ['writeText', 'readText'],
     },
@@ -32,14 +32,17 @@ export const catalog: any[] = [
   {
     title: 'Paint',
     component: Paint,
-    rights: { files: ['read', 'createFile', 'write'] },
+    rights: {
+      graphics: ['open', 'start', 'points', 'finish', 'undo', 'redo', 'png'],
+      files: ['read', 'createFile', 'write'],
+    },
     width: 940,
     height: 675,
   },
   {
     title: 'Image Viewer',
     component: Viewer,
-    rights: { files: ['list', 'read'] },
+    rights: { files: ['watch', 'list', 'read'] },
   },
   {
     title: 'Browser',
@@ -47,13 +50,16 @@ export const catalog: any[] = [
     rights: {
       hypertext: ['open'],
       registry: ['list'],
-      files: ['resolve', 'readText', 'read'],
+      files: ['watch', 'resolve', 'readText', 'read'],
     },
   },
   {
     title: 'Music Player',
     component: Music,
-    rights: { files: ['list', 'read'], player: ['play', 'setParam', 'stop'] },
+    rights: {
+      files: ['watch', 'list', 'read'],
+      player: ['scope', 'play', 'setParam', 'stop'],
+    },
     height: 355,
   },
   {

@@ -1,4 +1,4 @@
-import { broker } from './runtime'
+import { broker, stream } from './runtime'
 import { Player } from '../audio'
 import { filter } from '../os/score'
 import { between, integer } from '../os/language'
@@ -83,7 +83,33 @@ type Voice = {
   error?: string
 }
 const voices = new Map<number, Voice>()
-export const observe = (id: number) => voices.get(id)
+// One bounded presentation feed per subscription. Audio work stays on the worklet.
+function scopeStream(name) {
+  return stream(name, 'scope', (owner, notify) => {
+    const samples = new Float32Array(128) // frame/1 waveform input
+    const frame = setInterval(() => {
+      const v = voices.get(owner.id),
+        p = v?.active
+      samples.fill(0)
+      p?.output.getFloatTimeDomainData(samples)
+      notify({
+        samples: Array.from(samples),
+        rate: p?.ctx.sampleRate ?? 0,
+        bytes: v?.artifact?.bytes.length ?? 0,
+        blocks: v?.stats?.blocks ?? 0,
+        error: v?.error ?? '',
+      })
+    }, 1000 / policy.frames)
+    const stats = setInterval(() => {
+      const player = voices.get(owner.id)?.active
+      player?.node?.port.postMessage({ type: 'stats', id: player.revision })
+    }, 1000 / policy.telemetry)
+    return () => {
+      clearInterval(frame)
+      clearInterval(stats)
+    }
+  })
+}
 function stop(v: Voice) {
   v.serial++
   v.pending?.stop()
@@ -176,9 +202,17 @@ const controls = {
     return {}
   },
 }
-service('synth', { ...controls, play: (x, c) => play(x, c) })
+service('synth', {
+  ...controls,
+  scope: scopeStream('synth'),
+  play: (x, c) => play(x, c),
+})
 guestServices.add('synth')
-service('player', { ...controls, play: (x, c) => play(x, c, x.file) })
+service('player', {
+  ...controls,
+  scope: scopeStream('player'),
+  play: (x, c) => play(x, c, x.file),
+})
 export const instruments = () =>
   Array.from(voices, ([owner, v]) => ({
     owner,

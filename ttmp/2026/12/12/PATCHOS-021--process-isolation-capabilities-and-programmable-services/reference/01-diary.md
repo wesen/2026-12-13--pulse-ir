@@ -80,3 +80,57 @@ Read design-doc/01 first and follow its file references.
 ### Technical details
 
 Supported apps include all four SDK packages and all catalog windows.
+
+## Step 2. Execute each model in a dedicated worker
+
+Counter, Inventory and Synth ran concurrently with three live model workers.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-020 Step 1.
+
+**Assistant interpretation** Execute each model in a dedicated worker.
+
+**Inferred user intent** Make each ownership boundary directly observable.
+
+**Commit (code)** 90424ad
+
+### What I did
+
+Added model-compiler.worker.ts and process.ts. Each worker returns a presentation and staged effect descriptions over the existing MessageChannel request. Added process controls, CTK analysis, workflow and hypertext delegation.
+
+### Why
+
+The process must be independently stoppable and the grant owner must be selected by the host.
+
+### What worked
+
+The CTK probe built a read/add graph with the shared acyclicTypedSSA pass. Offline Chrome reported 3 workers, then 2 after termination of a playing synth, then 0 after closing both remaining package windows.
+
+### What didn't work
+
+Type inference gave never[] for default graph inputs and the message port tuple was mutable. Explicit input and MessageEvent annotations fixed both.
+
+### What I learned
+
+The CTK module verified successfully but the probe did not expose a functions.length field. Keep inspection nodes from the builder.
+
+### What was tricky to build
+
+A continuation must inherit the original host context. The worker returns an effect ID, never an owner or a usable grant.
+
+### What warrants a second pair of eyes
+
+Check cancellation during program mount and mutable browser-owned adapter resources.
+
+### What should be done in the future
+
+Bind subscriptions and surfaces to grant revocation.
+
+### Code review instructions
+
+Read desktop.ts then process.ts then model-compiler.worker.ts. Compare analysis.ts with pulse/src/ctk-validation.mjs.
+
+### Technical details
+
+The first worker build was 1,436,855 bytes. The preceding suite still ended on 189 events, 61 captured bodies and zero pending requests.

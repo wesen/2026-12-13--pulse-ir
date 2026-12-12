@@ -1,4 +1,4 @@
-import { service, guestServices, dispose, evaluate } from './runtime'
+import { stream, service, guestServices, dispose, evaluate } from './runtime'
 import { requireThat as check, policy } from '../os/kernel'
 export const home = 'root'
 type Entry = {
@@ -414,6 +414,27 @@ function change(action, x, c) {
   }, c.signal)
 }
 const fs = {
+  watch: stream('files', 'watch', (owner, notify) => {
+    // Do not disclose changes outside the selected directory.
+    const snapshot = () =>
+      JSON.stringify(
+        [...nodes.keys()].flatMap((id) => {
+          try {
+            return [meta(lookup(nodes, id, { owner }))]
+          } catch {
+            return []
+          }
+        }),
+      )
+    let before = snapshot()
+    return watch(() => {
+      const after = snapshot()
+      if (before !== after) {
+        before = after
+        notify(null)
+      }
+    })
+  }),
   list,
   query: list,
   read: ({ id }, c) => lookup(nodes, id, c),
