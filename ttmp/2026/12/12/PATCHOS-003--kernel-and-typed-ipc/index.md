@@ -1,7 +1,7 @@
 ---
 Title: Kernel and typed IPC
 Ticket: PATCHOS-003
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T13:13:49.045379764-05:00
+LastUpdated: 2026-12-12T13:16:55.092431465-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
