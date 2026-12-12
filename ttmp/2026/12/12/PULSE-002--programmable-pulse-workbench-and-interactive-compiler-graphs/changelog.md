@@ -39,3 +39,7 @@ Build conversation and edit review panels and publish public Pulse mounts
 ## 2026-12-12
 
 Replace the tool set with one async JavaScript eval and a workbench API
+
+## 2026-12-12
+
+Record deployment friction and measure the compiled impulse response

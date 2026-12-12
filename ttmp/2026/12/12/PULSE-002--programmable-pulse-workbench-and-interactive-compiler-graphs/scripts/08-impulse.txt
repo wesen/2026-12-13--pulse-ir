@@ -1,0 +1,601 @@
+{"delay":128,"state":520,"work":2950,"bytes":223,"output":[[0,1],[128,0.4399999976158142],[256,0.19359999895095825],[384,0.0851840004324913],[512,0.03748096153140068]]}
+{
+  "regions": [
+    {
+      "name": "input",
+      "type": "f32",
+      "length": 128,
+      "base": 0,
+      "mode": "r"
+    },
+    {
+      "name": "output",
+      "type": "f32",
+      "length": 128,
+      "base": 512,
+      "mode": "w"
+    },
+    {
+      "name": "v0",
+      "type": "f32",
+      "length": 1,
+      "base": 1024,
+      "mode": "rw"
+    },
+    {
+      "name": "v3",
+      "type": "f32",
+      "length": 128,
+      "base": 1028,
+      "mode": "rw"
+    },
+    {
+      "name": "v4",
+      "type": "u32",
+      "length": 1,
+      "base": 1540,
+      "mode": "rw"
+    }
+  ],
+  "accesses": [
+    {
+      "at": "process/entry/1",
+      "op": "read",
+      "region": "v0",
+      "lo": 0,
+      "hi": 0,
+      "length": 1
+    },
+    {
+      "at": "step/entry/0",
+      "op": "read",
+      "region": "input",
+      "lo": 0,
+      "hi": 127,
+      "length": 128
+    },
+    {
+      "at": "step/entry/2",
+      "op": "read",
+      "region": "v4",
+      "lo": 0,
+      "hi": 0,
+      "length": 1
+    },
+    {
+      "at": "step/entry/5",
+      "op": "read",
+      "region": "v3",
+      "lo": 0,
+      "hi": 127,
+      "length": 128
+    },
+    {
+      "at": "step/entry/9",
+      "op": "read",
+      "region": "v4",
+      "lo": 0,
+      "hi": 0,
+      "length": 1
+    },
+    {
+      "at": "step/entry/12",
+      "op": "write",
+      "region": "v3",
+      "lo": 0,
+      "hi": 127,
+      "length": 128
+    },
+    {
+      "at": "step/entry/16",
+      "op": "write",
+      "region": "v4",
+      "lo": 0,
+      "hi": 0,
+      "length": 1
+    },
+    {
+      "at": "step/entry/17",
+      "op": "write",
+      "region": "output",
+      "lo": 0,
+      "hi": 127,
+      "length": 128
+    }
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "stage": "Pulse",
+      "fn": "process",
+      "block": "entry",
+      "ref": "%v2",
+      "text": "%v2 = p.read %v1, region=\"v0\", ty=\"f32\"",
+      "op": "p.read",
+      "slot": -1,
+      "site": "process/entry/1",
+      "origins": [],
+      "inputs": [
+        0
+      ],
+      "users": [
+        3
+      ],
+      "history": [
+        "created by build"
+      ],
+      "region": "v0"
+    },
+    {
+      "id": 8,
+      "stage": "Pulse",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v8",
+      "text": "%v8 = p.read %v6, region=\"input\", ty=\"f32\"",
+      "op": "p.read",
+      "slot": -1,
+      "site": "step/entry/0",
+      "origins": [],
+      "inputs": [
+        5
+      ],
+      "users": [
+        15
+      ],
+      "history": [
+        "created by build"
+      ],
+      "region": "input"
+    },
+    {
+      "id": 10,
+      "stage": "Pulse",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v10",
+      "text": "%v10 = p.read %v9, region=\"v4\", ty=\"u32\"",
+      "op": "p.read",
+      "slot": -1,
+      "site": "step/entry/2",
+      "origins": [],
+      "inputs": [
+        9
+      ],
+      "users": [
+        12
+      ],
+      "history": [
+        "created by build"
+      ],
+      "region": "v4"
+    },
+    {
+      "id": 13,
+      "stage": "Pulse",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v13",
+      "text": "%v13 = p.read %v11, region=\"v3\", ty=\"f32\"",
+      "op": "p.read",
+      "slot": -1,
+      "site": "step/entry/5",
+      "origins": [],
+      "inputs": [
+        12
+      ],
+      "users": [
+        14
+      ],
+      "history": [
+        "created by build"
+      ],
+      "region": "v3"
+    },
+    {
+      "id": 14,
+      "stage": "Pulse",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v14",
+      "text": "%v14 = p.fmul %v13, %v15",
+      "op": "p.fmul",
+      "slot": -1,
+      "site": "step/entry/6",
+      "origins": [],
+      "inputs": [
+        13,
+        7
+      ],
+      "users": [
+        15
+      ],
+      "history": [
+        "created by build"
+      ]
+    },
+    {
+      "id": 17,
+      "stage": "Pulse",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v18",
+      "text": "%v18 = p.read %v17, region=\"v4\", ty=\"u32\"",
+      "op": "p.read",
+      "slot": -1,
+      "site": "step/entry/9",
+      "origins": [],
+      "inputs": [
+        16
+      ],
+      "users": [
+        19
+      ],
+      "history": [
+        "created by build"
+      ],
+      "region": "v4"
+    },
+    {
+      "id": 30,
+      "stage": "Mid",
+      "fn": "process",
+      "block": "entry",
+      "ref": "%3",
+      "text": "%3 = i32.mul %v1, %2",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "process/entry/1",
+      "origins": [
+        1
+      ],
+      "inputs": [
+        27,
+        29
+      ],
+      "users": [
+        31
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 51,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%5",
+      "text": "%5 = i32.mul %v6, %4",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/0",
+      "origins": [
+        8
+      ],
+      "inputs": [
+        46,
+        50
+      ],
+      "users": [
+        52
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 57,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%11",
+      "text": "%11 = i32.mul %v9, %10",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/2",
+      "origins": [
+        10
+      ],
+      "inputs": [
+        54,
+        56
+      ],
+      "users": [
+        58
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 64,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%18",
+      "text": "%18 = i32.mul %v11, %17",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/5",
+      "origins": [
+        13
+      ],
+      "inputs": [
+        61,
+        63
+      ],
+      "users": [
+        65
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 67,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%v14",
+      "text": "%v14 = f32.mul %v13, %v15",
+      "op": "f32.mul",
+      "slot": -1,
+      "site": "step/entry/6",
+      "origins": [
+        14
+      ],
+      "inputs": [
+        66,
+        48
+      ],
+      "users": [
+        68
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 72,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%26",
+      "text": "%26 = i32.mul %v17, %25",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/9",
+      "origins": [
+        17
+      ],
+      "inputs": [
+        69,
+        71
+      ],
+      "users": [
+        73
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 79,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%33",
+      "text": "%33 = i32.mul %v19, %32",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/12",
+      "origins": [
+        20
+      ],
+      "inputs": [
+        76,
+        78
+      ],
+      "users": [
+        80
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 87,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%40",
+      "text": "%40 = i32.mul %v21, %39",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/16",
+      "origins": [
+        24
+      ],
+      "inputs": [
+        82,
+        86
+      ],
+      "users": [
+        88
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 92,
+      "stage": "Mid",
+      "fn": "step",
+      "block": "entry",
+      "ref": "%44",
+      "text": "%44 = i32.mul %v6, %43",
+      "op": "i32.mul",
+      "slot": -1,
+      "site": "step/entry/17",
+      "origins": [
+        25
+      ],
+      "inputs": [
+        46,
+        91
+      ],
+      "users": [
+        93
+      ],
+      "history": [
+        "created by pulse-to-mid"
+      ]
+    },
+    {
+      "id": 99,
+      "stage": "Wasm",
+      "fn": "process",
+      "block": "",
+      "ref": "3",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "process/entry/1",
+      "origins": [
+        30
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 126,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "4",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/9",
+      "origins": [
+        72
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 133,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "11",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/12",
+      "origins": [
+        79
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 138,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "16",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/0",
+      "origins": [
+        51
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 145,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "23",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/2",
+      "origins": [
+        57
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 151,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "29",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/5",
+      "origins": [
+        64
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 155,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "33",
+      "text": "f32.mul",
+      "op": "f32.mul",
+      "site": "step/entry/6",
+      "origins": [
+        67
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 162,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "40",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/16",
+      "origins": [
+        87
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    },
+    {
+      "id": 171,
+      "stage": "Wasm",
+      "fn": "step",
+      "block": "",
+      "ref": "49",
+      "text": "i32.mul",
+      "op": "i32.mul",
+      "site": "step/entry/17",
+      "origins": [
+        92
+      ],
+      "inputs": [],
+      "users": [],
+      "history": []
+    }
+  ]
+}
+{"delay":256,"state":1032,"work":2950,"bytes":223,"output":[[0,1],[256,0.4399999976158142],[512,0.19359999895095825]]}

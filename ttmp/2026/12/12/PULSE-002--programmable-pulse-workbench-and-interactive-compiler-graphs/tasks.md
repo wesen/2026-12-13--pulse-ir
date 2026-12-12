@@ -6,5 +6,5 @@
 - [x] Integrate real compiler snapshots, Wasm lineage and profiling <!-- t:wwfi -->
 - [x] Build JavaScript authoring, live controls and sequencer <!-- t:dhqm -->
 - [x] Ship and verify linked editor, graph, performance and agent UI <!-- t:nfre -->
-- [ ] Publish both public Slop apps and document deployment issues <!-- t:dzs8 -->
+- [x] Publish both public Slop apps and document deployment issues <!-- t:dzs8 -->
 - [ ] Write the implementation report and publish it to go-go-parc <!-- t:4atg -->

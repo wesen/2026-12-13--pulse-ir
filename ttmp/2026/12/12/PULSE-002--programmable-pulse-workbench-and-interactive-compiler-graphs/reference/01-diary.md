@@ -432,3 +432,56 @@ Read workbench/agent.ts, evaluate.ts, eval.worker.ts and session.ts. Follow scri
 
 Server snapshots after the eval change were local 4 revision 8 and yolo 3 revision 6. Both mounted pages ran Resonator at 48000 Hz. The first implementation push advanced origin/main to 878599a.
 
+
+## Step 9: Record deployment friction and measure the compiled impulse response
+
+User prompt (verbatim) “write up all the issues you faced with deploying to slop and such, so that we can potentially improve the documentation or the API or the CLI tool...” The user also requested an implementation push and a technical project report in go-go-parc.
+
+### Prompt Context
+
+**User prompt** See Step 3.
+
+**Assistant interpretation** Implement PULSE-002 in the existing browser workbench.
+
+**Inferred user intent** Let an author write, hear, inspect and explain a real program.
+
+### What I did
+
+Pushed 3cea23d to origin/main. Wrote reference/02 with the deployment sequence, observed obstacles, and CLI, docs and API recommendations. Added scripts/08-impulse.mjs and the measured capture.
+
+### Why
+
+A unit impulse makes ring position, gain, state across callbacks and emitted code size directly observable. This gives a reader evidence they can reproduce.
+
+### What worked
+
+Both delays produced 223 byte modules. Over 640 frames, D=128 returned five nonzero values and D=256 returned three. The multiply spans report IDs 14, 67 and 155 at step/entry/6.
+
+### What didn't work
+
+The first esbuild probe could not resolve toolkit packages through the submodule. Adding nodePaths from workbench/check.mjs fixed resolution.
+
+### What I learned
+
+The verifier state layout explains all 512 bytes of difference. The code performs the same number of abstract operations.
+
+### What was tricky to build
+
+Kept the initial impulse only for the first block and cleared the output on each block, with the same instance carrying DSP state.
+
+### What warrants a second pair of eyes
+
+The interval in the report is a controlled input, not an audio quality test. Authenticated model behavior remains unmeasured.
+
+### What should be done in the future
+
+Carry the full evidence and interpretation into the dated vault report.
+
+### Code review instructions
+
+Run node ../ttmp/2026/12/12/PULSE-002*/scripts/08-impulse.mjs from workbench. Check rows, regions and the sparse output against 08-impulse.txt.
+
+### Technical details
+
+The local vault had two unrelated untracked paths under Research/2026/11/26. Stage only the new report and figures.
+
