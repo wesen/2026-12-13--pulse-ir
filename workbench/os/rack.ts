@@ -1,23 +1,16 @@
-import { aggregate } from './aggregate'
-import { scope } from './frame'
+import { defaults } from './applications'
+
 import { Kernel, policy, empty, requireThat as check } from './kernel'
 import { spawn, call, source } from './host'
-import { controls } from './ui'
-import { bass, filter } from './score'
+
 import { Voice } from './voice'
 import { synth } from './synth'
 export class Rack {
   k = new Kernel()
   owner = this.k.owner()
   workers = new Map<string, Worker>()
-  score = { text: bass, revision: 1, override: null as string | null }
-  programs: Record<string, string> = {
-    score: bass,
-    ui: controls,
-    pulse: filter(),
-    frame: scope,
-    aggregate,
-  }
+  score = { text: defaults.score, revision: 1, override: null as string | null }
+  programs: Record<string, string> = { ...defaults }
   revisions: Record<string, number> = {
     score: 1,
     ui: 1,
@@ -78,7 +71,7 @@ export class Rack {
     if (project) {
       this.programs = { ...project.programs }
       this.score.text = project.programs.score
-      if (project.programs.pulse !== filter())
+      if (project.programs.pulse !== defaults.pulse)
         this.score.override = project.programs.pulse
     }
   }

@@ -96,11 +96,14 @@ export function Editor(props) {
       doc: props.text,
       extensions: [
         basicSetup,
+        EditorState.readOnly.of(!!props.readOnly),
+        EditorView.editable.of(!props.readOnly),
         props.js ? javascript() : json(),
         syntaxHighlighting(style),
         highlight,
         EditorView.contentAttributes.of({
-          'aria-label': props.js ? 'JavaScript program' : 'Pulse JSON',
+          'aria-label':
+            props.label ?? (props.js ? 'JavaScript program' : 'Pulse JSON'),
         }),
         autocompletion({
           override: [

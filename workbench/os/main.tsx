@@ -1,3 +1,4 @@
+import { ApplicationsBrowser } from './ApplicationsBrowser'
 import {
   parseProject,
   connections,
@@ -9,10 +10,12 @@ import { createRoot } from 'react-dom/client'
 import { useReducer, useEffect, useState } from 'react'
 import { Provider } from 'react-redux'
 import { Rack } from './rack'
-import { Studio, store, dock, resetDrafts } from './studio'
+import { Studio, showSource, store, dock, resetDrafts } from './studio'
 function Desktop() {
   const [, refresh] = useReducer((x) => x + 1, 0)
   const [rack, setRack] = useState(() => new Rack(refresh))
+  const [browsing, browse] = useState(false)
+  const [title, name] = useState('Bass sequence')
   const [proposed, preview] = useState<any>()
   async function read(file: File) {
     try {
@@ -27,7 +30,11 @@ function Desktop() {
       refresh()
     }
   }
-  function replace(project?) {
+  function replace(
+    project?,
+    label = project ? 'Imported project' : 'Bass sequence',
+  ) {
+    name(label)
     preview(null)
     resetDrafts()
     setRack(new Rack(refresh, project))
@@ -50,7 +57,14 @@ function Desktop() {
         <b className="logo">
           Patch<span>OS</span>
         </b>
-        <strong>Service desktop</strong>
+        <button
+          className="btn solid"
+          onClick={() => browse(true)}
+          disabled={!rack.ui}
+        >
+          Applications
+        </button>
+        <strong>{title}</strong>
         <span className="sp" />
         <button className="btn" disabled={!rack.ui} onClick={() => save(rack)}>
           Export
@@ -123,7 +137,23 @@ function Desktop() {
           </button>
         </div>
       )}
-      {rack.ui && <Studio rack={rack} refresh={refresh} />}
+      {browsing && (
+        <ApplicationsBrowser
+          rack={rack}
+          close={() => browse(false)}
+          edit={(kind) => {
+            browse(false)
+            showSource(kind)
+          }}
+          start={(app, kind) => {
+            browse(false)
+            replace(app.project, app.title)
+            dock.applyLayout('studio')
+            showSource(kind)
+          }}
+        />
+      )}
+      {rack.ui && <Studio title={title} rack={rack} refresh={refresh} />}
     </>
   )
 }

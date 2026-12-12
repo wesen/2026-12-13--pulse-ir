@@ -8,10 +8,10 @@ import { Graph, Listing, Why, linkedRows } from '../Trace'
 import { presets } from '../presets'
 import { View } from './view'
 import { Surface } from './surface'
-import { scope, bars } from './frame'
-import { services, aggregate } from './aggregate'
-import { controls } from './ui'
-import { bass, filter } from './score'
+import { bars } from './frame'
+import { services } from './aggregate'
+import { defaults, glass, denials } from './applications'
+
 import { createSlice, configureStore } from '@reduxjs/toolkit'
 import { useSelector } from 'react-redux'
 import { phrase } from '../audio'
@@ -91,14 +91,11 @@ export const dock = new Dock({
   },
 })
 dock.build()
-const defaults = {
-  ui: controls,
-  score: bass,
-  pulse: filter(),
-  frame: scope,
-  aggregate,
+export const showSource = (kind: string) => {
+  store.dispatch(select(kind))
+  dock.open('IR Studio')
 }
-export function Studio({ rack: r, refresh }) {
+export function Studio({ rack: r, refresh, title }) {
   const { kind, drafts } = useSelector((s: any) => s)
   const text = drafts[kind] ?? r.programs[kind]
   const [result, show] = useState<any>()
@@ -260,37 +257,41 @@ export function Studio({ rack: r, refresh }) {
     'Patch Studio': (
       <div className="instrument">
         <div className="line">
-          <strong>01 / BASS SEQUENCE</strong>
+          <strong>{title}</strong>
           <span>
             {score.bpm} BPM · {score.wave}
           </span>
         </div>
-        <div className="steps">
-          {r.plan.events.map((e, i) => (
-            <button
-              key={i}
-              title={'Mute step ' + (i + 1)}
-              className={
-                (e ? 'hit ' : '') +
-                (live &&
-                Math.floor((tick * live.plan.bpm) / 30) %
-                  live.plan.events.length ===
-                  i
-                  ? 'now'
-                  : '')
-              }
-              onClick={() =>
-                patch({
-                  mute: score.mute.includes(i)
-                    ? score.mute.filter((x) => x !== i)
-                    : [...score.mute, i],
-                })
-              }
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
+        {r.ui.view.some((v) => v[2] === 'Play') && (
+          <>
+            <div className="steps">
+              {r.plan.events.map((e, i) => (
+                <button
+                  key={i}
+                  title={'Mute step ' + (i + 1)}
+                  className={
+                    (e ? 'hit ' : '') +
+                    (live &&
+                    Math.floor((tick * live.plan.bpm) / 30) %
+                      live.plan.events.length ===
+                      i
+                      ? 'now'
+                      : '')
+                  }
+                  onClick={() =>
+                    patch({
+                      mute: score.mute.includes(i)
+                        ? score.mute.filter((x) => x !== i)
+                        : [...score.mute, i],
+                    })
+                  }
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <View
           {...r.ui}
           emit={(n, v) => r.emit(n, v)}
@@ -373,18 +374,8 @@ export function Studio({ rack: r, refresh }) {
                 </option>
               ))}
             {kind === 'frame' && <option value={bars}>Bars</option>}
-            {kind === 'aggregate' && (
-              <option value={aggregate.replace('"dispatch"', '"denied"')}>
-                Denials
-              </option>
-            )}
-            {kind === 'score' && (
-              <option
-                value={bass.replace('110', '135').replace('saw', 'triangle')}
-              >
-                Glass
-              </option>
-            )}
+            {kind === 'aggregate' && <option value={denials}>Denials</option>}
+            {kind === 'score' && <option value={glass}>Glass</option>}
           </select>
           <button className="btn" onClick={() => draft(r.programs[kind])}>
             Restore

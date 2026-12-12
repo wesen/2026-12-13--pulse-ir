@@ -195,3 +195,12 @@ const portable = {
 parseProject(JSON.stringify(portable))
 rejects(() => parseProject(JSON.stringify({ ...portable, grant: 1 })))
 console.log('Project accepted, injected authority rejected')
+import { applications } from './applications'
+for (const app of applications) {
+  const p = app.project.programs
+  verifyUI(p.ui)
+  score(p.score)
+  verifyFrame(p.frame)
+  verifyAggregate(p.aggregate)
+}
+console.log('Applications', applications.length)
