@@ -19,3 +19,7 @@ The four package examples and the trusted desktop now share one launch and relea
 ## 2026-12-12
 
 Published the trace walkthrough with five tracked images in go-go-parc.
+
+## 2026-12-12
+
+Ticket closed

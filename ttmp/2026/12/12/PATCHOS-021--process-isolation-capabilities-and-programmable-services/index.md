@@ -1,16 +1,28 @@
 ---
 Title: Process isolation capabilities and programmable services
 Ticket: PATCHOS-021
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/analysis.ts
+      Note: CTK expression graph
+    - Path: repo://workbench/workstation/apps/Inspect.tsx
+      Note: Process management
+    - Path: repo://workbench/workstation/catalog.ts
+      Note: Trusted tool rights
+    - Path: repo://workbench/workstation/model-compiler.worker.ts
+      Note: Per-model execution
+    - Path: repo://workbench/workstation/process.ts
+      Note: Model supervisor and effect dispatch
+    - Path: repo://workbench/workstation/runtime.ts
+      Note: Grants and streams
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-12-12T16:37:25.985572316-05:00
+Summary: Run mounted applications in workers. Inspect CTK analysis, terminate processes, revoke service access, and reproduce the offline workspace restore.
+LastUpdated: 2026-12-12T17:06:21.032067096-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -19,34 +31,11 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Run mounted applications in workers. Inspect CTK analysis, terminate processes, revoke service access, and reproduce the offline workspace restore.
 
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- pulse
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+- [Intern guide](design-doc/01-process-isolation-capabilities-and-programmable-services-implementation-guide.md)
+- [Illustrated project report](design-doc/02-process-isolation-capabilities-and-programmable-services-project-report.md)
+- [Engineering diary](reference/01-diary.md)
+- [Offline browser exercise](scripts/01-browser.cjs)
+- [Tasks](tasks.md)
+- [Changelog](changelog.md)

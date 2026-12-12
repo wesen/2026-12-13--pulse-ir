@@ -188,3 +188,129 @@ Inspect runtime.listen, model-compiler.worker.ts, files.watch, Scope.tsx and the
 ### Technical details
 
 The graphics adapter retains the DOM canvas. Owner-bound service operations receive data, return stamp timing or a Blob, and never serialize a function.
+
+## Step 4. Complete trusted service calls and review causal budgets
+
+The offline browser exercise passed revocation, worker cleanup and a fresh-profile restore.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-020 Step 1.
+
+**Assistant interpretation** Complete trusted service calls and review causal budgets.
+
+**Inferred user intent** Make each ownership boundary directly observable.
+
+**Commit (code)** 7e2dec9
+
+### What I did
+
+Moved telemetry, journal writes, App Studio builds, registry installation and workspace operations behind grants. Scoped the trusted canvas, settings and install callbacks. Added the negative arithmetic check to check.ts.
+
+### Why
+
+Reading the entire runtime directly from Inspector would evade the authority model. Repeated telemetry IPC polling would add requests to the history under inspection.
+
+### What worked
+
+pnpm typecheck, pnpm workstation, pnpm check:workstation and pnpm check:os passed. Chrome 138.0.7204.168 observed three workers, then two after terminating the playing synth. Revoking files stopped the subscription. The next Save displayed Permission denied. Final original profile had zero workers and zero pending requests.
+
+### What didn't work
+
+Review found that an unsolicited effect could initiate a new root at each continuation. Assigned a host root to each unsolicited batch and retained that object across replies. An intentionally corrupted archive produced the expected hash mismatch.
+
+### What I learned
+
+A worker snapshot can commit before its effect is admitted by the host. Success belongs in the reply handler.
+
+### What was tricky to build
+
+The shell must wait for installation before resolving a launch by ID. A normal editor close must also wait for the draft deletion while the owner still has a grant. Forced termination preserves recovery drafts.
+
+### What warrants a second pair of eyes
+
+Audit host integration during concurrent restore, the bound on in-flight worker calls and full-directory metadata scanning as workloads grow.
+
+### What should be done in the future
+
+Profile the trusted graphics and file adapters before moving more computation out of the desktop thread.
+
+### Code review instructions
+
+Run scripts/01-browser.cjs with the Playwright path. Follow process.ts for the host parent and runtime.ts for grant-backed stream disposal. Compare apps/Inspect.tsx with the telemetry producer in main.tsx.
+
+### Technical details
+
+One package and ten nodes survived the offline archive test. Desktop captions received a pluralization fix after the captures. Final file size was 1,451,941 bytes.
+
+![processes](../sources/screenshots/021-processes.png)
+
+![ctk](../sources/screenshots/021-ctk.png)
+
+![watch](../sources/screenshots/021-watch.png)
+
+![revoked](../sources/screenshots/021-revoked.png)
+
+![paint](../sources/screenshots/021-paint.png)
+
+![note](../sources/screenshots/021-note.png)
+
+![browser](../sources/screenshots/021-browser.png)
+
+![workflow](../sources/screenshots/021-workflow.png)
+
+![restore](../sources/screenshots/021-restore.png)
+
+## Step 5. Publish both service reports and close the tickets
+
+Verified all fourteen published screenshots and the final desktop preview.
+
+### Prompt Context
+
+**User prompt** See PATCHOS-020 Step 1.
+
+**Assistant interpretation** Publish both service reports and close the tickets.
+
+**Inferred user intent** Make each ownership boundary directly observable.
+
+**Commit (code)** vault e45bc3a and 40d49d1
+
+### What I did
+
+Published the worker chapter with nine images and linked both ticket indexes to their guides, reports, scripts and diaries. Related the runtime and application files with docmgr.
+
+### Why
+
+The browser report needs working images after publication. The ticket copy must remain usable offline.
+
+### What worked
+
+Remote main resolved to 40d49d1. Both articles returned HTML and every linked screenshot had the PNG signature. The running preview matched the packed HTML byte for byte. An immediate Markdown reload recovered Session.md through the new journal service.
+
+### What didn't work
+
+The second note initially returned HTTP 404 after the successful push. A later GET returned 200 without another push.
+
+### What I learned
+
+Vault Git availability and public note indexing complete at different times.
+
+### What was tricky to build
+
+Ticket Markdown links point into sources/screenshots. The vault uses relative _assets paths and the website rewrites these under vault-assets.
+
+### What warrants a second pair of eyes
+
+Monitor browser-specific file origin persistence and verify any additional target browsers separately.
+
+### What should be done in the future
+
+Consider profiling large directories before changing the simple scoped notification implementation.
+
+### Code review instructions
+
+Both docmgr doctor runs passed. Compare the acceptance script and captures in PATCHOS-021 with the earlier PATCHOS-020 lifecycle traces.
+
+### Technical details
+
+The vault contains two notes and fourteen new PNGs. The implementation repository and the vault have independent commit histories.
