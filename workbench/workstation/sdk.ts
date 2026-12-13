@@ -1,5 +1,8 @@
 // The authoring surface constructs JSON. No callback is retained by the host.
 import * as wire from '../pulse/programs.mjs'
+
+// Apply the same byte budget to compact JSON on disk and during verification.
+export const packageBytes = 2 * 1024 * 1024
 const constructors = (names: string, make: Function) =>
   Object.fromEntries(
     names.split(' ').map((n) => [n, (...args) => make(n, ...args)]),

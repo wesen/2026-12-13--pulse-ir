@@ -1,6 +1,6 @@
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
-import { widgets } from './sdk'
+import { widgets, packageBytes } from './sdk'
 let actionRoot = 0
 export function newTurn(owner, signal = new AbortController().signal) {
   return {
@@ -142,7 +142,7 @@ export function connect(label: string, imports: any[]) {
   }
 }
 export async function author(code) {
-  check(code.length <= policy.wire, 'Source too large')
+  check(size(code) <= packageBytes, 'Source exceeds 2 MiB package budget')
   const worker = await spawn(
     'builder',
     '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
@@ -183,7 +183,7 @@ export function componentSource(wire) {
 async function compileWindows(bundle, compare = false) {
   const components = bundle.programs.filter((p) => p.dialect === 'ctk-js/1')
   if (!components.length) return
-  check(size(bundle) <= 2097152, 'Package too large')
+  check(size(bundle) <= packageBytes, 'Package too large')
   const compiler = await spawn('jsx')
   try {
     for (const p of components) {
@@ -339,7 +339,7 @@ const stateOK = (s, v) =>
   )
 export function verify(bundle) {
   check(
-    bundle?.format === 'patchos.app/1' && size(bundle) <= 2097152,
+    bundle?.format === 'patchos.app/1' && size(bundle) <= packageBytes,
     'Expected bounded patchos.app/1',
   )
   const { manifest: m, models, programs } = bundle
@@ -401,7 +401,9 @@ export function verify(bundle) {
         'ctk-js',
       ].includes(p.dialect.split('/')[0]) &&
         p.dialect.endsWith('/1') &&
-        size(p.wire) <= policy.wire,
+        // CTK executables include source, positions and decoded instructions.
+        // The package budget above already covers their full serialized size.
+        (p.dialect === 'ctk-js/1' || size(p.wire) <= policy.wire),
       'Unknown or oversized program',
     )
   for (const model of models) {

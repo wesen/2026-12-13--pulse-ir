@@ -128,3 +128,61 @@ Read apps/desktop-apps.ts alongside the two JSX files. Run scripts/01-player-bro
 ### Technical details
 
 The test synthesizes one second of signed 16-bit mono PCM at 48 kHz. Chrome decodes the WAV from an actual file input. The inspector check selects the source file, named bytecode block and function row.
+
+## Step 3. Migrate Files, Markdown and Code Editor
+
+The two-stage decision worked. Files can now import a WAV and open the compiled player with that track selected. Opening Welcome.md launches the compiled document component. I kept Markdown and Code Editor as two manifests over that one module because the former native application used one implementation for both.
+
+### Prompt Context
+
+**User prompt (verbatim)** — See Step 1.
+
+**Assistant interpretation** — Use the same compiler and service path for the working document and file workflows.
+
+**Inferred user intent** — Inspect file operations and editing behavior while retaining access to the workspace and the existing recovery path.
+
+**Commit (code)** — `48d8a72`
+
+### What I did
+
+- Split the old Files.tsx into Files.jsx, Document.jsx and Widgets.tsx. Registered the compiled modules in apps/desktop-apps.ts and removed the three native entries.
+- Added launcher.open and launcher.export for the file picker. Export obtains the Blob through the caller's files.read. Launch accepts a known viewer and resolves the selected ID. Browser receives a path and parent directory.
+- Moved file mutation, editing, conflict handling, saving, link routing and draft changes into CTK modules. A new document defaults to Documents in the usual workspace or the authorized subtree in an approved package.
+- Used the existing session shutdown path to cancel timers. Bound a close guard to the committed React state. A cancelled close leaves the text in place. Forced shutdown bypasses the explicit discard.
+- Made Home find Files by title and send just an ID for recent items. Captured the two windows and Files bytecode.
+
+### Why
+
+A package can receive an ID and ask for content with its own grant. Passing a Blob in a recent-item launch would give an installed replacement the bytes even when its selected directory excluded that file.
+
+### What worked
+
+The final Chrome run showed 41 Files functions with 754 calls. The document component reported 37 functions with 97 calls in Markdown and 27 in Code Editor. The counts reflect that particular walkthrough. Chrome created, renamed, trashed and restored a folder, imported and exported a WAV, moved it and played it. The welcome document autosaved at r2, its link opened Browser, and both Open with targets found the new heading. Reload recovered a dirty untitled draft. Quote lines and Save worked. App Studio rebuilt Markdown, asked for approval on installation and again when opening the selected file, then received Welcome.md.
+
+### What didn't work
+
+The first saved-document screenshot showed Insert image on top of line one. A browser geometry probe measured y=231 at the end of the toolbar and y=200 at the top of the editor. Setting flex-shrink to zero alone changed neither value. A minimum height of min-content moved the editor to y=240. A default width matching the existing 940 px Paint window fits the controls in one row. The second screenshot confirms the fix.
+
+### What I learned
+
+An initial empty note omitted Reload, so testing just the blank state would have missed the problem. The installed React version also exposes useLayoutEffect as a function, confirmed in Node before using the hook to update the close check.
+
+### What was tricky to build
+
+The editor needs to protect unsaved changes before React unmounts. The existing release path consults the host guard, waits for discarded draft removal and only then destroys the caller. A normal effect cleanup by itself would run too late.
+
+### What warrants a second pair of eyes
+
+Check the launcher allowlist and handling of untrusted draft values. Look at when the UI server installs the guard and how the process releases active timers and subscriptions.
+
+### What should be done in the future
+
+Migrate other host applications separately if needed. The project keeps native widgets for editing and preview.
+
+### Code review instructions
+
+Start with apps/desktop-apps.ts and apps/Document.jsx. Run scripts/02-files-documents.cjs against a local workstation. The script uses a disposable browser context and installs a replacement only inside it.
+
+### Technical details
+
+Scripts use a fresh Chrome context per walkthrough. The screenshots are stored under sources/screenshots. CodeMirror, MarkdownIt and the canvas are supplied by the host. All document edits and save callbacks execute in HostRuntime.

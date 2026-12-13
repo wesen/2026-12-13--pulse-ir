@@ -3,6 +3,7 @@ import { packageLanguage, PackageData } from './Data'
 import { useState } from 'react'
 import { examples as shipped } from './examples'
 import { viewExamples } from './views'
+import { packageBytes } from '../sdk'
 const examples = {
   ...shipped,
   'Counter · View IR': viewExamples.Counter,
@@ -76,7 +77,7 @@ export function Builder({ ctx }) {
         <button
           disabled={!bundle}
           onClick={() =>
-            ctx.download('application.json', JSON.stringify(bundle, null, 2))
+            ctx.download('application.json', JSON.stringify(bundle))
           }
         >
           Export
@@ -91,7 +92,7 @@ export function Builder({ ctx }) {
               const f = e.target.files?.[0]
               if (f)
                 run(async () => {
-                  if (f.size > 2097152) throw Error('Package too large')
+                  if (f.size > packageBytes) throw Error('Package too large')
                   const b = await ctx.verify(JSON.parse(await f.text()))
                   choose('imported')
                   edit(b.source ?? '')

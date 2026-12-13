@@ -1,5 +1,6 @@
 import { policy, type RecordRow } from '../os/kernel'
 import { broker, size } from './runtime'
+import { packageBytes } from './sdk'
 export interface Exchange {
   request: number
   from: string
@@ -20,7 +21,7 @@ const history = new Map<number, Exchange>()
 const encoder = new TextEncoder()
 let used = 0
 // Keep at most one maximum-size package worth of diagnostics, independent of the event log.
-const capacity = 2 * 1024 * 1024
+const capacity = packageBytes
 function preview(v) {
   const text = JSON.stringify(v, (key, value) => {
     if (value instanceof Blob) return { type: value.type, size: value.size }
@@ -31,7 +32,7 @@ function preview(v) {
   if (text === undefined) return null
   const n = encoder.encode(text).length
   return n > policy.wire
-    ? { omitted: n, reason: 'Larger than one program' }
+    ? { omitted: n, reason: 'Exceeds request preview budget' }
     : JSON.parse(text)
 }
 function remember(item: Exchange) {
