@@ -1092,6 +1092,91 @@ header b {
   overflow-wrap: anywhere;
 }
 
+.programs .cm-line.trace-line,
+.programs .program-section [data-traced] {
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+  box-shadow: inset 3px 0 var(--blue);
+  scroll-margin-top: 3em;
+}
+.live-location,
+.live-activity .bar {
+  background: var(--soft);
+}
+.live-location small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-location code {
+  color: var(--blue);
+}
+.live-activity th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.live-activity tbody tr:hover {
+  background: var(--soft);
+}
+.live-activity th,
+.live-activity td {
+  padding: 8px 10px;
+}
+.live-activity td:first-child,
+.live-activity th:first-child,
+.live-activity td:last-child,
+.live-activity th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.live-activity td:nth-child(4) {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.live-activity small,
+.live-activity b {
+  display: block;
+}
+.live-activity td button {
+  font: 12px var(--font-code);
+  padding: 3px 5px;
+}
+.live-activity td button + button {
+  margin-left: 4px;
+}
+.live-activity td button.live-function {
+  color: var(--blue);
+  background: transparent;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.live-activity td button.live-function:hover {
+  text-decoration: underline;
+}
+.live-activity strong {
+  font-weight: 550;
+}
+.live-activity strong[data-phase="call"] {
+  color: var(--blue);
+}
+.live-activity strong[data-phase="suspend"] {
+  color: var(--rust);
+}
+.live-activity strong[data-phase="resume"] {
+  color: var(--violet);
+}
+.live-activity strong[data-phase="leave"] {
+  color: var(--green);
+}
+
 .inventory .entry,
 .inventory .item,
 .inventory .bar {

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { snapshot, watch, records } from './files'
 import { association } from './apps/Files'
 const symbols = {
+  'Text Lens':
+    'M3 4h16M3 9h8M3 14h4m13 1a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-1 4 3 3',
   Files: 'M2 6h8l2 3h10v11H2z M2 9h10',
   Markdown: 'M3 18V6l6 7 6-7v12 M20 6v12m-3-3 3 3 3-3',
   'Code Editor': 'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
@@ -43,6 +45,7 @@ export function Home({ apps, launch }) {
     .sort((a, b) => b.modifiedMs - a.modifiedMs)
     .slice(0, 5)
   const names = ['Markdown', 'Paint', 'Synth Studio', 'App Studio']
+  const lens = apps.find((a) => a.title === 'Text Lens')
   return (
     <div className="home">
       <div className="home-head">
@@ -111,6 +114,11 @@ export function Home({ apps, launch }) {
         <div className="line">
           <small>RECENT FILES</small>
           <i />
+          {lens && (
+            <button className="plain" onClick={() => launch(lens)}>
+              <Icon name="Text Lens" /> Text Lens
+            </button>
+          )}
           <button className="plain" onClick={() => launch(apps[0])}>
             Browse files →
           </button>

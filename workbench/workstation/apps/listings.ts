@@ -2,6 +2,7 @@ import { bytecodeListing } from '../../bytecode'
 // Trusted, read-only printers. No program from a package is evaluated here.
 export type Line = {
   text: string
+  offset?: number
   id?: number
   type?: string
   inputs?: number[]
@@ -16,7 +17,7 @@ export type Section = {
 type Emit = (
   line: string,
   indent?: number,
-  detail?: { section?: string; origin?: Line['origin'] },
+  detail?: { section?: string; origin?: Line['origin']; offset?: number },
 ) => void
 type Printer = (wire: any, emit: Emit) => void
 const literal = (v: any) => JSON.stringify(v) ?? 'undefined'
@@ -326,8 +327,17 @@ export function presentations(value: any): Section[] {
         ]
         for (const block of fn.blocks) {
           lines.push({ text: '  ' + block.name + ':' })
-          for (const line of block.lines)
-            lines.push({ text: '    ' + line.text, origin: line.origin })
+          for (const line of block.lines) {
+            const where = line.origin?.where
+            const prefix = fn.name + '@'
+            lines.push({
+              text: '    ' + line.text,
+              origin: line.origin,
+              offset: where?.startsWith(prefix)
+                ? Number(where.slice(prefix.length))
+                : undefined,
+            })
+          }
         }
         lines.push({ text: '}' })
         sections.push({ name: fn.name, dialect: 'ign', path, lines })
@@ -376,6 +386,7 @@ export function presentations(value: any): Section[] {
         section.lines.push({
           text: '  '.repeat(d) + text,
           origin: detail?.origin,
+          offset: detail?.offset,
         })
       }
       if (x.origin) out('// ' + x.origin + (x.version ? ' · ' + x.version : ''))

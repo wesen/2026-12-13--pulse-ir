@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import type { ActivationEvent } from '../ReactSession'
+import type { Executable } from '../../bytecode'
 import { Code } from './Data'
 
 export function Live({ ctx, windows }) {
@@ -29,7 +31,7 @@ export function Live({ ctx, windows }) {
     return () => {
       live = false
     }
-  }, [current?.id, current?.revision, current?.calls])
+  }, [current?.id, current?.revision, current?.calls, current?.asyncRevision])
   return (
     <div className="programs fill">
       <div className="program-list">
@@ -134,14 +136,45 @@ export function Live({ ctx, windows }) {
   )
 }
 
+type Location = { fn: string; offset?: number }
+
+// The byte offset only has meaning inside a function. Module function IDs
+// are already qualified by CTK, including when two files declare the same name.
+function locate(wire: Executable, target?: Location) {
+  const fn = wire.functions.find((f) => f.id === target?.fn)
+  return {
+    hasFunction: !!fn,
+    file: fn?.file ?? wire.entry,
+    line: fn?.positions.find(([offset]) => offset === target?.offset)?.[2],
+  }
+}
+
 function ComponentProgram({ data, source }) {
+  const wire: Executable = data.view.wire
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
-  const [initialSection, focus] = useState<string>()
+  const [file, chooseFile] = useState(wire.entry)
+  const [target, focus] = useState<Location>()
+  const [root, filterRoot] = useState<number>()
+  const { line } = locate(wire, target)
+  const activations: ActivationEvent[] = data.activations ?? []
+  function open(tab: string, location: Location) {
+    focus(location)
+    chooseFile(locate(wire, location).file)
+    select(tab)
+  }
+  const section =
+    target && tab === 'Bytecode'
+      ? (data.view.name ?? 'ctk-js') + ' / ' + target.fn
+      : target?.fn
+  const showLocation =
+    (tab === 'JSX' && wire.files) ||
+    (target && ['JSX', 'Bytecode', 'ign IR'].includes(tab))
   const values = {
-    JSX: data.view.wire.jsx,
+    JSX: file ? wire.files?.[file] : wire.jsx,
     Bytecode: data.view,
     'ign IR': data.ign,
     Calls: data.calls,
+    Activity: activations,
     ...(data.assets.length ? { Assets: data.assets } : {}),
     Package: data.source,
   }
@@ -152,16 +185,55 @@ function ComponentProgram({ data, source }) {
           <button
             key={k}
             className={tab === k ? 'primary' : ''}
-            onClick={() => {
-              focus(undefined)
-              select(k)
-            }}
+            onClick={() => select(k)}
           >
             {k}
           </button>
         ))}
       </div>
-      {tab === 'Calls' ? (
+      {showLocation && (
+        <div className="bar live-location">
+          {tab === 'JSX' && wire.files && (
+            <select
+              aria-label="Source file"
+              value={file}
+              onChange={(e) => {
+                chooseFile(e.target.value)
+                focus(undefined)
+              }}
+            >
+              {Object.keys(wire.files).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                  {name === wire.entry && ' · entry'}
+                </option>
+              ))}
+            </select>
+          )}
+          {target && (
+            <>
+              <small title={target.fn}>{target.fn}</small>
+              {target.offset !== undefined && (
+                <code>
+                  @{target.offset}
+                  {line && ' · L' + line}
+                </code>
+              )}
+              <i />
+              <button onClick={() => focus(undefined)}>Clear focus</button>
+            </>
+          )}
+        </div>
+      )}
+      {tab === 'Activity' ? (
+        <Activity
+          wire={wire}
+          events={activations}
+          root={root}
+          filter={filterRoot}
+          open={open}
+        />
+      ) : tab === 'Calls' ? (
         <div className="process-table fill">
           <table>
             <thead>
@@ -180,10 +252,7 @@ function ComponentProgram({ data, source }) {
                     <td>
                       <button
                         title="Open ign IR"
-                        onClick={() => {
-                          focus(fn.name)
-                          select('ign IR')
-                        }}
+                        onClick={() => open('ign IR', { fn: fn.name })}
                       >
                         <code>{fn.name}</code>
                       </button>
@@ -199,8 +268,10 @@ function ComponentProgram({ data, source }) {
         </div>
       ) : (
         <Code
-          key={tab}
-          initialSection={initialSection}
+          key={tab + '/' + file + '/' + section}
+          initialSection={section}
+          sourceLine={tab === 'JSX' ? line : undefined}
+          offset={target?.offset}
           value={values[tab] ?? 'No source included'}
           js={tab === 'JSX' || tab === 'Package'}
         />
@@ -210,5 +281,129 @@ function ComponentProgram({ data, source }) {
         functions · {data.calls.reduce((n, f) => n + f.calls, 0)} calls
       </output>
     </>
+  )
+}
+
+function Activity({
+  wire,
+  events,
+  root,
+  filter,
+  open,
+}: {
+  wire: Executable
+  events: ActivationEvent[]
+  root?: number
+  filter: (root?: number) => void
+  open: (tab: string, location: Location) => void
+}) {
+  const rows =
+    root === undefined ? events : events.filter((e) => e.root === root)
+  return (
+    <div className="live-activity page fill">
+      <div className="bar">
+        {root === undefined ? (
+          <small>Choose a root to isolate related events</small>
+        ) : (
+          <button onClick={() => filter()}>Clear root {root}</button>
+        )}
+        <i />
+        <small>
+          {rows.length} {rows.length === 1 ? 'event' : 'events'} · newest first
+        </small>
+      </div>
+      {!rows.length ? (
+        <p>
+          {root === undefined
+            ? 'Run an async handler, a generator or a service call in the selected window.'
+            : 'This root has left the recorded history.'}
+        </p>
+      ) : (
+        <div className="fill">
+          <table>
+            <thead>
+              <tr>
+                <th title="Milliseconds since the window opened">Time · ms</th>
+                <th>Root</th>
+                <th>Phase</th>
+                <th>Activation · function</th>
+                <th>Origin</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice().reverse().map((event) => {
+                const { fn, offset, phase, id, parent } = event
+                const { file, line, hasFunction } = locate(wire, event)
+                return (
+                  <tr key={event.sequence}>
+                    <td>
+                      <time>{event.ms.toFixed(1)}</time>
+                    </td>
+                    <td>
+                      <button
+                        title="Show events with the same request root"
+                        aria-pressed={root === event.root}
+                        onClick={() =>
+                          filter(root === event.root ? undefined : event.root)
+                        }
+                      >
+                        {event.root}
+                      </button>
+                    </td>
+                    <td>
+                      <strong data-phase={phase}>{phase}</strong>
+                      <small>
+                        {[event.purpose, event.outcome].filter(Boolean).join(' · ')}
+                      </small>
+                    </td>
+                    <td>
+                      {!!id && (
+                        <small>
+                          {parent !== undefined && '#' + parent + ' → '}#{id}
+                        </small>
+                      )}
+                      {phase === 'call' && (
+                        <b>
+                          {event.service}.{event.method}
+                        </b>
+                      )}
+                      {hasFunction ? (
+                        <button
+                          className="live-function"
+                          title="Open function in ign IR"
+                          onClick={() => open('ign IR', event)}
+                        >
+                          {fn}
+                        </button>
+                      ) : (
+                        fn
+                      )}
+                    </td>
+                    <td>
+                      {offset !== undefined && hasFunction && (
+                        <button
+                          title={'Open bytecode at offset ' + offset}
+                          onClick={() => open('Bytecode', event)}
+                        >
+                          @{offset}
+                        </button>
+                      )}
+                      {line !== undefined && (
+                        <button
+                          title={'Open ' + (file ?? 'JSX') + ' at line ' + line}
+                          onClick={() => open('JSX', event)}
+                        >
+                          L{line}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   )
 }

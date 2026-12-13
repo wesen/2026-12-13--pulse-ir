@@ -2,7 +2,7 @@ import { jsxLanguage } from '@codemirror/lang-javascript'
 import { parseMixed } from '@lezer/common'
 import { InstructionText } from '../../Trace'
 import { presentations, type Section } from './listings'
-import { memo, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { stringify } from 'yaml'
 import { yamlLanguage } from '@codemirror/lang-yaml'
 import { styleTags, tags } from '@lezer/highlight'
@@ -43,11 +43,17 @@ export const dump = (value) =>
 const Source = memo(function Source({
   value,
   js = false,
+  sourceLine,
 }: {
   value: any
   js?: boolean
+  sourceLine?: number
 }) {
   const text = useMemo(() => (js ? value : dump(value)), [js, value])
+  const sites = useMemo(
+    () => (sourceLine ? { origin: { lines: [sourceLine], cols: [1] } } : {}),
+    [sourceLine],
+  )
   return (
     <div className="editor code-view">
       <Editor
@@ -59,7 +65,8 @@ const Source = memo(function Source({
         readOnly
         edit={() => {}}
         docs={[]}
-        sites={{}}
+        sites={sites}
+        site="origin"
         pick={() => {}}
       />
     </div>
@@ -85,12 +92,27 @@ function Heading({ section }: { section: Section }) {
     </>
   )
 }
-function Listing({ section, grouped }: { section: Section; grouped: boolean }) {
+function Listing({
+  section,
+  grouped,
+  offset,
+}: {
+  section: Section
+  grouped: boolean
+  offset?: number
+}) {
   const [focus, pick] = useState<number>()
+  const container = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (offset !== undefined)
+      container.current
+        ?.querySelector('[data-traced]')
+        ?.scrollIntoView({ block: 'nearest' })
+  }, [offset])
   const active = focus === undefined ? undefined : section.lines[focus]
   const { dialect, lines } = section
   return (
-    <div className="program-section">
+    <div className="program-section" ref={container}>
       {grouped && (
         <div className="blockLabel">
           <Heading section={section} />
@@ -100,9 +122,14 @@ function Listing({ section, grouped }: { section: Section; grouped: boolean }) {
         <small className="empty-program">No instructions</small>
       )}
       {lines.map((line, index) => {
+        const traced = offset !== undefined && offset === line.offset
         if (line.origin)
           return (
-            <details className="ir-origin" key={index}>
+            <details
+              className="ir-origin"
+              key={index}
+              data-traced={traced || undefined}
+            >
               <summary className="ir-line">
                 <small>{index + 1}</small>
                 <InstructionText text={line.text} />
@@ -114,7 +141,7 @@ function Listing({ section, grouped }: { section: Section; grouped: boolean }) {
           )
         if (line.id === undefined)
           return (
-            <div key={index} className="ir-line">
+            <div key={index} className="ir-line" data-traced={traced || undefined}>
               <small aria-hidden="true">{index + 1}</small>
               <InstructionText wasm={dialect === 'Wasm'} text={line.text} />
             </div>
@@ -144,10 +171,12 @@ function Presented({
   sections,
   value,
   initialSection,
+  offset,
 }: {
   sections: Section[]
   value: any
   initialSection?: string
+  offset?: number
 }) {
   const [format, setFormat] = useState('Listing')
   const ctk = sections[0].dialect === 'CTK'
@@ -206,7 +235,12 @@ function Presented({
       ) : (
         <div className="rows fill" key={selection}>
           {(current ? [current] : sections).map((s) => (
-            <Listing section={s} key={id(s)} grouped={sections.length > 1} />
+            <Listing
+              section={s}
+              key={id(s)}
+              grouped={sections.length > 1}
+              offset={s.name === initialSection ? offset : undefined}
+            />
           ))}
         </div>
       )}
@@ -217,19 +251,25 @@ function Presented({
 export const Code = memo(function Code({
   value,
   initialSection,
+  sourceLine,
+  offset,
   js = false,
 }: {
   value: any
   js?: boolean
   initialSection?: string
+  sourceLine?: number
+  offset?: number
 }) {
   const sections = useMemo(() => (js ? [] : presentations(value)), [js, value])
-  if (!sections.length) return <Source value={value} js={js} />
+  if (!sections.length)
+    return <Source value={value} js={js} sourceLine={sourceLine} />
   return (
     <Presented
       sections={sections}
       value={value}
       initialSection={initialSection}
+      offset={offset}
     />
   )
 })

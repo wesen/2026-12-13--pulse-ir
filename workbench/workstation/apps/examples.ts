@@ -1,6 +1,8 @@
 import { instrumentPrograms, viewExamples } from './views'
+import { textLens } from './text-lens'
 export const examples = {
   'Art Tools': viewExamples['Art Tools'],
+  'Text Lens': textLens,
   Counter: `const { app } = PatchSDK
 publish(app("local.counter").title("Counter")
   .window("main", { title: "Counter", width: 360, height: 260 })
@@ -45,46 +47,44 @@ function Inventory({ os }) {
     setText("")
     setStatus("Edited")
   }
-  function remove(row) {
-    os.call("dialog", "confirm", {message:"Remove " + row.name + "?"})
-      .then(reply => {
-        if (reply.confirmed) {
-          setRows(list => list.filter(item => item.id !== row.id))
-          setStatus("Edited")
-        }
-      }).catch(report)
+  async function remove(row) {
+    try {
+      const reply = await os.call("dialog", "confirm", {message:"Remove " + row.name + "?"})
+      if (reply.confirmed) {
+        setRows(list => list.filter(item => item.id !== row.id))
+        setStatus("Edited")
+      }
+    } catch (error) { setStatus(String(error)) }
   }
-  function report(e) { setStatus(String(e)) }
-  function save() {
+  async function save() {
     setStatus("Saving…")
-    const text = JSON.stringify(rows)
-    const file = doc.current
-    const request = file
-      ? os.call("storage", "write", {id:file.id, expectedRev:file.contentRev, text})
-      : os.call("storage", "createFile", {name:"Inventory.json", text})
-    request.then(result => {
-      doc.current = result
+    try {
+      const text = JSON.stringify(rows)
+      const file = doc.current
+      doc.current = file
+        ? await os.call("storage", "write", {id:file.id, expectedRev:file.contentRev, text})
+        : await os.call("storage", "createFile", {name:"Inventory.json", text})
       setStatus("Saved")
-    }).catch(report)
+    } catch (error) { setStatus(String(error)) }
   }
-  function load() {
+  async function load() {
     setStatus("Loading…")
-    os.call("storage", "resolve", {base:"root", path:"Inventory.json"})
-      .then(file => os.call("storage", "readText", {id:file.id}))
-      .then(file => {
-        const list = JSON.parse(file.text)
-        const ids = new Set()
-        if (!Array.isArray(list) || list.length > 100) throw Error("Invalid inventory")
-        list.forEach(item => {
-          if (!Number.isSafeInteger(item.id) || ids.has(item.id) ||
-              typeof item.name !== "string" || item.name.length > 80) throw Error("Invalid inventory item")
-          ids.add(item.id)
-        })
-        next.current = list.reduce((n, item) => Math.max(n, item.id+1), 1)
-        doc.current = file
-        setRows(list)
-        setStatus("Loaded")
-      }).catch(report)
+    try {
+      const entry = await os.call("storage", "resolve", {base:"root", path:"Inventory.json"})
+      const file = await os.call("storage", "readText", {id:entry.id})
+      const list = JSON.parse(file.text)
+      const ids = new Set()
+      if (!Array.isArray(list) || list.length > 100) throw Error("Invalid inventory")
+      list.forEach(item => {
+        if (!Number.isSafeInteger(item.id) || ids.has(item.id) ||
+            typeof item.name !== "string" || item.name.length > 80) throw Error("Invalid inventory item")
+        ids.add(item.id)
+      })
+      next.current = list.reduce((n, item) => Math.max(n, item.id+1), 1)
+      doc.current = file
+      setRows(list)
+      setStatus("Loaded")
+    } catch (error) { setStatus(String(error)) }
   }
 
   const shown = rows.filter(row => row.name.toLowerCase().includes(filter.toLowerCase()))
