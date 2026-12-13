@@ -4,27 +4,19 @@ import { runtime, send, stop, account, history } from './agent'
 import { preview, edit } from './session'
 import { manual } from './evaluate'
 import { benchmark } from './Panels'
+import { lineChange } from './eval-tools'
 function Review({ proposal, ctx, discard }) {
   const [result, setResult] = useState('')
   const [runner] = useState(() => new AbortController())
   useEffect(() => () => runner.abort(), [runner])
-  const before = ctx.text.split('\n'),
-    after = proposal.text.split('\n')
-  let a = 0,
-    b = 0
-  while (a < before.length && before[a] === after[a]) a++
-  while (
-    b < Math.min(before.length, after.length) - a &&
-    before.at(-b - 1) === after.at(-b - 1)
-  )
-    b++
+  const { line, before, after } = lineChange(ctx.text, proposal.text)
   return (
     <section>
-      <h4>Proposed change · from line {a + 1}</h4>
+      <h4>Proposed change · from line {line}</h4>
       {proposal.doc && <p>{String(proposal.doc.summary ?? proposal.doc)}</p>}
       <pre className="diff">
-        <del>{before.slice(a, before.length - b).join('\n')}</del>
-        <ins>{after.slice(a, after.length - b).join('\n')}</ins>
+        <del>{before.join('\n')}</del>
+        <ins>{after.join('\n')}</ins>
       </pre>
       <details>
         <summary>Full proposed draft</summary>

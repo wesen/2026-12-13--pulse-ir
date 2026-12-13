@@ -101,7 +101,9 @@ broker.trace = (row: RecordRow, value, handler) => {
       phase,
       start: performance.now(),
       redacted: row.redacted,
-      input: row.redacted ? { private: true } : preview(value),
+      input: row.redacted
+        ? { private: true, bytes: size(value) }
+        : preview(value),
       previous: previous?.request,
     }
     remember(item)
@@ -111,7 +113,9 @@ broker.trace = (row: RecordRow, value, handler) => {
     const next = {
       ...prior,
       phase,
-      reply: row.redacted ? { private: true } : preview(value),
+      reply: row.redacted
+        ? { private: true, bytes: size(value) }
+        : preview(value),
       elapsed: performance.now() - prior.start,
     }
     remember(next)

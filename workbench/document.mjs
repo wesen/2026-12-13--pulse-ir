@@ -30,6 +30,7 @@ export async function documentPage({
   hosted,
   slopRuntime = false,
   liveApp,
+  isolatedFrames = false,
   out = 'dist',
   body = '<div id="app"><header></header><main class="dock"></main></div>',
 }) {
@@ -60,7 +61,8 @@ export async function documentPage({
   // Chrome file URLs require a data URL for the worklet. Only bundled code uses this scheme.
   const html = page.replace(
     "'wasm-unsafe-eval' blob:",
-    "'wasm-unsafe-eval' blob: data:",
+    "'wasm-unsafe-eval' blob: data:" +
+      (isolatedFrames ? '; frame-src data:' : ''),
   )
   await mkdir(out, { recursive: true })
   const output = out + '/' + name + '.html'

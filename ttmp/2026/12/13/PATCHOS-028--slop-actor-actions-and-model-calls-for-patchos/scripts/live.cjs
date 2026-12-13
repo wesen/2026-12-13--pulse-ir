@@ -6,7 +6,10 @@ const button = (scope, name) =>
   scope.getByRole('button', { name, exact: true }).last()
 module.exports = async function run(check) {
   const browser = await chromium.launch({ channel: 'chrome' })
-  const page = await browser.newPage({ viewport: { width: 1480, height: 944 } })
+  const context = await browser.newContext({
+    viewport: { width: 1480, height: 944 },
+  })
+  const page = await context.newPage()
   page.setDefaultTimeout(12000)
   page.on('pageerror', (e) =>
     console.error('Browser:', e.message.slice(0, 240)),

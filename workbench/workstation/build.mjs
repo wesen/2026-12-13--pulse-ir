@@ -15,6 +15,7 @@ for (const file of [
   'os/compile.ts',
   'audio.ts',
   'bytecode.ts',
+  'eval-tools.ts',
   'pulse/processor.worklet.mjs',
 ])
   modules[file] = await readFile(file, 'utf8')
@@ -27,11 +28,13 @@ await documentPage({
   entry: 'workstation/main.tsx',
   hosted: 'workstation-slop',
   liveApp: 'workstation-live',
-  styles: ['workstation/style.css'],
+  isolatedFrames: true,
+  styles: ['workstation/style.css', 'workstation/coding.css'],
   resources: { sources: JSON.stringify(modules) },
   workers: {
     model: 'workstation/model-compiler.worker.ts',
     builder: 'workstation/author.worker.ts',
+    coding: 'workstation/coding.worker.ts',
     jsx: 'workstation/jsx.worker.ts',
     echo: 'workstation/echo.worker.ts',
     compiler: 'workstation/compiler.worker.ts',

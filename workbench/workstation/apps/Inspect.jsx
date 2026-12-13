@@ -601,7 +601,7 @@ function Requests({ ctx, snapshot, go, request }) {
   )
 }
 export default function Inspector({ os: ctx, input }) {
-  const [request, focus] = useState()
+  const [request, focus] = useState(input?.request)
   const [session, save] = useState(null)
   function trace(id) {
     focus(id)

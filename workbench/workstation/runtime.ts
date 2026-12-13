@@ -1,6 +1,7 @@
 import { integer } from '../os/language'
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
+import { isolatedWorker } from './isolation'
 import { widgets, packageBytes } from './sdk'
 let actionRoot = 0
 export function newTurn(owner, signal = new AbortController().signal) {
@@ -113,10 +114,10 @@ service('dialogs', {
 expose('echo')
 expose('dialogs')
 const clients = new Map<number, any>()
-export function delegate(c) {
+export function delegate(c, destinations?: Record<string, string>) {
   const send = clients.get(c.owner.id)
   check(send, 'Process closed')
-  return (alias, method, input) => send(alias, method, input, c)
+  return (alias, method, input) => send(alias, method, input, c, destinations)
 }
 export function connect(label: string, imports: any[]) {
   const owner = broker.owner(label)
@@ -150,8 +151,21 @@ export function connect(label: string, imports: any[]) {
     )
     return g
   }
-  const send = (alias, method, x, parent?) =>
-    broker.send(grant(alias, method), method, x, parent)
+  const send = (
+    alias,
+    method,
+    x,
+    parent?,
+    destinations?: Record<string, string>,
+  ) => {
+    const g = grant(alias, method)
+    if (destinations)
+      check(
+        Object.hasOwn(destinations, alias) && g.to === destinations[alias],
+        'Unexpected service destination',
+      )
+    return broker.send(g, method, x, parent)
+  }
   clients.set(owner.id, send)
   cleanup.add(() => clients.delete(owner.id))
   return {
@@ -179,18 +193,23 @@ export function projectFiles(bundle) {
   }
   return files
 }
-export async function author(code, files: Record<string, string> = {}) {
+export async function author(
+  code,
+  files: Record<string, string> = {},
+  signal?: AbortSignal,
+) {
   check(
     size({ code, files }) <= packageBytes,
     'Source exceeds 2 MiB package budget',
   )
-  const worker = await spawn(
+  const worker = await isolatedWorker(
     'builder',
     '\nself.author((PatchSDK,publish,files)=>{\n' + code + '\n})',
+    signal,
   )
   let bundle
   try {
-    bundle = { ...(await call(worker, files)), source: code }
+    bundle = { ...(await call(worker, files, signal)), source: code }
   } finally {
     worker.terminate()
   }

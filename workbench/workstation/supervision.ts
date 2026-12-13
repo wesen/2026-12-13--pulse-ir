@@ -12,8 +12,29 @@ export function supervision({ windows, active, bundles, release, launch }) {
       [...active.values()].find((w) => w.api.owner.id === owner),
   )
   let sources: Promise<any> | undefined
+  const events = () =>
+    broker.events.filter(
+      (row) =>
+        row.to !== 'telemetry' &&
+        !(row.to === 'ui' && row.method === 'inspect'),
+    )
   service('telemetry', {
     sources: () => (sources ??= source('sources').then(JSON.parse)),
+    // The coding tool needs request ancestry, never captures or message details.
+    requests: ({ owner }) =>
+      events()
+        .filter((row) => row.owner === owner)
+        .map((row) => ({
+          seq: row.seq,
+          owner: row.owner,
+          request: row.request,
+          parentRequest: row.parentRequest,
+          root: row.root,
+          from: row.from,
+          to: row.to,
+          method: row.method,
+          phase: row.phase,
+        })),
     watch: stream('telemetry', 'watch', (observer, notify) => {
       let last, packages, programs
       const sample = () => {
@@ -34,11 +55,7 @@ export function supervision({ windows, active, bundles, release, launch }) {
             windows: windows(),
             background: backgroundRows(),
             messages: capture.items(),
-            events: broker.events.filter(
-              (row) =>
-                row.to !== 'telemetry' &&
-                !(row.to === 'ui' && row.method === 'inspect'),
-            ),
+            events: events(),
             instruments: instruments(),
             grants: broker.grants.map((g) => ({
               owner: g.owner.id,

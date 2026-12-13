@@ -66,10 +66,10 @@ export function registerBuilder(review) {
       check(bundle, 'Unknown project')
       return editable(bundle)
     },
-    build: async (project) => {
+    build: async (project, ctx) => {
       check(validProject(project), 'Invalid or oversized project')
       try {
-        return { bundle: await author(project.code, project.files) }
+        return { bundle: await author(project.code, project.files, ctx.signal) }
       } catch (e: any) {
         return { diagnostic: e.diagnostic ?? { message: e.message } }
       }

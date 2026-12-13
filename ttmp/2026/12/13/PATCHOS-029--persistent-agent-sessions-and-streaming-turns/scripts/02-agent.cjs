@@ -7,6 +7,8 @@ const { outputFiles } = buildSync({
   stdin: {
     contents: `
       export { registerAgent } from './workstation/agent'
+      export { capture } from './workstation/capture'
+      export { registerSlop } from './workstation/slop'
       export { broker, connect, listen, streamCount } from './workstation/runtime'
     `,
     resolveDir: process.cwd() + '/workbench',
@@ -22,6 +24,9 @@ const { outputFiles } = buildSync({
 const mod = {}
 new Function('require', 'module', outputFiles[0].text)(require, mod)
 const { registerAgent, broker, connect, listen, streamCount } = mod.exports
+const { capture, registerSlop } = mod.exports
+registerSlop()
+capture.enabled = true
 
 const threads = new Map()
 const connections = new Set()
@@ -155,6 +160,14 @@ async function probe() {
     modelTier: 'quick',
   }
   const { key } = await first.chat('open', { create })
+  const reader = connect('read-only', [
+    { name: 'server', source: 'builtin:actor', rights: ['listProjects'] },
+  ])
+  assert.throws(
+    () => reader.send('server', 'saveProject', {}),
+    /Permission denied/,
+  )
+  reader.close()
   await assert.rejects(limited.chat('open', { key }), /permissions/)
   await assert.rejects(stranger.chat('open', { key }), /Invalid agent thread/)
   assert.deepEqual(await stranger.chat('list'), [])
@@ -194,6 +207,13 @@ async function probe() {
     assert.equal(snapshot.phase, 'done')
     assert.deepEqual(snapshot.proposal, { callId: 'c7' })
     const id = snapshot.steps[0].requests[0]
+    for (const request of [turn, id]) {
+      const item = capture.items().find((row) => row.request === request)
+      assert.equal(item.input.private, true)
+      assert.ok(item.input.bytes > 0)
+      assert.equal(item.reply.private, true)
+      assert.ok(item.reply.bytes > 0)
+    }
     assert.equal(
       broker.events.find((e) => e.request === id).parentRequest,
       turn,

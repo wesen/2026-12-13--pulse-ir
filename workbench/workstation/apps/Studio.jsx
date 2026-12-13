@@ -64,8 +64,14 @@ export default function Studio({ os, input }) {
   }
   async function init() {
     list(await call('list'))
-    if (input?.draft) load('Recovered', input.draft.project, true)
-    else if (input?.bundle)
+    if (input?.draft) {
+      const { fromAgent, project } = input.draft
+      load(fromAgent ? 'Agent copy' : 'Recovered', project, true)
+      if (fromAgent) {
+        await call('draft', { key, project })
+        note('Draft from Coding Agent · ' + fromAgent)
+      }
+    } else if (input?.bundle)
       load('Copy', (await call('verify', { bundle: input.bundle })).project)
     else await open('Counter')
   }

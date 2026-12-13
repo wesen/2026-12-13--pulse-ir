@@ -11,6 +11,18 @@ require('./live.cjs')(
       await login(who + run + '@patchos.test')
       const win = await launch('Score Notes')
       await win.getByText(/Ready · Synth Studio/).waitFor()
+      await frame.locator('body').evaluate(async (_, who) => {
+        const actor = await window.claude.use('slop')
+        if ((await actor.call('listProjects', {})).length)
+          throw Error('New member saw another project')
+        const name = 'Same'
+        await actor.call('saveProject', {
+          name,
+          project: { code: who, files: {} },
+        })
+        const sample = await window.claude.use('sample')
+        if (!(await sample.json('fixture:json')).ok) throw Error('JSON fixture')
+      }, who)
       assert.equal(await button(win, 'Morning · r1').count(), 0)
       await button(win, 'Save copy').click()
       await button(win, 'Morning · r1').click()
@@ -28,6 +40,26 @@ require('./live.cjs')(
         await button(win, 'Replace copy').click()
         await button(win, 'Morning · r2').waitFor()
       }
+      const code = await frame
+        .locator('body')
+        .evaluate(
+          async () =>
+            (
+              await (
+                await window.claude.use('slop')
+              ).call('loadProject', { name: 'Same' })
+            ).project.code,
+        )
+      assert.equal(code, who)
+      await win.getByLabel('Score excerpt').fill('fixture:json')
+      await button(win, 'Suggest tags').click()
+      // Fake returns an object, proving that JSON parsing and the app's array check ran.
+      await win.getByText(/Expected text tags/).waitFor()
+      await win.getByLabel('Score excerpt').fill('fixture:stream')
+      await button(win, 'Describe rhythm').click()
+      await win.getByText('Generating…').waitFor()
+      await win.getByTitle('Close', { exact: true }).click()
+      await win.waitFor({ state: 'detached' })
     }
   },
 )

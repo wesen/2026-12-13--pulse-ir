@@ -1,6 +1,7 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
 import debugSource from './Debug.jsx' with { type: 'text' }
+import codingAgent from './CodingAgent.jsx' with { type: 'text' }
 import inspector from './Inspect.jsx' with { type: 'text' }
 // @ts-expect-error Text loader supplies the module source.
 import live from './Live.jsx' with { type: 'text' }
@@ -32,6 +33,7 @@ publish(app("${id}").title("${title}")
 }
 
 export const desktopFiles = {
+  'Coding Agent': { 'CodingAgent.jsx': codingAgent },
   'System Inspector': {
     'Inspect.jsx': inspector,
     'Debug.jsx': debugSource,
@@ -50,6 +52,17 @@ export const desktopFiles = {
   Browser: { 'Browser.jsx': browser },
 } as unknown as Record<string, Record<string, string>>
 export const desktopApps = {
+  'Coding Agent': `const { app } = PatchSDK
+publish(app("local.coder").title("Coding Agent")
+  .window("main", { title:"Coding Agent", width:1140, height:690 })
+  .require("chat", { iface:"agent/1", source:"builtin:agent",
+    rights:["limits","signIn","list","open","watch","send","decide","stop","close"] })
+  .require("builder", { iface:"builder/1", source:"builtin:builder",
+    rights:["list","project","build","preview"] })
+  .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["tool"] })
+  .require("process", { iface:"process/1", source:"builtin:process", rights:["list"] })
+  .require("telemetry", { iface:"telemetry/1", source:"builtin:telemetry", rights:["requests"] })
+  .react("main", { entry:"CodingAgent.jsx", files }).build())`,
   'System Inspector': `const { app } = PatchSDK
 publish(app("local.inspector").title("System Inspector")
   .window("main",{title:"System Inspector",width:1080,height:680})
