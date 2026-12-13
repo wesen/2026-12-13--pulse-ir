@@ -1,15 +1,21 @@
 ---
 Title: Implementation diary
 Ticket: PATCHOS-024
-Status: active
+Status: complete
 Topics:
     - patchos
 DocType: log
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/desktop-apps.ts
+      Note: Application builders for both stages
+    - Path: repo://workbench/workstation/main.tsx
+      Note: Launch and approval changes
+    - Path: repo://workbench/workstation/sdk.ts
+      Note: 2 MiB package limit
 ExternalSources: []
-Summary: "Working record, migration evidence and browser checks for the CTK-JS desktop applications."
+Summary: Working record, migration evidence and browser checks for the CTK-JS desktop applications.
 LastUpdated: 2026-12-12T21:18:21.798462824-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -186,3 +192,66 @@ Start with apps/desktop-apps.ts and apps/Document.jsx. Run scripts/02-files-docu
 ### Technical details
 
 Scripts use a fresh Chrome context per walkthrough. The screenshots are stored under sources/screenshots. CodeMirror, MarkdownIt and the canvas are supplied by the host. All document edits and save callbacks execute in HostRuntime.
+
+## Step 4. Measure the bytecode and remove the separate CTK-JS size limit
+
+Files produced a 101,728-byte JSON executable. Reading that measurement as an instruction size would overstate it by almost a factor of nineteen. I separated the two measurements, checked the source of the v0.1 limit and applied the requested policy to the compiler and package verifier.
+
+### Prompt Context
+
+**User prompt (verbatim)** — files compiles to 100 kB IR ? what IR?
+
+> so it's the size of the full json file? not instruction size or so?
+>
+> why the size limit then?
+>
+> lose 128kB, keep the other one
+
+**Assistant interpretation** — Use the existing 2 MiB limit on a whole application for CTK-JS. Remove the independent 128 KiB constraints on its executable and builder source.
+
+**Inferred user intent** — Let application authors write larger windows without a small JSON metadata budget deciding how much code can run.
+
+**Commit (code)** — `a637758`
+
+### What I did
+
+- Read the v0.1 policy in PATCHOS-001, the wire encoder, verifier, compiler and capture code. Added scripts/03-wire-size.cjs to reproduce the measurements.
+- Defined packageBytes once in sdk.ts. The builder checks the encoded source and the compiler checks the incoming package. Verification checks the entire compiled package, including source, before registration.
+- Exported compact JSON in App Studio so an accepted file stays within the byte budget on reimport. Kept the independent diagnostic preview and other IR limits.
+- Added scripts/04-package-budget.cjs with a large source round trip in a temporary Chrome profile.
+
+### Why
+
+The initial wire size was an unmeasured policy value. Instruction bytes, serialized JSON and runtime work measure different things. The complete package already accounts for all CTK windows, source and metadata together.
+
+### What worked
+
+Files has 2,312 instructions whose size fields sum to 5,474 bytes. Their JSON fields contribute 53,570 bytes. App Studio built, exported, reimported and ran a sample with a 131,353-byte source, a 264,833-byte executable and a 396,575-byte package. A generated package over 2 MiB was rejected. The workstation checks, TypeScript and standalone build passed.
+
+### What didn't work
+
+The first run of node < ../ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/scripts/03-wire-size.cjs from workbench reported Could not resolve @go-go-golems/compiler-toolkit and @go-go-golems/ctk-mid. Using nodePaths from workstation/check.mjs let esbuild resolve submodule imports against the workbench installation.
+
+### What I learned
+
+The encoder includes both jsx and files[entry] for module programs. That duplicates source in the current wire format. The exported package also includes the editable builder.
+
+### What was tricky to build
+
+Two different checks used policy.wire. The earlier builder source check measured string length, while program verification measured UTF-8 JSON bytes. Updating only the latter would still reject large source files.
+
+### What warrants a second pair of eyes
+
+Review the CTK-specific exception in runtime.verify and the comparison against recompiled imported bytecode. Imported code still needs verification and user approval.
+
+### What should be done in the future
+
+Consider removing the duplicated source if package size becomes a practical issue. That changes what existing executable comparisons expect, so it is separate work.
+
+### Code review instructions
+
+From workbench run pnpm check:workstation and the size script. Run the package budget script using the same two arguments as the other Chrome scripts. Read the breakdown in the design.
+
+### Technical details
+
+The positive browser fixture uses an inert source comment to isolate size from execution time. The over-budget example expands its input in the author worker, independently exercising the package check. Neither fixture changes the instruction fuel, diagnostic history or non-JS IR limits.

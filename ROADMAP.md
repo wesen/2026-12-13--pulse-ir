@@ -10,14 +10,14 @@ The desktop supplies windows, storage, graphics, audio and the service broker. A
 
 ## Where the six-part UI plan stands
 
-[PATCHOS-022](ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-patchos/index.md) introduced the JavaScript application path. [PATCHOS-023](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) integrates the compiler's language features into the workstation.
+[PATCHOS-022](ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-patchos/index.md) introduced the JavaScript application path. [PATCHOS-023](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) integrates the compiler's language features into the workstation. [PATCHOS-024](ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/index.md) moves Music Player, Browser, Files and the two document editors through the same compiler and package lifecycle.
 
 | Area | Working today | Next observable result |
 | --- | --- | --- |
 | Browser compiler | A worker transforms JSX per file and compiles through CTK's browser entry. | Show file-specific diagnostics directly in App Studio. |
 | Executable format | `ctk-js/1` preserves file-qualified bytecode, positions and ordered module bindings. Imported packages are recompiled for comparison. | Offer a rebuild when a saved package targets another compiler. |
-| UI server | Each module window gets its own session, React and scoped service API. | Share a set of documented components across file and music applications. |
-| Process lifecycle | Resuming a handler retains its service budget. Closing its window aborts the signal and clears observers and subscriptions. | Surface uncaught asynchronous application errors per window. |
+| UI server | Module windows share editing, preview, file and scope widgets while keeping separate sessions and grants. | Expose the widget API in App Studio. |
+| Process lifecycle | Resuming a handler retains its service budget. Closing its window aborts the signal and clears timers and subscriptions. | Surface uncaught asynchronous application errors per window. |
 | Inspector | Activity links a suspension to source, bytecode and ign. Root IDs group related service calls. | Link the call row directly to broker request and reply details. |
 | Language | Text Lens uses async functions, modules, a private field, an async generator and for await. | Expose a package editor for the existing named files. |
 
@@ -31,7 +31,7 @@ Inventory's Load calls `storage.resolve` and `storage.readText`. The [observed t
 
 ### 2. Make ordinary applications easy to build
 
-Ship shared form controls, dialogs, menus, theme tokens and service API documentation with the desktop. Start with the controls that Inventory and Synth Studio both need. Keep native React elements and hooks available. Add timers and other host resources with window-owned cleanup.
+Ship shared form controls, dialogs, menus, theme tokens and service API documentation with the desktop. Start with the controls that Inventory and Synth Studio both need. Keep native React elements and hooks available. Apply the existing timer and subscription cleanup pattern to additional host resources.
 
 Let App Studio edit a package of named source files. Resolve imports against the packaged files and declared libraries. Show compiler diagnostics in the offending file. Rebuilding a draft should leave the last working installation available until the new package passes verification. Demonstrate this by exporting an edited instrument and opening it on a fresh offline desktop.
 

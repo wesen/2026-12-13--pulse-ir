@@ -42,6 +42,12 @@ In the [bytecode listing](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javasc
 
 In **Package IR** and captured program bodies, use the same closure links. Line buttons display source inline. Expand **Constant pool** for the literal records, or select **YAML** for the complete envelope.
 
+## Inspect the desktop applications
+
+Music Player, Browser, Files, Markdown and Code Editor run as [CTK-JS packages](workbench/workstation/apps/desktop-apps.ts) in the current build. Open **Files → Documents → Welcome.md**. Select **View source and IR** on the Markdown window, then choose **Bytecode** or **ign IR**. Follow `save` in [Document.jsx](workbench/workstation/apps/Document.jsx) to its file service call. The same module runs Code Editor. React, CodeMirror and Markdown rendering are supplied by the host.
+
+In **App Studio**, choose one of the five applications to edit its builder and JSX. Installing a replacement requires approval even when the ID matches a shipped tool. CTK-JS source and executables share the **2 MiB whole-package budget**. The [migration guide](ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/design-doc/01-moving-the-player-browser-and-document-tools-into-ctk-js-packages.md) explains request ownership and the difference between instruction bytes and executable JSON.
+
 ## Trace an asynchronous application
 
 Launch [Text Lens](workbench/workstation/apps/text-lens.ts), grant **Documents** access and search for `Paint` in Welcome.md. Refresh to request another directory listing. Under **System Inspector → Live UI → Text Lens → Activity**, click the root beside `storage.readText`. The filtered events include `storage.list` in the imported async generator. A line button opens the correct source file, a byte offset selects a bytecode instruction and a function opens its ign listing.
