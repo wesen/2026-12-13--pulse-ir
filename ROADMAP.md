@@ -43,6 +43,12 @@ All launcher entries now come from packages. The desktop still owns React render
 
 [System Inspector](workbench/workstation/apps/Inspect.jsx) and [IR Studio](workbench/workstation/apps/IR.jsx) are compiled tools. A headless [service](workbench/workstation/apps/Pictures.js) exercises explicit imports, cross-owner requests and restart. The [release diary](ttmp/2026/12/12/PATCHOS-027--inspection-debugging-and-process-supervision/log/01-implementation-diary.md) records source stepping, the size cost of probes and the Slop verification.
 
+### Live services and the coding agent
+
+- [PATCHOS-028](ttmp/2026/12/13/PATCHOS-028--slop-actor-actions-and-model-calls-for-patchos/index.md) adds a live Slop build, visitor-scoped project storage and one-shot text and JSON calls. The offline release still builds applications locally.
+- [PATCHOS-029](ttmp/2026/12/13/PATCHOS-029--persistent-agent-sessions-and-streaming-turns/index.md) connects persistent threads, model selection, streaming, approvals and cancellation to the owner of a PatchOS request.
+- [PATCHOS-030](ttmp/2026/12/13/PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/index.md) implements Coding Agent as an editable CTK application. One approved `eval` tool stages edits, queries the compiler and links to System Inspector. Preview and Studio are explicit user actions.
+
 ## JavaScript support
 
 The [CTK JavaScript guide](https://github.com/go-go-golems/compiler-toolkit/blob/main/apps/js/README.md) explains the execution path. The [language roadmap](https://github.com/go-go-golems/compiler-toolkit/blob/main/apps/js/ROADMAP.md) links to each ticket and its runnable examples. The links below open the designs on CTK’s main branch. The pinned compiler includes host implementations for all six.
@@ -60,7 +66,7 @@ The compiler's browser bundle test exercises all six in one package. PatchOS use
 
 ## Later
 
-- Isolation of untrusted JavaScript needs a separate execution boundary.
+- Builder and eval workers use opaque origins. Running untrusted React applications still needs an execution boundary for the UI server.
 - Arbitrary synchronous instruction stepping needs changes to the CTK interpreter and renderer scheduling.
 - Independent developer acceptance and full handbook conformance remain outside this prototype. Dynamic Action inputs still require runtime checks.
 

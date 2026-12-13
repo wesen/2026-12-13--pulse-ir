@@ -15,3 +15,7 @@ Validated the guide and delivered PATCHOS-028 Slop Actor Actions and Model Calls
 ## 2026-12-13
 
 6c34a96 implements live Slop output, scoped actor calls, Score Notes and model access. The Chrome exercise verified two account namespaces on a throwaway server.
+
+## 2026-12-13
+
+Live actor and model bridge verified with two visitors and offline Chrome. See 6c34a96 and 019920a.

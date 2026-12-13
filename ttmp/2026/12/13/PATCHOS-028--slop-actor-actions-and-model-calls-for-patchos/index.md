@@ -1,7 +1,7 @@
 ---
 Title: Slop actor actions and model calls for PatchOS
 Ticket: PATCHOS-028
-Status: active
+Status: complete
 Topics:
     - patchos
     - backend
@@ -11,9 +11,17 @@ Owners: []
 RelatedFiles:
     - Path: repo://ttmp/2026/12/13/PATCHOS-028--slop-actor-actions-and-model-calls-for-patchos/design-doc/01-connecting-patchos-programs-to-slop-actors-and-models.md
       Note: Primary analysis and implementation guide
+    - Path: repo://workbench/workstation/apps/ScoreNotes.jsx
+      Note: Editable project and model example
+    - Path: repo://workbench/workstation/capture.ts
+      Note: Private bodies and JSON byte counts
+    - Path: repo://workbench/workstation/live/actor.js
+      Note: Server actions and visitor collection
+    - Path: repo://workbench/workstation/slop.ts
+      Note: Actor and model grants with cancellable waits
 ExternalSources: []
 Summary: Expose named Slop actor actions and one-shot model calls through the existing PatchOS grant and request machinery. Preserve offline use and the current static site.
-LastUpdated: 2026-12-13T18:09:46.421015469-05:00
+LastUpdated: 2026-12-13T18:52:51.93602053-05:00
 WhatFor: Track Slop actor actions and model calls for PatchOS.
 WhenToUse: Read before picking up PATCHOS-028.
 ---
@@ -36,6 +44,6 @@ Expose named Slop actor actions and one-shot model calls through the existing Pa
 - [PATCHOS-029 · Persistent agent sessions and streaming turns](../PATCHOS-029--persistent-agent-sessions-and-streaming-turns/index.md)
 - [PATCHOS-030 · A coding agent with one eval tool for PatchOS](../PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/index.md)
 
-## Starting point
+## Implementation and evidence
 
-Start with the live output in the workstation build. The static guest site and the local HTML must remain usable. The design and research probe are available. The application work remains open.
+The live build, Score Notes and actor are implemented in `6c34a96`. Integration in `a04f231` and `019920a` adds session registration, browser checks and private capture sizes. The [development walkthrough](scripts/02-live.cjs) covers two members, text generation, JSON parsing, guest controls and closing a pending call. See [Score Notes](sources/screenshots/score-notes.png). The standalone and static HTML are identical.

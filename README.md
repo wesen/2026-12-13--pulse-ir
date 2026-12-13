@@ -31,6 +31,62 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 
 For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server yolo push dist/workstation-slop --store patchos-app`. The existing `patchos` instance serves that app on Slop's static host. Run `slop --server yolo app status patchos` to check the active snapshot. The hosted folder contains only the manifest and the standalone HTML.
 
+## Try the Coding Agent
+
+Run `pnpm workstation` in `workbench/`. The same build produces the standalone file above, a static release and a **live Slop application** in `dist/workstation-live/`. Open **Coding Agent** in any new build to read the selected project, browse its CTK instructions, preview it or open a separate App Studio draft. Sending messages and saving server copies require the live application and a signed-in account.
+
+1. On the live host, start a thread with **Coding · ask first** and select **Counter**. Choose a model offered by your account. **Chat only** starts a conversation with no tools.
+2. Ask “Make Increment add two and propose a preview.” The app sends the project name and ID with the prompt. **Include app.js** sends that file too. Each **Allow once** lets the displayed JavaScript read the selected project and return its result to the model. **Decline** skips that step.
+3. Inspect **Diff**, click a request number to trace the build, then choose **Preview**. Review the desktop permission prompt before launching. A preview runs trusted JavaScript on the desktop. Click **Increment** and compare the result with the original.
+4. **Open Studio** saves a new local draft for editing. Sending another message clears the current proposal. Slop retains conversation text across reloads. Tool cards and draft proposals belong to the current session.
+
+![An approved change to Counter and its build request](ttmp/2026/12/13/PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/sources/screenshots/diff.png)
+
+On a local Slop development server with `--llm fake`, plain text produces an echo. Select Counter and paste this deterministic message to exercise approval, compilation and preview without spending provider tokens.
+
+```text
+/tool eval {"code":"const p = await os.apps.open('local.counter'); p.file('app.js').edit('n + 1','n + 2'); const build = await p.build(); return build.preview()"}
+```
+
+### Mount a live copy
+
+Use a dedicated store on the configured development server. The following commands run from `workbench/`. A push replaces the destination store's files. The static release uses its own store.
+
+```sh
+pnpm workstation
+slop push dist/workstation-live --store patchos-live
+slop app status patchos-live
+slop mount set apps.localhost /patchos patchos-live
+slop policy ls patchos-live
+```
+
+For a local server on port 18328 this gives [the development desktop](http://apps.localhost:18328/patchos). The host must allow the mount, guest viewing, member interaction and model calls. Check `slop help llm-access` for member budgets. The live manifest requests `sample` and `agent`. Credentials and model policy stay on Slop.
+
+### Call the host from another package
+
+[Score Notes](workbench/workstation/apps/ScoreNotes.jsx) saves the original Synth Studio project under the visitor's account. Its editable excerpt selects text for a one-shot model call. Declare the methods on your builder and use those aliases inside a component.
+
+```js
+// In app.js, continue this builder with your window and component.
+const program = PatchSDK.app("local.example")
+  .require("backend", { iface:"actor/1", source:"builtin:actor", rights:["listProjects"] })
+  .require("llm", { iface:"llm/1", source:"builtin:llm", rights:["limits","generate"] })
+
+// In your component module, call this function from a user action.
+async function describe(os, excerpt) {
+  const projects = await os.call("backend", "listProjects", {})
+  const limits = await os.call("llm", "limits", {})
+  if (!limits.available) return { projects, text: "Model unavailable" }
+  const { text } = await os.call("llm", "generate", {
+    prompt: "Describe this rhythm",
+    context: excerpt,
+  })
+  return { projects, text }
+}
+```
+
+New actor methods need both a [server action](workbench/workstation/live/actor.js) and an explicit [service registration](workbench/workstation/slop.ts). Read [the conversation service](workbench/workstation/agent.ts) for streaming and cancellation and [the tool manual](workbench/workstation/coding.ts) for the project API.
+
 ## Follow one program
 
 1. Launch **Counter** twice. Increment one window and check the other. Each mount has its own component state.

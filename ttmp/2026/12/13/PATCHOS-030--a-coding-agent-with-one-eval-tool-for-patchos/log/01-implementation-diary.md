@@ -8,12 +8,22 @@ Topics:
 DocType: log
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/CodingAgent.jsx
+      Note: Editable CTK component and review actions
+    - Path: repo://workbench/workstation/apps/Studio.jsx
+      Note: Draft persistence and handoff
+    - Path: repo://workbench/workstation/coding.ts
+      Note: Tool contract and trusted operations
+    - Path: repo://workbench/workstation/coding.worker.ts
+      Note: JavaScript project API
+    - Path: repo://workbench/workstation/isolation.ts
+      Note: Shared opaque worker launcher
 ExternalSources: []
-Summary: "Design reasoning, probe evidence and delivery for PATCHOS-030."
+Summary: Design reasoning, probe evidence and delivery for PATCHOS-030.
 LastUpdated: 2026-12-13T18:09:47.826082622-05:00
-WhatFor: "Preserve the investigation and implementation history."
-WhenToUse: "Read before resuming PATCHOS-030."
+WhatFor: Preserve the investigation and implementation history.
+WhenToUse: Read before resuming PATCHOS-030.
 ---
 
 # Implementation diary
@@ -109,3 +119,117 @@ I clarified that the review copy is source-only, the executable can be rebuilt f
 ### Remaining requirements and next action
 
 See [tasks](../tasks.md) for the implementation sequence.
+
+## Step 3. Compile a Coding Agent package and bind its one tool to the selected project
+
+Implemented an editable application in the workstation’s ordinary package format. The app uses the agent service for conversations and the builder for source and artifacts. A trusted host runner accepts just one JavaScript body after the person approves it. Its worker can propose a change and ask the host to compile, while the user retains the actual Preview and Studio actions.
+
+### Prompt Context
+
+**User prompt (verbatim)** — “Now work on them, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill) Parallelize f you want.”
+
+**Assistant interpretation** — Implement the design in PATCHOS-030 and preserve reproducible evidence as the code changes.
+
+**Inferred user intent** — Give a PatchOS program a working Slop interface and let a person inspect and approve a coding turn.
+
+**Commit (code)** — `019920a` — Run one reviewable eval tool in Coding Agent and isolate project builds.
+
+### What I did
+
+- Registered `local.coder` in `apps/desktop-apps.ts`. Added a thread rail, model and effort settings, composer, context selector, approval card, request links, file list, diff and CTK listing to `apps/CodingAgent.jsx`. CSS container queries switch to one pane when the desktop window narrows.
+- Shared the Pulse worker's text editing, row query and line diff operations through `workbench/eval-tools.ts`. Added a project-specific API in `coding.worker.ts`. Its manual and execution boundary live in `coding.ts`.
+- Added `isolation.ts` and used it for both model code and the outer authoring worker. A fixed sandboxed document owns each worker. A private message port forwards the existing RPC reply port for builders.
+- Added a metadata projection to telemetry and verified the actual destination of every delegated grant. Extended navigation and Inspector to open the selected request. A new Studio key preserves the reviewed copy as its own draft.
+
+### Why
+
+The outer builder executes JavaScript supplied by the project, including an edited `app.js`. It needs the same isolation as the evaluator. The model only needs to stage files, request compilation, read instructions and query selected process metadata. There is no tool operation for raw broker dispatch, installation or launch.
+
+### What worked
+
+`pnpm build` still built Pulse. `pnpm typecheck`, `pnpm workstation` and `pnpm check:workstation` passed. The final Coding Agent executable has 81 functions and serialized to 320,618 bytes. A focused nine-call replay closed nine worker channels. It exercised ambiguous edits, result limits, owner filtering, a failed build, stale bytecode rejection and a repaired candidate. CTK emitted `AddSmi [2], [0]` at offset 2 of the test updater.
+
+### What didn't work
+
+The first esbuild replay could not resolve linked CTK dependencies. I reused the repository build's node module search path. An initial script creation also used a glob for a new filename, which zsh could not resolve. I wrote it under the exact ticket path. The system Prettier command was unavailable, so I used the already installed local executable.
+
+### What I learned
+
+An edit can invalidate a previously correct listing even when the worker still has a reference to the old build. Comparing exact source and the set of named files before returning bytecode prevents this. The host recomputes the diff from returned text.
+
+### What was tricky to build
+
+An approved call may finish while its owner is closing. The runner checks the combined abort signal before and after delegated operations, terminates its worker and closes its channel on exit. The host binds its temporary project to the attachment object for that send. Successful invocations in that turn see the staged edits. A new message starts from the selected original.
+
+### What warrants a second pair of eyes
+
+Read the numeric owner, destination and parent checks along the path from `runtime.delegate` through `agent.execute` to `coding.run`. The selected app's current process rows supply the necessary metadata. This avoids granting full `ui.inspect` access, which was proposed in the design. A human-launched React preview still runs as trusted code on the desktop.
+
+### What should be done in the future
+
+Keep any future edits of a live Studio buffer behind an explicit revision agreement with that editor. Today the result is a separate copy with its own recovery key.
+
+### Code review instructions
+
+Start with `workbench/workstation/apps/CodingAgent.jsx` and the `local.coder` manifest. Read `agent.ts`, `coding.ts`, `coding.worker.ts` and `isolation.ts` in that order. Invoke Node on `scripts/20-eval.cjs` for a small compiler replay. That script substitutes the transport and broker endpoints. The next diary entry covers the real page.
+
+### Technical details
+
+The code profile exports only `eval({code})`. The tool budget follows Slop's 16,000-character limit. The local worker inherits Pulse's 25-second ceiling after approval. The host retains the real Slop tool deadline and the caller’s revocable signal.
+
+## Step 4. Follow a real tool call from approval to a temporary Counter
+
+I exercised the compiled application in Chrome on a local Slop server using the deterministic model. The approval, worker, actor host, compiler, broker trace and preview were real. The model was instructed to request the exact test body through Slop's fake tool command, so these results measure the execution path and user controls.
+
+### Prompt Context
+
+**User prompt (verbatim)** — See Step 3.
+
+**Assistant interpretation** — Implement the design in PATCHOS-030 and preserve reproducible evidence as the code changes.
+
+**Inferred user intent** — Give a PatchOS program a working Slop interface and let a person inspect and approve a coding turn.
+
+**Commit (code)** — `019920a` for the application, with final walkthrough and browser evidence in the closeout commit.
+
+### What I did
+
+- Captured the [new conversation](../sources/screenshots/start.png) and [approval](../sources/screenshots/approval.png) after declining an earlier call. Approved one edit to the Counter updater and reviewed its [line diff](../sources/screenshots/diff.png).
+- Opened a [temporary preview](../sources/screenshots/preview.png), clicked Increment and observed two. Launched the original independently and observed one. Followed the [request link](../sources/screenshots/trace.png) with body capture enabled. Opened the changed builder in [a separate Studio draft](../sources/screenshots/studio.png).
+- Built broken `labels.js` in App Studio to inspect [a module diagnostic](../sources/screenshots/diagnostic.png), then sent a valid [named file edit](../sources/screenshots/modules.png).
+- Exercised a blocked fetch, storage access, Stop during a synchronous loop, a subsequent message and fast project switching while compiling offline.
+
+### Why
+
+A correct bytecode change must be observable in the UI. A private trace should still explain which owner sent a build and which service executed it. A test provider lets us repeat these checks with the same input and no provider bill.
+
+### What worked
+
+The selected trace showed `#50 · PID 11` and `agent → builder.build`. Its captured body displayed a private marker and byte count. The syntax diagnostic identified `labels.js` line 1, column 14. The next valid edit compiled. The worker reported origin `null`, runtime `undefined`, storage `SecurityError` and network `TypeError`. Chrome sent zero requests to the probe URL. No isolated frame remained after Stop. A subsequent answer completed in that thread.
+
+### What didn't work
+
+During Stop Chrome recorded HTTP 410 on the SDK's late POST to `/_rt/agent/sessions/…/tools/results`. The UI returned to Stopped, the worker was removed and the next send succeeded. This is an observable cancellation race. The first offline assertion looked for AddSmi in a collapsed function. Selecting the updater before reading the instruction fixed the check. The initial Studio copy also said Recovered. I changed its label and saved the new draft immediately.
+
+### What I learned
+
+Slop's fake sample and chat backends behave differently. The chat command `/tool eval` exercises real browser approval and the actual tool return protocol. It cannot establish how a generative model selects edits or responds to a diagnostic. The in-process replay covers a failed build and repair within one staged turn. The browser's two named module examples are separate sends.
+
+### What was tricky to build
+
+Switching projects changes both the visible file and the identity to which a build belongs. The application invalidates earlier loads using a revision, disables target changes during a send and rereads the original before handoff. I started the Coding Agent build, selected Counter and checked the final ID after the author frames were gone.
+
+### What warrants a second pair of eyes
+
+Review the actual scripts before replaying them. They use disposable members on the local fake provider. The isolation measurements apply to Chrome and the APIs probed. Human-reviewed UI programs still run with the privileges of the trusted desktop.
+
+### What should be done in the future
+
+Compare approval latency and tool choice with a real model when a funded demonstration is wanted. The late result response is worth an upstream Slop follow-up if it confuses operators.
+
+### Code review instructions
+
+Build with `pnpm workstation`. Run Node on `scripts/03-live-agent.cjs` and `scripts/04-offline.cjs` from the repository root, passing an installed Playwright module path. Consult the README for the live mount and a single repeatable chat command. The offline script runs with the network disabled.
+
+### Technical details
+
+The live deployment used the temporary `patchos-live` development store, snapshot 4, with no broken manifest field. The shared test browser used a 1480 × 944 viewport. These tests did not publish the application to the cloud.

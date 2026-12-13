@@ -8,12 +8,20 @@ Topics:
 DocType: log
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/ScoreNotes.jsx
+      Note: Editable project and model example
+    - Path: repo://workbench/workstation/capture.ts
+      Note: Private bodies and JSON byte counts
+    - Path: repo://workbench/workstation/live/actor.js
+      Note: Server actions and visitor collection
+    - Path: repo://workbench/workstation/slop.ts
+      Note: Actor and model grants with cancellable waits
 ExternalSources: []
-Summary: "Design reasoning, probe evidence and delivery for PATCHOS-028."
+Summary: Design reasoning, probe evidence and delivery for PATCHOS-028.
 LastUpdated: 2026-12-13T18:09:46.806300459-05:00
-WhatFor: "Preserve the investigation and implementation history."
-WhenToUse: "Read before resuming PATCHOS-028."
+WhatFor: Preserve the investigation and implementation history.
+WhenToUse: Read before resuming PATCHOS-028.
 ---
 
 # Implementation diary
@@ -165,3 +173,59 @@ Read `workbench/workstation/slop.ts`, `live/actor.js` and `apps/ScoreNotes.jsx`.
 ### Technical details
 
 Node 24.18.0 and Chrome with the Slop fake backend. The initial live build was 2,273,952 HTML bytes. The test used no provider tokens. The two visitors used independent sign-ins and the test name was held constant.
+
+## Step 4. Verify private capture and all three delivery modes
+
+The standalone workstation, static Slop app and live Slop app now come from one build. I exercised the complete live application after integrating the agent. The local Slop instance used a deterministic backend throughout.
+
+### Prompt Context
+
+**User prompt (verbatim)** — See Step 3.
+
+**Assistant interpretation** — Implement the design in PATCHOS-028 and preserve reproducible evidence as the code changes.
+
+**Inferred user intent** — Give a PatchOS program a working Slop interface and let a person inspect and approve a coding turn.
+
+**Commit (code)** — `a04f231` for service registration and JSX typing, `019920a` for final integration and acceptance scripts.
+
+### What I did
+
+- Extended the synthetic visitors check to write different source strings under the identical key `Same` in addition to using Score Notes. Exercised the host JSON fixture, application type validation and closing during a slow stream.
+- Added capture byte counts to private input and reply markers. In the 029 service check I denied a save with only list permission, then checked a private parent and a normally public nested echo.
+- Ran the combined build and opened the standalone HTML in an offline Chrome context.
+
+### Why
+
+Equal revision numbers alone would miss a data mix-up. Distinct values and a fresh empty listing for each member show exactly which person's document was read. JSON decoding and a component’s data contract also need separate evidence.
+
+### What worked
+
+Both visitors saw their own source. The SDK returned `{ok:true}` for the fixture. Score Notes received the object through `llm.json` and correctly displayed `Expected text tags` for a non-array. Text generation succeeded, and closing during the streaming fixture removed the window. Private capture held only flags and byte counts. The static and standalone HTML matched byte for byte and both disallowed connections. The live manifest reported `agent`, `sample` and an empty `broken` field.
+
+### What didn't work
+
+The fake provider supplies a fixed JSON object. It cannot produce a successful array of suggested tags from the installed fixture. That happy path remains unmeasured with a generative model. The offline listing initially looked empty because each function is collapsed until selected.
+
+### What I learned
+
+Server identity and kernel grants are separate checks. The same public desktop works for anonymous users while the server still rejects guest writes. An available host does not imply a model budget.
+
+### What was tricky to build
+
+The browser verification uses a second tab for 029. Playwright’s shortcut `browser.newPage` owns a single page. Creating an explicit browser context allowed the harness to open another tab with the same synthetic account.
+
+### What warrants a second pair of eyes
+
+Review the scope of capture in `workbench/workstation/capture.ts`. Local builder calls carrying source are private as well as descendants of remote calls. Inspect the independently generated connection directives in `workbench/document.mjs`.
+
+### What should be done in the future
+
+Exercise an actual member-funded model only on an authorized live installation. No production mount or account policy changed during this work.
+
+### Code review instructions
+
+Run `pnpm workstation` from `workbench`. From the repository root invoke Node on `scripts/02-live.cjs` in this ticket, passing an installed Playwright module path. The companion offline check is `PATCHOS-030/scripts/04-offline.cjs`. The shared harness is pinned to the disposable local mount.
+
+### Technical details
+
+Final integrated HTML measured 2,348,064 bytes. The live store contains the page, actor and manifest. Its loopback server uses port 18328 and the test route `http://apps.localhost:18328/patchos`. No credentials are stored in this ticket.

@@ -41,6 +41,14 @@ async function main() {
     await button(app, 'Bytecode').click()
     await sections.first().waitFor()
     assert.ok((await sections.count()) > 1)
+    // Start the large project, then switch before its author worker can finish.
+    const target = app.getByLabel('Selected project')
+    await target.selectOption({ label: 'Coding Agent' })
+    await target.selectOption({ label: 'Counter' })
+    await app.getByText('local.counter ↗').waitFor()
+    await page.locator('iframe').first().waitFor({ state: 'detached' })
+    assert.equal(await target.inputValue(), 'Counter')
+    await app.getByText('local.counter ↗').waitFor()
     assert.equal(await page.locator('iframe').count(), 0)
     console.log(
       'Offline Counter and App Studio compiled. No retained iframe. Static file identical.',
