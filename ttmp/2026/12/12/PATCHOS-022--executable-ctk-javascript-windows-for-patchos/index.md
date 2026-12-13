@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles:
     - Path: repo://workbench/workstation/ReactSession.tsx
       Note: CTK component execution
-    - Path: repo://workbench/workstation/apps/Builder.tsx
+    - Path: repo://workbench/workstation/apps/Studio.jsx
       Note: Authoring and import
     - Path: repo://workbench/workstation/main.tsx
       Note: Registration and permission review

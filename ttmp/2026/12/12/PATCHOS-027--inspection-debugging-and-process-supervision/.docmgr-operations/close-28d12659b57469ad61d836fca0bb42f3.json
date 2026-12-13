@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "8c0633b5308256cc30cdd81f8db144225a30cd1b05a5dfb22f5772e6fec9c89f",
+  "request": {
+    "ticket": "PATCHOS-027",
+    "status": "complete",
+    "intent": "",
+    "entry": "Shipped compiled supervision and IR tools, service lifecycle and cooperative debugging in Slop snapshot 4. See diary Steps 2–5 for implementation details, evidence and scope."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-28d12659b57469ad61d836fca0bb42f3",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:56.512888786Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "608891dda933504f6d2d91be8996753342e87440a9dc100b85348d27892c6cd9",
+      "index.md": "ad0028672ba2b0edfca4114ca8d9470bf20fc48ab63de3fa98f553c917dc13e7"
+    },
+    "after": {
+      "changelog.md": "161f0fc5cfd879ad9976fd3b8a67cac913f9a8f3eb6f235c5a1f368a74655f75",
+      "index.md": "e2b932030b9ffbe14d7fb546f4e8266c4e41aaa89c0016d0a569ae8b04e11bcd"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "608891dda933504f6d2d91be8996753342e87440a9dc100b85348d27892c6cd9",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKVHJhY2VkIHRoZSBleGlzdGluZyBjb2RlIGF0IDM4OTI4ZDEsIHJlY29yZGVkIGEgbWluaW1hbCBwcm9iZSBhbmQgd3JvdGUgdGhlIGludGVybiBpbXBsZW1lbnRhdGlvbiBndWlkZS4gT25seSB0aGUgZGVzaWduIG1pbGVzdG9uZSBpcyBjb21wbGV0ZS4KCiMjIDIwMjYtMTItMTIKCnJlbWFycXVlZSB1cGxvYWQgYnVuZGxlIGNvbXBsZXRlZC4gT0s6IHVwbG9hZGVkIFBBVENIT1MtMDI3IEluc3BlY3Rpb24gYW5kIFN1cGVydmlzaW9uLnBkZiAtPiAvYWkvMjAyNi8xMi8xMi9QQVRDSE9TLTAyNwoKIyMgMjAyNi0xMi0xMgoKU2hpcHBlZCBjb21waWxlZCBzdXBlcnZpc2lvbiBhbmQgSVIgdG9vbHMsIHNlcnZpY2UgbGlmZWN5Y2xlIGFuZCBjb29wZXJhdGl2ZSBkZWJ1Z2dpbmcgaW4gU2xvcCBzbmFwc2hvdCA0LiBTZWUgZGlhcnkgU3RlcHMgMuKAkzUgZm9yIGltcGxlbWVudGF0aW9uIGRldGFpbHMsIGV2aWRlbmNlIGFuZCBzY29wZS4K"
+    },
+    {
+      "path": "index.md",
+      "before": "ad0028672ba2b0edfca4114ca8d9470bf20fc48ab63de3fa98f553c917dc13e7",
+      "after": "LS0tClRpdGxlOiBJbnNwZWN0aW9uIGRlYnVnZ2luZyBhbmQgcHJvY2VzcyBzdXBlcnZpc2lvbgpUaWNrZXQ6IFBBVENIT1MtMDI3ClN0YXR1czogY29tcGxldGUKVG9waWNzOgogICAgLSBwYXRjaG9zCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOgogICAgLSBQYXRoOiByZXBvOi8vdHRtcC8yMDI2LzEyLzEyL1BBVENIT1MtMDI3LS1pbnNwZWN0aW9uLWRlYnVnZ2luZy1hbmQtcHJvY2Vzcy1zdXBlcnZpc2lvbi9zY3JpcHRzLzAxLXByb2JlLmNqcwogICAgICBOb3RlOiBSZXByb2R1Y2libGUgYmFzZWxpbmUKICAgIC0gUGF0aDogcmVwbzovL3dvcmtiZW5jaC9vcy9rZXJuZWwudHMKICAgICAgTm90ZTogUmVxdWVzdCBpZGVudGl0aWVzIGFuZCBvd25lciBsaWZldGltZXMKICAgIC0gUGF0aDogcmVwbzovL3dvcmtiZW5jaC93b3Jrc3RhdGlvbi9SZWFjdFNlc3Npb24udHN4CiAgICAgIE5vdGU6IEFzeW5jIGFjdGl2YXRpb24gb2JzZXJ2ZXIKRXh0ZXJuYWxTb3VyY2VzOiBbXQpTdW1tYXJ5OiBNb3ZlIFN5c3RlbSBJbnNwZWN0b3IgYW5kIElSIFN0dWRpbyBpbnRvIHRydXN0ZWQgQ1RLLUpTIGFwcGxpY2F0aW9ucyBhbmQgYWRkIHNlcnZpY2UgbWVzc2FnaW5nLCBiYWNrZ3JvdW5kIG93bmVycywgdHJhY2VhYmxlIGRlYnVnZ2luZyBhbmQgcHJvY2VzcyBzdXBlcnZpc2lvbi4KTGFzdFVwZGF0ZWQ6IDIwMjYtMTItMTJUMjI6MzA6NTYuNTEyODIwMjAxLTA1OjAwCldoYXRGb3I6ICIiCldoZW5Ub1VzZTogIiIKLS0tCgojIEluc3BlY3Rpb24gZGVidWdnaW5nIGFuZCBwcm9jZXNzIHN1cGVydmlzaW9uCgojIyBPdmVydmlldwoKTW92ZSBTeXN0ZW0gSW5zcGVjdG9yIGFuZCBJUiBTdHVkaW8gaW50byB0cnVzdGVkIENUSy1KUyBhcHBsaWNhdGlvbnMgYW5kIGFkZCBzZXJ2aWNlIG1lc3NhZ2luZywgYmFja2dyb3VuZCBvd25lcnMsIHRyYWNlYWJsZSBkZWJ1Z2dpbmcgYW5kIHByb2Nlc3Mgc3VwZXJ2aXNpb24uCgojIyBSZWFkaW5nIG9yZGVyCgotIFtBbmFseXNpcywgZGVzaWduIGFuZCBpbXBsZW1lbnRhdGlvbiBndWlkZV0oZGVzaWduLWRvYy8wMS10cmFjaW5nLXJlcXVlc3RzLWFuZC1zdXBlcnZpc2luZy1hcHBsaWNhdGlvbnMtZnJvbS1jdGstanMubWQpCi0gW1Rhc2tzXSh0YXNrcy5tZCkKLSBbSW1wbGVtZW50YXRpb24gZGlhcnldKGxvZy8wMS1pbXBsZW1lbnRhdGlvbi1kaWFyeS5tZCkKLSBbQ2hhbmdlbG9nXShjaGFuZ2Vsb2cubWQpCg=="
+    }
+  ]
+}

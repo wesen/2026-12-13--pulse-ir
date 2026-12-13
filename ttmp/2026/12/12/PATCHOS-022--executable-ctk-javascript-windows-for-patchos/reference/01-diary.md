@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles:
     - Path: repo://ttmp/2026/12/12/PATCHOS-022--executable-ctk-javascript-windows-for-patchos/scripts/01-components.cjs
       Note: Offline integration exercise
-    - Path: repo://workbench/workstation/apps/Live.tsx
+    - Path: repo://workbench/workstation/apps/Live.jsx
       Note: Program browser and counts
     - Path: repo://workbench/workstation/check.ts
       Note: Transport and translation checks

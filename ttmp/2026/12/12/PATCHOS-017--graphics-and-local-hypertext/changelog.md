@@ -19,3 +19,7 @@ Chrome drew three strokes, undid and redid, saved and reloaded a 960-wide PNG, b
 ## 2026-12-12
 
 Moved raster kernels to verified Mid and added an Art Tools package.
+
+## 2026-12-12
+
+The Cross guest brush uses verified Mid and the CTK Wasm path. a68f9c5 adds tile-based undo. Chrome checked cancelled stroke, redraw, undo, redo, PNG save and reopen in PATCHOS-027 scripts/05-release.cjs.

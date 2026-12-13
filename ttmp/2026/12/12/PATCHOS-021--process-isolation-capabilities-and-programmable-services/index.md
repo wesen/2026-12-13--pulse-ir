@@ -14,13 +14,13 @@ RelatedFiles:
       Note: CTK expression graph
     - Path: repo://workbench/workstation/apps/Data.tsx
       Note: Shared listing and YAML viewer
-    - Path: repo://workbench/workstation/apps/Inspect.tsx
+    - Path: repo://workbench/workstation/apps/Inspect.jsx
       Note: Process management
-    - Path: repo://workbench/workstation/apps/Live.tsx
+    - Path: repo://workbench/workstation/apps/Live.jsx
       Note: CTK listings and YAML
     - Path: repo://workbench/workstation/apps/listings.ts
       Note: Versioned program printers and nested presentation discovery
-    - Path: repo://workbench/workstation/catalog.ts
+    - Path: repo://workbench/workstation/apps/desktop-apps.ts
       Note: Trusted tool rights
     - Path: repo://workbench/workstation/model-compiler.worker.ts
       Note: Per-model execution

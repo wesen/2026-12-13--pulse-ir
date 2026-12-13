@@ -1,7 +1,7 @@
 ---
 Title: Graphics and local hypertext
 Ticket: PATCHOS-017
-Status: active
+Status: complete
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T15:42:23.396765919-05:00
+LastUpdated: 2026-12-12T22:30:25.311057652-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

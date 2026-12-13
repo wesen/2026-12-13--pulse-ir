@@ -1,7 +1,7 @@
 ---
 Title: Inspection debugging and process supervision
 Ticket: PATCHOS-027
-Status: active
+Status: complete
 Topics:
     - patchos
 DocType: index
@@ -16,7 +16,7 @@ RelatedFiles:
       Note: Async activation observer
 ExternalSources: []
 Summary: Move System Inspector and IR Studio into trusted CTK-JS applications and add service messaging, background owners, traceable debugging and process supervision.
-LastUpdated: 2026-12-12T21:44:21.775722702-05:00
+LastUpdated: 2026-12-12T22:30:56.512820201-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

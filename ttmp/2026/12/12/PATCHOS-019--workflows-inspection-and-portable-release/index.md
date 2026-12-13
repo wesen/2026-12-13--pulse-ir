@@ -1,7 +1,7 @@
 ---
 Title: Workflows inspection and portable release
 Ticket: PATCHOS-019
-Status: active
+Status: archived
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T15:42:28.384985233-05:00
+LastUpdated: 2026-12-12T22:30:25.535586815-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

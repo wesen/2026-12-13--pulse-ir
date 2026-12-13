@@ -44,9 +44,22 @@ In **Package IR** and captured program bodies, use the same closure links. Line 
 
 ## Inspect the desktop applications
 
-Music Player, Browser, Files, Markdown and Code Editor run as [CTK-JS packages](workbench/workstation/apps/desktop-apps.ts) in the current build. Open **Files → Documents → Welcome.md**. Select **View source and IR** on the Markdown window, then choose **Bytecode** or **ign IR**. Follow `save` in [Document.jsx](workbench/workstation/apps/Document.jsx) to its file service call. The same module runs Code Editor. React, CodeMirror and Markdown rendering are supplied by the host.
+All launcher entries are packages. The [desktop applications](workbench/workstation/apps/desktop-apps.ts), including App Studio, System Inspector and IR Studio, run as CTK JavaScript. Art Tools demonstrates declarative View IR and supplies the Cross brush and Pictures pipeline. Open **Files → Documents → Welcome.md**. Select **View source and IR** on the Markdown window, then choose **Bytecode** or **ign IR**. Follow `save` in [Document.jsx](workbench/workstation/apps/Document.jsx) to its file service call. The same module runs Code Editor. React, CodeMirror and Markdown rendering are supplied by the host.
 
-In **App Studio**, choose one of the five applications to edit its builder and JSX. Installing a replacement requires approval even when the ID matches a shipped tool. CTK-JS source and executables share the **2 MiB whole-package budget**. The [migration guide](ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/design-doc/01-moving-the-player-browser-and-document-tools-into-ctk-js-packages.md) explains request ownership and the difference between instruction bytes and executable JSON.
+In **App Studio**, choose a project to edit its builder and named files. Select **App Studio** and change the caption in `labels.js`. Turn on **Live build** and choose **Preview** to open a separate copy. The **Bundled App Studio** launcher remains available after installing a replacement. Installing a replacement requires approval even when the ID matches a shipped tool. CTK-JS source and executables share the **2 MiB whole-package budget**. The [migration guide](ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/design-doc/01-moving-the-player-browser-and-document-tools-into-ctk-js-packages.md) explains request ownership and the difference between instruction bytes and executable JSON.
+
+## Step through a background request
+
+1. Open **System Inspector → Debug** and attach to **Picture Summary**. In **Terminal**, click **pictures**. The **Pictures · pipe** button runs the separate Art Tools pipeline.
+2. Return to Inspector. Choose **Step** to cross the call to `files.list`. Check the rows in Locals. **Previous** and **Next** browse recorded statements. **Step** resumes the live async handler. A synchronous helper records its statements while it runs.
+3. Select the request number to see the caller, root and parent. Under **Debug**, choose **Continue** or **Detach** to release the request. Closing the inspector also releases it.
+4. Open **Processes** and restart Picture Summary. The old Terminal has a revoked grant. Open another Terminal to call the new process. The service outlives any one client.
+
+![Debugger showing the source statement, request and locals](ttmp/2026/12/12/PATCHOS-027--inspection-debugging-and-process-supervision/sources/screenshots/step.png)
+
+The [server](workbench/workstation/apps/Pictures.js) exports a named async function. The [client](workbench/workstation/apps/Terminal.jsx) requires `service:pictures` with the `summarize` right. Both declare `.debug()` on their application builders. This enables statement checkpoints and shallow local snapshots. The debugger can pause at direct statements in block-bodied async functions. Synchronous renders, generators and nested control flow have no live stops. **Live UI → Activity** continues to work in ordinary builds. Its activation timings show elapsed active and suspended time, including any manual pauses.
+
+To inspect audio compilation, enable **Capture bodies** before choosing **Compile & measure** in IR Studio. Filter Requests by `compiler.compile`, select the input and choose **Inspect Pulse ↗**. **Wasm** shows the listing and **Profile** instruments block counts over a one-second offline trial. Disable capture and clear bodies when finished.
 
 ## Trace an asynchronous application
 
@@ -96,5 +109,5 @@ The [broker](workbench/os/kernel.ts) checks service permissions and records requ
 ## Working on the project
 
 - Start with [the roadmap](ROADMAP.md) for current capabilities and the next application milestones.
-- Read [the desktop service](workbench/workstation/desktop.ts) for launch and mounting, [package handling](workbench/workstation/runtime.ts) for compilation and verification, and [the live inspector](workbench/workstation/apps/Live.tsx) for the running program.
+- Read [the desktop service](workbench/workstation/desktop.ts) for launch and mounting, [package handling](workbench/workstation/runtime.ts) for compilation and verification, and [the live inspector](workbench/workstation/apps/Live.jsx) for the running program.
 - From `workbench/` run `pnpm check:workstation` for the package and runtime examples. Use `pnpm check:os` for the earlier desktop and `pnpm check` for Pulse.

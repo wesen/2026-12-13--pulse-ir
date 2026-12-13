@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "35642bea8d507ee1fccdcd91b1bb3021139c5bb50d56e5d81332af595f2ed262",
+  "request": {
+    "ticket": "PATCHOS-016",
+    "status": "complete",
+    "intent": "",
+    "entry": "All prototype tasks delivered. The final Chrome test in PATCHOS-027 rejected an obsolete PNG write after a different editor saved revision 2."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-e7e308b133ba7efb2b4c74b94a888530",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:25.195927911Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "44159b1a68382f6959f2e0af52d2e3f70a73a3488bea0b81c6fb95330bf580bf",
+      "index.md": "c5203995645a8d859dce4718daae9d1728011ea3df80584f2789a32893c31b6f"
+    },
+    "after": {
+      "changelog.md": "9ecfc4ea9ec7d4ba03c3164ba078237788c2bad8188d1c8d828ee2c8452bc8ca",
+      "index.md": "99c172a0cffca46765454724cfe38894421a7feeacbbb57707c9dc35b9ccf038"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "44159b1a68382f6959f2e0af52d2e3f70a73a3488bea0b81c6fb95330bf580bf",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKUGxhbm5lZCBGUy0wMSwgRlMtMDIsIERPQy0wMSBhbmQgd3JvdGUgdGhlIGludGVybiBoYW5kb2ZmLgoKIyMgMjAyNi0xMi0xMgoKT0s6IHVwbG9hZGVkIFBBVENIT1MtMDE2IC0gRmlsZXMgYW5kIHJldmlzaW9uZWQgZG9jdW1lbnRzLnBkZiAtPiAvYWkvMjAyNi8xMi8xMi9QYXRjaE9TIFdvcmtzdGF0aW9uCgojIyAyMDI2LTEyLTEyCgpPZmZsaW5lIENocm9tZSBwcmVzZXJ2ZWQgVVRGLTggb24gcmVsb2FkLCBkZXRlY3RlZCBjb21wZXRpbmcgd3JpdGVzLCBzYXZlZCB0aGUgbG9zaW5nIGRyYWZ0IHNlcGFyYXRlbHkgYW5kIHJlc3RvcmVkIEludmVudG9yeS4KCiMjIDIwMjYtMTItMTIKClN0b3JlZCBhIGpvdXJuYWwgb2YgdGV4dCBkcmFmdHMgYW5kIGJyb3dzZXIgYm9va21hcmtzIGFuZCBjYXJyaWVkIHRoZW0gdGhyb3VnaCB3b3Jrc3BhY2UgcmVzdG9yZS4KCiMjIDIwMjYtMTItMTIKCkFsbCBwcm90b3R5cGUgdGFza3MgZGVsaXZlcmVkLiBUaGUgZmluYWwgQ2hyb21lIHRlc3QgaW4gUEFUQ0hPUy0wMjcgcmVqZWN0ZWQgYW4gb2Jzb2xldGUgUE5HIHdyaXRlIGFmdGVyIGEgZGlmZmVyZW50IGVkaXRvciBzYXZlZCByZXZpc2lvbiAyLgo="
+    },
+    {
+      "path": "index.md",
+      "before": "c5203995645a8d859dce4718daae9d1728011ea3df80584f2789a32893c31b6f",
+      "after": "LS0tClRpdGxlOiBGaWxlcyBhbmQgcmV2aXNpb25lZCBkb2N1bWVudHMKVGlja2V0OiBQQVRDSE9TLTAxNgpTdGF0dXM6IGNvbXBsZXRlClRvcGljczoKICAgIC0gcHVsc2UKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6IFtdCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogIiIKTGFzdFVwZGF0ZWQ6IDIwMjYtMTItMTJUMjI6MzA6MjUuMTk1ODgwNzE0LTA1OjAwCldoYXRGb3I6ICIiCldoZW5Ub1VzZTogIiIKLS0tCgojIEZpbGVzIGFuZCByZXZpc2lvbmVkIGRvY3VtZW50cwoKUGVyc2lzdCBieXRlcyBhbmQgZW5mb3JjZSBkaXJlY3RvcnkgcmlnaHRzLiBFZGl0LCBwcmV2aWV3LCByZWNvdmVyIGFuZCB0cmFuc2Zvcm0gZG9jdW1lbnRzLgoKW0d1aWRlXShkZXNpZ24tZG9jLzAxLWludGVybi1ndWlkZS10by1maWxlcy1hbmQtcmV2aXNpb25lZC1kb2N1bWVudHMubWQpIMK3IFtEaWFyeV0ocmVmZXJlbmNlLzAxLWRpYXJ5Lm1kKSDCtyBbVGFza3NdKHRhc2tzLm1kKSDCtyBbSGFuZGJvb2tdKC4uL1BBVENIT1MtMDE0LS1wYXRjaG9zLXdvcmtzdGF0aW9uLXYzL3NvdXJjZXMvcGF0Y2hvcy13b3Jrc3RhdGlvbi5tZCkK"
+    }
+  ]
+}

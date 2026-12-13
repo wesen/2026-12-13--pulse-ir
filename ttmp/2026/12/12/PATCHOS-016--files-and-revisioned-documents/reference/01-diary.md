@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles:
     - Path: repo://workbench/workstation/Home.tsx
       Note: Implementation
-    - Path: repo://workbench/workstation/apps/Files.tsx
+    - Path: repo://workbench/workstation/apps/Files.jsx
       Note: Implementation
     - Path: repo://workbench/workstation/files.ts
       Note: Implementation
