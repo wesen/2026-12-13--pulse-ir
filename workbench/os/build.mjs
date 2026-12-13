@@ -5,6 +5,7 @@ await documentPage({
   entry: 'os/main.tsx',
   styles: ['pulse.css', 'os/desktop.css'],
   hosted: 'patchos-slop',
+  slopRuntime: true,
   workers: {
     author: 'os/author.worker.ts',
     evaluator: 'eval.worker.ts',

@@ -8,6 +8,8 @@ PatchOS is a programmable desktop that runs in a browser. You can open a synthes
 
 ## Run the workstation
 
+[Open PatchOS on Slop](https://site.slop.yolo.scapegoat.dev/patchos/). Guest access is enabled. Files and installed applications live in the browser at this origin. Use **Settings → Export workspace** to move them between deployments.
+
 Use Node 24, pnpm 10 and Git. Start at the repository root. The submodule supplies the compiler sources used by the build.
 
 ```sh
@@ -26,6 +28,8 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 | Current PatchOS workstation | `pnpm workstation` | `workstation/dist/patchos.html` |
 | Pulse audio compiler and workbench | `pnpm build` | `dist/pulse.html` |
 | Earlier PatchOS service desktop | `pnpm os` | `dist/patchos.html` |
+
+For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server yolo push dist/workstation-slop --store patchos-app`. The existing `patchos` instance serves that app on Slop's static host. Run `slop --server yolo app status patchos` to check the active snapshot. The hosted folder contains only the manifest and the standalone HTML.
 
 ## Follow one program
 

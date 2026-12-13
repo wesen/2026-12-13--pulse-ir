@@ -252,3 +252,80 @@ Compare the [bytecode screenshot](../sources/screenshots/counter-bytecode.png) a
 ### Technical details
 
 The closure chain is Counter → onClick#2 → f0. In ign, %3 reads the captured setter, %4 creates f0, %5 supplies the undefined receiver and %6 is the call. This interaction uses React state in the local UI session.
+
+## Step 5. Publish the workstation on Slop's static host
+
+The [public workstation](https://site.slop.yolo.scapegoat.dev/patchos/) is running on Slop yolo. Snapshot 2 of patchos-app supplies the page for instance patchos. The anonymous response matched the standalone build byte for byte.
+
+### Prompt Context
+
+**User prompt (verbatim)**
+
+```text
+ok, publish to slop.yolo.scapegoat.dev
+```
+
+```text
+with slop CLI
+```
+
+```text
+what's the issue ? what did you do wrong?
+```
+
+```text
+gotya.. it rejected because it doesn't have any actor?
+```
+
+**Assistant interpretation** — Publish the current desktop, verify guest access and explain what determined host selection.
+
+**Inferred user intent** — Share the same browser demo and understand how Slop classifies the application.
+
+### What I did
+
+I used `slop --server yolo` throughout. The CLI reported no existing PatchOS store or mount. I added a dedicated manifest beside the workstation entry. The build helper now selects the manifest beside each entry and changes the connection policy only for the two earlier applications that use the Slop runtime.
+
+### Why
+
+Pulse and the older desktop both declare agent access. The current workstation has no server capability or actor. The static host serves its complete document with its original network policy. Local browser state belongs to each visitor and origin.
+
+### What worked
+
+I ran the following commands from the project root to correct the deployment.
+
+```sh
+slop --server yolo push workbench/dist/workstation-slop --store patchos-app --ifAt 1 -m "Serve the standalone workstation unchanged on Slop's static host"
+slop --server yolo mount set site.slop.yolo.scapegoat.dev /patchos patchos
+slop --server yolo grant set patchos @guest view
+slop --server yolo app status patchos
+```
+
+The status showed snapshot 2, an empty broken field and live false. The guest Chrome walkthrough exercised Increment, source links, the bytecode and ign cross-references, the Package IR view in App Studio and the dynamically loaded Text Lens preview. No sign-in was required.
+
+### What didn't work
+
+I attempted `slop --server yolo mount set apps.slop.yolo.scapegoat.dev /patchos patchos` after status already reported live false. Slop returned `invalid_argument: patchos is plain content (its app.json declares no capabilities and no actor): mount it on a static host, or add capabilities to app.json and push`. The first mount never became public. I tried `slop --server yolo host ls`, which returned `unknown command "host" for "slop"`. The correct command was `slop --server yolo server hosts`.
+
+### What I learned
+
+Check the manifest's classification and server hosts together. Either an actor or any declared capability selects the live host. The page-only manifest selects the static host. This distinction also determines whether the hosted document needs to talk to a Slop runtime.
+
+### What was tricky to build
+
+All three builds used the same packaging helper. A name check sent any page other than Pulse to the old desktop manifest. That would have declared an unused agent and made the wrong application title visible. Resolving the manifest by the entry directory removes this ambiguity.
+
+### What warrants a second pair of eyes
+
+A future application that adds a Slop capability needs a live host. Changing browser origins also changes which IndexedDB workspace is visible. Export before moving.
+
+### What should be done in the future
+
+The CLI could suggest the server's configured static host directly when it refuses a static application on a live host.
+
+### Code review instructions
+
+Inspect `workbench/document.mjs`, `workbench/workstation/build.mjs` and `workbench/workstation/app.json`. From the ticket directory, repeat `node scripts/02-counter-ir.cjs /path/to/playwright https://site.slop.yolo.scapegoat.dev/patchos/` in an anonymous browser context.
+
+### Technical details
+
+The 2,153,497-byte page had SHA-256 `0cd7390dbf0fb87dc42e0bee92ec0a9676ee105b529ccfe64b66d492e7e4be3b`. The app store contains exactly app.json and patchos.html. `slop --server yolo mount ls -o table` showed the separate live Pulse mount intact.

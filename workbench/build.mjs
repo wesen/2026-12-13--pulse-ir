@@ -5,6 +5,7 @@ await documentPage({
   entry: 'app.tsx',
   styles: ['pulse.css'],
   hosted: 'slop',
+  slopRuntime: true,
   workers: {
     evaluator: 'eval.worker.ts',
     author: 'author.worker.ts',

@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { singleHtml, packBlob } from '@go-go-golems/ctk-workbench/build'
 
 async function bundle(entry) {
@@ -27,6 +28,7 @@ export async function documentPage({
   workers,
   resources = {},
   hosted,
+  slopRuntime = false,
   out = 'dist',
   body = '<div id="app"><header></header><main class="dock"></main></div>',
 }) {
@@ -67,11 +69,11 @@ export async function documentPage({
     await mkdir('dist/' + hosted, { recursive: true })
     await writeFile(
       'dist/' + hosted + '/app.json',
-      await readFile(name === 'pulse' ? 'app.json' : 'os/app.json'),
+      await readFile(join(dirname(entry), 'app.json')),
     )
     await writeFile(
       'dist/' + hosted + '/' + name + '.html',
-      html.replace("connect-src 'none'", "connect-src 'self'"),
+      slopRuntime ? html.replace("connect-src 'none'", "connect-src 'self'") : html,
     )
   }
 }

@@ -19,3 +19,7 @@ Published the walkthrough, screenshots and project report in go-go-parc main at 
 ## 2026-12-12
 
 b977c62 adopts the PR 87 review fixes. 605aa14 adds function links, binding names, constant pools and clickable bytecode and ign origins. Chrome verified Counter, Package IR and Text Lens.
+
+## 2026-12-12
+
+Published snapshot 2 with the Slop CLI at https://site.slop.yolo.scapegoat.dev/patchos/ and verified the anonymous Chrome walkthrough and exact page bytes.
