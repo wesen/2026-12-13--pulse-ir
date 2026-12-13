@@ -1,4 +1,5 @@
 import { snapshot, restore, quota, installed, records } from './files'
+import { validProject } from './projects'
 import { verify, service, expose } from './runtime'
 import { requireThat as check } from '../os/kernel'
 const format = 'patchos.workspace/1'
@@ -85,13 +86,16 @@ export async function unpack(input: Blob) {
   )
   for (const r of m.saved) {
     check(
-      (r.key === 'bookmarks' &&
-        Array.isArray(r.items) &&
-        r.items.every(
-          (x) =>
-            typeof x.path === 'string' &&
-            (!x.base || typeof x.base === 'string'),
-        )) ||
+      (typeof r.key === 'string' &&
+        r.key.startsWith('project/') &&
+        validProject(r.project)) ||
+        (r.key === 'bookmarks' &&
+          Array.isArray(r.items) &&
+          r.items.every(
+            (x) =>
+              typeof x.path === 'string' &&
+              (!x.base || typeof x.base === 'string'),
+          )) ||
         (typeof r.key === 'string' &&
           r.key.startsWith('draft/') &&
           typeof r.text === 'string' &&

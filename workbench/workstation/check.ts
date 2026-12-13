@@ -11,7 +11,7 @@ import {
   instance,
   size,
 } from './runtime'
-import { examples } from './apps/examples'
+import { examples, exampleFiles } from './apps/examples'
 import { compileComponent } from './jsx'
 import { startReact } from './ReactSession'
 import { viewExamples } from './apps/views'
@@ -19,11 +19,13 @@ import { requireThat as assert } from '../os/kernel'
 import { registerNavigation } from './navigation'
 import { desktop } from './desktop'
 import './workflow'
+import { registerBuilder } from './projects'
 import { registerWorkspace } from './archive'
 // Register the real service contracts, without mounting a DOM in this check.
 const unused = () => {
   throw Error('Unexpected window operation')
 }
+registerBuilder(unused)
 registerWorkspace({
   theme: unused,
   toggle: unused,
@@ -49,7 +51,11 @@ registerNavigation(
 )
 for (const [name, code] of Object.entries(examples)) {
   let bundle
-  new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => (bundle = b))
+  new Function('PatchSDK', 'publish', 'files', code)(
+    PatchSDK,
+    (b) => (bundle = b),
+    exampleFiles[name] ?? {},
+  )
   const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
   if (!component) continue
   component.wire = compileComponent(componentSource(component.wire))

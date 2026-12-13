@@ -30,7 +30,15 @@ export function compileComponent(
         try {
           return [file, transformJSX(text)]
         } catch (error) {
-          throw Error(file + ' · ' + error)
+          const loc = (error as any).loc
+          throw Object.assign(Error(file + ' · ' + error), {
+            diagnostic: {
+              file,
+              line: loc?.line,
+              column: loc?.column,
+              message: String(error),
+            },
+          })
         }
       }),
     )

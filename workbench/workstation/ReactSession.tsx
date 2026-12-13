@@ -11,7 +11,8 @@ import { decode, decodeModules } from '../bytecode'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
 import { attachCanvas } from './graphics'
-import { Code } from './apps/Data'
+import { packageBytes } from './sdk'
+import { Code, PackageData, SourceEditor } from './apps/Data'
 import { useFiles, association, Preview, TextEditor } from './apps/Widgets'
 
 type Activity = Omit<AsyncEvent, 'phase'> & {
@@ -93,7 +94,15 @@ export function startReact({
       globals,
       libraries: {
         react: { ...React, default: React },
-        'patchos/ui': { Code, useFiles, association, Preview, TextEditor },
+        'patchos/ui': {
+          Code,
+          PackageData,
+          SourceEditor,
+          useFiles,
+          association,
+          Preview,
+          TextEditor,
+        },
       },
     })
     runtime = modules.runtime
@@ -236,6 +245,7 @@ export function startReact({
     return structuredClone(resource)
   }
   const os = {
+    packageBytes,
     directory,
     Canvas(props: React.CanvasHTMLAttributes<HTMLCanvasElement>) {
       const target = React.useRef<HTMLCanvasElement>(null)

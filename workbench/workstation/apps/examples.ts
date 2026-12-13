@@ -1,6 +1,10 @@
 import { instrumentPrograms, viewExamples } from './views'
-import { textLens } from './text-lens'
-import { desktopApps } from './desktop-apps'
+import { textLens, lensFiles } from './text-lens'
+import { desktopApps, desktopFiles } from './desktop-apps'
+export const exampleFiles: Record<string, Record<string, string>> = {
+  ...desktopFiles,
+  'Text Lens': lensFiles,
+}
 export const examples = {
   ...desktopApps,
   'Art Tools': viewExamples['Art Tools'],

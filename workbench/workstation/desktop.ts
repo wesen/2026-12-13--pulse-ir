@@ -39,8 +39,11 @@ export function desktop({
       )
     },
     list: () => apps().map((a) => ({ id: key(a), title: a.title })),
-    async launch({ appId, input, directory, generation }, c) {
-      const app = resolve(appId)
+    async launch({ appId, input, directory, generation, preview }, c) {
+      // Only the shell has this grant. A reviewed preview bypasses installation.
+      const app = preview
+        ? { bundle: preview, title: preview.manifest.title }
+        : resolve(appId)
       check(app, 'Application unavailable')
       check(app.generation === generation, 'Package changed. Launch it again.')
       const proc = allocate(app, input, directory)
@@ -213,6 +216,7 @@ export function desktop({
     open: (app, input?, directory?) =>
       broker.send(registryGrant, 'launch', {
         appId: key(app),
+        ...(app.preview ? { preview: app.bundle } : {}),
         generation: app.generation,
         input,
         directory,

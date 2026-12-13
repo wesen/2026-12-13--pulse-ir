@@ -155,17 +155,41 @@ export function connect(label: string, imports: any[]) {
     send,
   }
 }
-export async function author(code) {
-  check(size(code) <= packageBytes, 'Source exceeds 2 MiB package budget')
+export function projectFiles(bundle) {
+  const files: Record<string, string> = Object.create(null)
+  for (const program of bundle.programs) {
+    if (program.dialect !== 'ctk-js/1') continue
+    for (const [path, text] of Object.entries(program.wire.files ?? {})) {
+      check(
+        typeof text === 'string' &&
+          (!Object.hasOwn(files, path) || files[path] === text),
+        'Conflicting module ' + path,
+      )
+      files[path] = text
+    }
+  }
+  return files
+}
+export async function author(code, files: Record<string, string> = {}) {
+  check(
+    size({ code, files }) <= packageBytes,
+    'Source exceeds 2 MiB package budget',
+  )
   const worker = await spawn(
     'builder',
-    '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
+    '\nself.author((PatchSDK,publish,files)=>{\n' + code + '\n})',
   )
   let bundle
   try {
-    bundle = { ...(await call(worker, null)), source: code }
+    bundle = { ...(await call(worker, files)), source: code }
   } finally {
     worker.terminate()
+  }
+  if (Object.keys(files).length) {
+    const included = projectFiles(bundle)
+    for (const [path, text] of Object.entries(files))
+      check(included[path] === text, 'Add ' + path + ' to a named module entry')
+    bundle.project = true
   }
   await compileWindows(bundle)
   return verify(bundle)
@@ -202,6 +226,11 @@ async function compileWindows(bundle, compare = false) {
   try {
     for (const p of components) {
       const wire = await call(compiler, componentSource(p.wire))
+      if (wire.diagnostic)
+        throw Object.assign(
+          Error(wire.diagnostic.file + ' · ' + wire.diagnostic.message),
+          { diagnostic: wire.diagnostic },
+        )
       if (compare)
         check(
           JSON.stringify(wire) === JSON.stringify(p.wire),

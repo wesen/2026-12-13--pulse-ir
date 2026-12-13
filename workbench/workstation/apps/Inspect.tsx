@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { Code, PackageData } from './Data'
 const files = {
   'System Inspector': 'apps/Inspect.tsx',
-  'App Studio': 'apps/Builder.tsx',
   'IR Studio': 'apps/IR.tsx',
 }
 function Processes({ snapshot, ctx, refresh }) {
@@ -166,7 +165,7 @@ function Programs({ ctx, snapshot, initial }) {
                 <button
                   onClick={() =>
                     ctx.open('App Studio', {
-                      source: pkg.source,
+                      bundle: pkg,
                       title: pkg.manifest.title,
                     })
                   }

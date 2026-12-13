@@ -1,5 +1,8 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import studio from './Studio.jsx' with { type: 'text' }
+// @ts-expect-error esbuild loads the entire module as text.
+import labels from './studio-labels.js' with { type: 'text' }
 import terminal from './Terminal.jsx' with { type: 'text' }
 import settings from './Settings.jsx' with { type: 'text' }
 import paint from './Paint.jsx' with { type: 'text' }
@@ -9,7 +12,7 @@ import browser from './Browser.jsx' with { type: 'text' }
 import files from './Files.jsx' with { type: 'text' }
 import documentSource from './Document.jsx' with { type: 'text' }
 
-function documentApp(id: string, title: string, mode: 'md' | 'code') {
+function documentApp(id: string, title: string) {
   return `const { app } = PatchSDK
 publish(app("${id}").title("${title}")
   .window("main", { title:"${title}", width:940, height:570 })
@@ -20,13 +23,30 @@ publish(app("${id}").title("${title}")
   .require("documents", { iface:"documents/1", source:"builtin:documents", rights:["transform"] })
   .require("clipboard", { iface:"clipboard/1", source:"builtin:clipboard", rights:["readText","writeText"] })
   .require("dialogs", { iface:"dialogs/1", source:"builtin:dialogs", rights:["confirm"] })
-  .react("main", { entry:"Document.jsx", files:{
-    "Document.jsx":String.raw\`const mode = "${mode}"
-${documentSource}\`
-  }}).build())`
+  .react("main", { entry:"Document.jsx", files}).build())`
 }
 
+export const desktopFiles = {
+  'App Studio': { 'Studio.jsx': studio, 'labels.js': labels },
+  Paint: { 'Paint.jsx': paint },
+  'Image Viewer': { 'Viewer.jsx': viewer },
+  Terminal: { 'Terminal.jsx': terminal },
+  Settings: { 'Settings.jsx': settings },
+  Files: { 'Files.jsx': files },
+  Markdown: { 'Document.jsx': 'const mode = "md"\n' + documentSource },
+  'Code Editor': { 'Document.jsx': 'const mode = "code"\n' + documentSource },
+  'Music Player': { 'Music.jsx': music },
+  Browser: { 'Browser.jsx': browser },
+} as unknown as Record<string, Record<string, string>>
 export const desktopApps = {
+  'App Studio': `const { app } = PatchSDK
+publish(app("local.builder").title("App Studio")
+  .window("main",{title:"App Studio",width:1020,height:654})
+  .require("builder",{iface:"builder/1",source:"builtin:builder",
+    rights:["list","project","build","verify","preview","install","draft"]})
+  .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
+  .require("dialogs",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
+  .react("main",{entry:"Studio.jsx",files}).build())`,
   Paint: `const { app } = PatchSDK
 publish(app("local.paint").title("Paint")
   .window("main", {title:"Paint",width:940,height:675})
@@ -35,18 +55,14 @@ publish(app("local.paint").title("Paint")
     rights:["open","start","points","finish","undo","redo","png"]})
   .require("files", {iface:"directory/1",source:"builtin:files",rights:["read","write","createFile"]})
   .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
-  .react("main", {entry:"Paint.jsx",files:{
-    "Paint.jsx":String.raw\`${paint}\`
-  }}).build())`,
+  .react("main", {entry:"Paint.jsx",files}).build())`,
   'Image Viewer': `const { app } = PatchSDK
 publish(app("local.viewer").title("Image Viewer")
   .window("main", {title:"Image Viewer",width:830,height:570})
   .require("files", {iface:"directory/1",source:"builtin:files",
     rights:["watch","list","read","resolve"]})
   .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["open"]})
-  .react("main", {entry:"Viewer.jsx",files:{
-    "Viewer.jsx":String.raw\`${viewer}\`
-  }}).build())`,
+  .react("main", {entry:"Viewer.jsx",files}).build())`,
   Terminal: `const { app } = PatchSDK
 publish(app("local.terminal").title("Terminal")
   .window("main", {title:"Terminal",width:830,height:570})
@@ -56,29 +72,23 @@ publish(app("local.terminal").title("Terminal")
     rights:["list","resolve","readText","mkdir"]})
   .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["open","download"]})
-  .react("main",{entry:"Terminal.jsx",files:{
-    "Terminal.jsx":String.raw\`${terminal}\`
-  }}).build())`,
+  .react("main",{entry:"Terminal.jsx",files}).build())`,
   Settings: `const { app } = PatchSDK
 publish(app("local.settings").title("Settings")
   .window("main",{title:"Settings",width:650,height:455})
   .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore"]})
   .require("files",{iface:"directory/1",source:"builtin:files",rights:["watch","list"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
-  .react("main",{entry:"Settings.jsx",files:{
-    "Settings.jsx":String.raw\`${settings}\`
-  }}).build())`,
+  .react("main",{entry:"Settings.jsx",files}).build())`,
   Files: `const { app } = PatchSDK
 publish(app("local.files").title("Files")
   .window("main", { title:"Files", width:760, height:505 })
   .require("files", { iface:"directory/1", source:"builtin:files",
     rights:["watch","list","read","resolve","mkdir","createFile","rename","move","trash","restore"] })
   .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["open","export"] })
-  .react("main", { entry:"Files.jsx", files:{
-    "Files.jsx":String.raw\`${files}\`
-  }}).build())`,
-  Markdown: documentApp('local.markdown', 'Markdown', 'md'),
-  'Code Editor': documentApp('local.code', 'Code Editor', 'code'),
+  .react("main", { entry:"Files.jsx", files}).build())`,
+  Markdown: documentApp('local.markdown', 'Markdown'),
+  'Code Editor': documentApp('local.code', 'Code Editor'),
   'Music Player': `const { app } = PatchSDK
 publish(app("local.music").title("Music Player")
   .window("main", { title:"Music Player", width:830, height:355 })
@@ -86,9 +96,7 @@ publish(app("local.music").title("Music Player")
     rights:["watch","list","read"] })
   .require("player", { iface:"player/1", source:"builtin:player",
     rights:["scope","play","setParam","stop"] })
-  .react("main", { entry:"Music.jsx", files:{
-    "Music.jsx":String.raw\`${music}\`
-  }}).build())`,
+  .react("main", { entry:"Music.jsx", files}).build())`,
   Browser: `const { app } = PatchSDK
 publish(app("local.browser").title("Browser")
   .window("main", { title:"Browser", width:830, height:570 })
@@ -97,7 +105,5 @@ publish(app("local.browser").title("Browser")
   .require("journal", { iface:"journal/1", source:"builtin:journal", rights:["bookmarks"] })
   .require("hypertext", { iface:"hypertext/1", source:"builtin:hypertext", rights:["open"] })
   .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["open"] })
-  .react("main", { entry:"Browser.jsx", files:{
-    "Browser.jsx":String.raw\`${browser}\`
-  }}).build())`,
+  .react("main", { entry:"Browser.jsx", files}).build())`,
 }

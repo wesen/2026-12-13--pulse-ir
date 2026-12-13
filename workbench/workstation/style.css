@@ -1264,16 +1264,16 @@ header b {
 .live-activity strong {
   font-weight: 550;
 }
-.live-activity strong[data-phase="call"] {
+.live-activity strong[data-phase='call'] {
   color: var(--blue);
 }
-.live-activity strong[data-phase="suspend"] {
+.live-activity strong[data-phase='suspend'] {
   color: var(--rust);
 }
-.live-activity strong[data-phase="resume"] {
+.live-activity strong[data-phase='resume'] {
   color: var(--violet);
 }
-.live-activity strong[data-phase="leave"] {
+.live-activity strong[data-phase='leave'] {
   color: var(--green);
 }
 
@@ -1324,4 +1324,55 @@ header b {
 .instrument .row b {
   font: 13px var(--font-code);
   min-width: 4ch;
+}
+.studio-tree {
+  display: flex;
+  flex-direction: column;
+  width: 184px;
+  padding: 9px;
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  gap: 3px;
+}
+.studio-tree small {
+  padding: 8px 4px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.studio-tree > button {
+  font: 12px var(--font-code);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.studio-tree input {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-top: 8px;
+}
+.studio-actions button {
+  padding: 4px;
+  font-size: 11px;
+}
+.studio-tree p {
+  font-size: 11px;
+  margin: 0 4px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.studio output {
+  border-top: 1px solid var(--line);
+  padding: 8px 12px;
+  font: 12px var(--font-code);
+  overflow: auto;
+  flex-shrink: 0;
+  max-height: 30%;
+}
+.studio .diagnostic {
+  color: var(--red, #c34a32);
 }

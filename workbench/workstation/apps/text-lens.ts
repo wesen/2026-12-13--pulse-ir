@@ -144,6 +144,11 @@ const preview = String.raw`export class Preview {
   }
 }`
 
+export const lensFiles = {
+  'main.jsx': main,
+  'storage.js': storage,
+  'preview.js': preview,
+}
 export const textLens = `const { app } = PatchSDK
 publish(app("local.text-lens").title("Text Lens")
   .window("main", { title:"Text Lens", width:784, height:520 })
@@ -151,9 +156,5 @@ publish(app("local.text-lens").title("Text Lens")
     rights:["list","readText"] })
   .react("main", {
     entry: "main.jsx",
-    files: {
-      "main.jsx": String.raw\`${main}\`,
-      "storage.js": String.raw\`${storage}\`,
-      "preview.js": String.raw\`${preview}\`
-    }
+    files
   }).build())`

@@ -19,6 +19,7 @@ function remember(theme) {
     localStorage.setItem('patchos.theme', theme)
   } catch {}
 }
+import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
 import { desktopApps } from './apps/desktop-apps'
 import { unlock, instruments, releaseAudio } from './instrument'
@@ -38,7 +39,7 @@ import {
   broker,
 } from './runtime'
 import { View } from './View'
-import { examples } from './apps/examples'
+import { examples, exampleFiles } from './apps/examples'
 
 const slice = createSlice({
   name: 'desktop',
@@ -79,6 +80,7 @@ store.subscribe(() => {
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 const generations = new WeakMap<object, number>()
+let shippedStudio
 const shipped = new WeakSet<object>()
 const desktopTools = new WeakSet<object>()
 let generation = 0
@@ -142,10 +144,9 @@ registerWorkspace({
     else dispatch('focus', -1)
   },
 })
-service('builder', {
-  build: ({ code }) => author(code),
-  verify: ({ bundle }) => checkPackage(bundle),
-})
+registerBuilder((bundle, install) =>
+  request({ bundle, title: bundle.manifest.title, preview: !install }, install),
+)
 registerNavigation(apps, openByTitle, download)
 service('telemetry', {
   sources: () => (sources ??= source('sources').then(JSON.parse)),
@@ -315,31 +316,12 @@ function allocate(app, input, directory) {
         owner: api.owner.id,
         call: api.send,
 
-        build: (code) => api.send('builder', 'build', { code }),
-        verify: (bundle) => api.send('builder', 'verify', { bundle }),
         download,
         close: () => close(id),
         input,
         open: openByTitle,
         telemetry: (notify) =>
           observeStream(api.owner.id, 'telemetry', 'watch', notify, problem),
-
-        ...(app.rights?.builder
-          ? {
-              install: (b) => {
-                if (requiresApproval(b)) {
-                  request({ bundle: b, title: b.manifest.title }, true)
-                } else {
-                  manager
-                    .install(b)
-                    .then(({ generation }) =>
-                      open({ bundle: b, title: b.manifest.title, generation }),
-                    )
-                    .catch(problem)
-                }
-              },
-            }
-          : {}),
       }
       const renderer = model
         ? bundle.programs.find((p) => p.name === model.view).dialect
@@ -365,13 +347,11 @@ function allocate(app, input, directory) {
   }
 }
 async function savePackage(b) {
-  const token = register(await checkPackage(b))
-  try {
-    await persist(b)
-  } catch (e) {
-    alert('Session only · ' + e)
-  }
-  return token
+  const checked = await checkPackage(b)
+  if (checked.manifest.id.startsWith('native:'))
+    throw Error('Reserved application ID')
+  await persist(checked)
+  return register(checked)
 }
 function register(b) {
   verify(b)
@@ -394,6 +374,7 @@ function Permission({ app, finish }) {
     <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
+      {app.preview && <p>Temporary preview · No installation</p>}
       {executable(app.bundle) && (
         <p>
           <b>Trusted JavaScript · CTK React</b>
@@ -647,6 +628,19 @@ function Desktop() {
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>
+          {shippedStudio && bundles.get('local.builder') !== shippedStudio && (
+            <button
+              onClick={() =>
+                launch({
+                  title: 'App Studio',
+                  bundle: shippedStudio,
+                  preview: true,
+                })
+              }
+            >
+              Bundled App Studio
+            </button>
+          )}
           {listed.map((a, i) => (
             <button key={i} onClick={() => launch(a)} title={a.description}>
               <Icon name={a.title} />
@@ -691,7 +685,8 @@ function start() {
 async function loadPackages() {
   const list = await Promise.allSettled(
     Object.entries(examples).map(async ([title, code]) => {
-      const bundle = await author(code)
+      const bundle = await author(code, exampleFiles[title])
+      if (title === 'App Studio') shippedStudio = bundle
       if (Object.hasOwn(desktopApps, title)) desktopTools.add(bundle)
       return bundle
     }),

@@ -91,6 +91,25 @@ export function Home({ apps, launch }) {
       </div>
       <div className="recent">
         {records()
+          .filter((r) => r.key.startsWith('project/'))
+          .map((d) => (
+            <button
+              key={d.key}
+              onClick={() =>
+                launch(
+                  apps.find((a) => a.title === 'App Studio'),
+                  { draft: d },
+                )
+              }
+            >
+              <strong>Recover project</strong>
+              <i />
+              <small>
+                {Object.keys(d.project.files).join(' · ') || 'App builder'}
+              </small>
+            </button>
+          ))}
+        {records()
           .filter((r) => r.key.startsWith('draft/'))
           .map((d) => (
             <button

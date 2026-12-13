@@ -449,3 +449,57 @@ export const Code = memo(function Code({
     return <Source value={value} js={js} sourceLine={sourceLine} />
   return <Presented sections={sections} value={value} live={live} />
 })
+
+// Keep one CodeMirror history and cursor per open file, scoped to this project.
+export function SourceEditor({
+  path,
+  builder,
+  project,
+  edit,
+  docs,
+  diagnostic,
+}) {
+  const [tabs, setTabs] = useState<string[]>([path])
+  useEffect(() => {
+    setTabs((previous) =>
+      [...new Set([...previous, path])].filter(
+        (file) => file === builder || Object.hasOwn(project.files, file),
+      ),
+    )
+  }, [path, builder])
+  const sites = useMemo(
+    () =>
+      diagnostic?.line
+        ? {
+            issue: { lines: [diagnostic.line], cols: [diagnostic.column ?? 1] },
+          }
+        : {},
+    [diagnostic],
+  )
+  return (
+    <>
+      {tabs.map((file) => (
+        <div
+          className="editor"
+          style={{ height: '100%' }}
+          key={file}
+          hidden={path !== file}
+        >
+          <Editor
+            js
+            language={packageLanguage}
+            label={'Source · ' + file}
+            text={file === builder ? project.code : (project.files[file] ?? '')}
+            edit={(text) => {
+              if (path === file) edit(text)
+            }}
+            docs={docs}
+            sites={diagnostic?.file === file ? sites : {}}
+            site="issue"
+            pick={() => {}}
+          />
+        </div>
+      ))}
+    </>
+  )
+}
