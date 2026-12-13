@@ -229,8 +229,24 @@ export const instruments = () =>
   }))
 
 service('compiler', {
-  compile: ({ wire, trial }, c) => compile(wire, c.signal, trial),
+  compile: ({ wire, trial, profile }, c) => {
+    // IR Studio runs the same one-second A4 test for each compilation.
+    if (typeof profile === 'boolean') {
+      const rate = 48000
+      trial = {
+        rate,
+        profile,
+        values: {},
+        samples: Float32Array.from(
+          { length: rate },
+          (_, i) => Math.sin((2 * Math.PI * 440 * i) / rate) * 0.5,
+        ),
+      }
+    }
+    return compile(wire, c.signal, trial)
+  },
 })
+expose('compiler', 'compile')
 export function releaseAudio(id: number) {
   const v = voices.get(id)
   if (v) stop(v)

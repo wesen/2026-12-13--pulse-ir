@@ -60,6 +60,12 @@ export function registerNavigation(apps, open, download) {
   })
 
   service('launcher', {
+    async tool({ title, input }) {
+      if (title !== 'IR Studio' && title !== 'App Studio')
+        throw Error('Unknown tool')
+      await open(title, input)
+      return { title }
+    },
     async open({ title, id, path, base }, c) {
       const call = delegate(c)
       if (title === 'Browser' && typeof path === 'string') {

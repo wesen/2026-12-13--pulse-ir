@@ -25,6 +25,14 @@ import { registerWorkspace } from './archive'
 const unused = () => {
   throw Error('Unexpected window operation')
 }
+import { supervision } from './supervision'
+supervision({
+  windows: unused,
+  active: new Map(),
+  bundles: new Map(),
+  release: unused,
+  openByTitle: unused,
+})
 registerBuilder(unused)
 registerWorkspace({
   theme: unused,

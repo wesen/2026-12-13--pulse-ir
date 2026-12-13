@@ -1,4 +1,12 @@
 import React from 'react'
+import { Listing, Graph, linkedRows, Why } from '../Trace'
+import { Editor } from '../Editor'
+import { dump, yamlMode, originsOf } from './apps/Data'
+import { isProgram } from './apps/listings'
+import { parse } from 'yaml'
+import { changes } from './capture'
+import { filter } from '../os/score'
+import { summarize } from './workflow'
 import {
   HostRuntime,
   ModuleSession,
@@ -44,6 +52,8 @@ export function startReact({
     React,
     JSON,
     Math,
+    AbortController,
+    console: { error: console.error },
     Date,
     URL,
     encodeURIComponent,
@@ -96,6 +106,18 @@ export function startReact({
         react: { ...React, default: React },
         'patchos/ui': {
           Code,
+          Listing,
+          Graph,
+          linkedRows,
+          Why,
+          Editor,
+          dump,
+          yamlMode, originsOf,
+          isProgram,
+          parse,
+          changes,
+          filter,
+          summarize,
           PackageData,
           SourceEditor,
           useFiles,
@@ -246,6 +268,7 @@ export function startReact({
   }
   const os = {
     packageBytes,
+    owner: api.owner.id,
     directory,
     Canvas(props: React.CanvasHTMLAttributes<HTMLCanvasElement>) {
       const target = React.useRef<HTMLCanvasElement>(null)

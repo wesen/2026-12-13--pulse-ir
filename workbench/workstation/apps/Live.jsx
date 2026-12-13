@@ -1,12 +1,9 @@
-import { useState, useEffect } from 'react'
-import type { ActivationEvent } from '../ReactSession'
-import type { Executable } from '../../bytecode'
-import { Code, type CodeLocation } from './Data'
-
-export function Live({ ctx, windows }) {
-  const [chosen, pick] = useState<number>(ctx.input?.window),
+import { useState, useEffect, useMemo } from 'react'
+import { Code, originsOf } from 'patchos/ui'
+export function Live({ ctx, windows, input }) {
+  const [chosen, pick] = useState(input?.window),
     [tab, select] = useState('State'),
-    [data, set] = useState<any>(),
+    [data, set] = useState(),
     [error, note] = useState('')
   const current =
     windows.find((w) => w.id === chosen) ??
@@ -21,7 +18,7 @@ export function Live({ ctx, windows }) {
           if (live) {
             set(row)
             if (!row.assets?.length)
-              select((tab) => (tab === 'Assets' ? 'View IR' : tab))
+              select((tab2) => (tab2 === 'Assets' ? 'View IR' : tab2))
             note('')
           }
         })
@@ -31,7 +28,11 @@ export function Live({ ctx, windows }) {
     return () => {
       live = false
     }
-  }, [current?.id, current?.revision, current?.calls, current?.asyncRevision])
+  }, [
+    current?.id,
+    current?.revision,
+    current?.owner === ctx.owner ? null : current?.asyncRevision,
+  ])
   return (
     <div className="programs fill">
       <div className="program-list">
@@ -62,7 +63,7 @@ export function Live({ ctx, windows }) {
           <ComponentProgram
             key={data.id}
             data={data}
-            source={ctx.input?.window === data.id}
+            source={input?.window === data.id}
           />
         ) : data?.id === current?.id && data?.view ? (
           <>
@@ -127,7 +128,7 @@ export function Live({ ctx, windows }) {
         ) : (
           <p>
             {current?.renderer === 'React'
-              ? 'Native React window. Open Programs for host source. This window has no View IR.'
+              ? 'Select a mounted program.'
               : 'Reading the current render…'}
           </p>
         )}
@@ -135,43 +136,32 @@ export function Live({ ctx, windows }) {
     </div>
   )
 }
-
-// The byte offset only has meaning inside a function. Module function IDs
-// are already qualified by CTK, including when two files declare the same name.
-function locate(wire: Executable, target?: CodeLocation) {
+function locate(wire, target) {
   const fn = wire.functions.find((f) => f.id === target?.fn)
   return {
     hasFunction: !!fn,
     file: fn?.file ?? wire.entry,
     line:
       target?.line ??
-      (target?.offset === undefined
+      (target?.offset === void 0
         ? fn?.declarationLine
         : fn?.positions.find(([offset]) => offset === target.offset)?.[2]),
   }
 }
-
 function ComponentProgram({ data, source }) {
-  const wire: Executable = data.view.wire
+  const wire = data.view.wire
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
   const [file, chooseFile] = useState(wire.entry)
-  const [target, focus] = useState<CodeLocation>()
-  const [root, filterRoot] = useState<number>()
+  const [target, focus] = useState()
+  const [root, filterRoot] = useState()
   const { line } = locate(wire, target)
-  const activations: ActivationEvent[] = data.activations ?? []
-  function open(tab: string, location?: CodeLocation) {
+  const activations = data.activations ?? []
+  function open(tab2, location) {
     focus(location)
     chooseFile(locate(wire, location).file)
-    select(tab)
+    select(tab2)
   }
-  // Some bytecodes only move values between registers. Only offer an ign
-  // destination if the translator actually emitted an operation for that PC.
-  const origins = new Set<string>()
-  if (tab === 'Bytecode')
-    for (const fn of data.ign.functions)
-      for (const block of fn.blocks)
-        for (const op of block.lines)
-          if (op.origin) origins.add(op.origin.where)
+  const origins = useMemo(() => tab === 'Bytecode' ? originsOf(data.ign) : null,[tab,data.ign])
   const showLocation = tab === 'JSX' && (wire.files || target)
   const declaration = target && locate(wire, { fn: target.fn })
   const jsx = file ? wire.files?.[file] : wire.jsx
@@ -205,7 +195,7 @@ function ComponentProgram({ data, source }) {
               value={file}
               onChange={(e) => {
                 chooseFile(e.target.value)
-                focus(undefined)
+                focus(void 0)
               }}
             >
               {Object.keys(wire.files).map((name) => (
@@ -219,10 +209,10 @@ function ComponentProgram({ data, source }) {
           {target && (
             <>
               <small title={target.fn}>{target.fn}</small>
-              {(target.offset !== undefined || line) && (
+              {(target.offset !== void 0 || line) && (
                 <code>
                   {[
-                    target.offset !== undefined && '@' + target.offset,
+                    target.offset !== void 0 && '@' + target.offset,
                     line && 'L' + line,
                   ]
                     .filter(Boolean)
@@ -230,7 +220,7 @@ function ComponentProgram({ data, source }) {
                 </code>
               )}
               <i />
-              <button onClick={() => focus(undefined)}>Clear focus</button>
+              <button onClick={() => focus(void 0)}>Clear focus</button>
             </>
           )}
         </div>
@@ -294,11 +284,11 @@ function ComponentProgram({ data, source }) {
                           text:
                             jsx.split('\n')[declaration.line - 1]?.trim() ?? '',
                         }
-                      : undefined,
+                      : void 0,
                 }
-              : undefined
+              : void 0
           }
-          sourceLine={tab === 'JSX' ? line : undefined}
+          sourceLine={tab === 'JSX' ? line : void 0}
           value={values[tab] ?? 'No source included'}
           js={tab === 'JSX' || tab === 'Package'}
         />
@@ -310,26 +300,12 @@ function ComponentProgram({ data, source }) {
     </>
   )
 }
-
-function Activity({
-  wire,
-  events,
-  root,
-  filter,
-  open,
-}: {
-  wire: Executable
-  events: ActivationEvent[]
-  root?: number
-  filter: (root?: number) => void
-  open: (tab: string, location: CodeLocation) => void
-}) {
-  const rows =
-    root === undefined ? events : events.filter((e) => e.root === root)
+function Activity({ wire, events, root, filter, open }) {
+  const rows = root === void 0 ? events : events.filter((e) => e.root === root)
   return (
     <div className="live-activity page fill">
       <div className="bar">
-        {root === undefined ? (
+        {root === void 0 ? (
           <small>Choose a root to isolate related events</small>
         ) : (
           <button onClick={() => filter()}>Clear root {root}</button>
@@ -341,7 +317,7 @@ function Activity({
       </div>
       {!rows.length ? (
         <p>
-          {root === undefined
+          {root === void 0
             ? 'Run an async handler, a generator or a service call in the selected window.'
             : 'This root has left the recorded history.'}
         </p>
@@ -358,75 +334,82 @@ function Activity({
               </tr>
             </thead>
             <tbody>
-              {rows.slice().reverse().map((event) => {
-                const { fn, offset, phase, id, parent } = event
-                const { file, line, hasFunction } = locate(wire, event)
-                return (
-                  <tr key={event.sequence}>
-                    <td>
-                      <time>{event.ms.toFixed(1)}</time>
-                    </td>
-                    <td>
-                      <button
-                        title="Show events with the same request root"
-                        aria-pressed={root === event.root}
-                        onClick={() =>
-                          filter(root === event.root ? undefined : event.root)
-                        }
-                      >
-                        {event.root}
-                      </button>
-                    </td>
-                    <td>
-                      <strong data-phase={phase}>{phase}</strong>
-                      <small>
-                        {[event.purpose, event.outcome].filter(Boolean).join(' · ')}
-                      </small>
-                    </td>
-                    <td>
-                      {!!id && (
+              {rows
+                .slice()
+                .reverse()
+                .map((event) => {
+                  const { fn, offset, phase, id, parent } = event
+                  const { file, line, hasFunction } = locate(wire, event)
+                  return (
+                    <tr key={event.sequence}>
+                      <td>
+                        <time>{event.ms.toFixed(1)}</time>
+                      </td>
+                      <td>
+                        <button
+                          title="Show events with the same request root"
+                          aria-pressed={root === event.root}
+                          onClick={() =>
+                            filter(root === event.root ? void 0 : event.root)
+                          }
+                        >
+                          {event.root}
+                        </button>
+                      </td>
+                      <td>
+                        <strong data-phase={phase}>{phase}</strong>
                         <small>
-                          {parent !== undefined && '#' + parent + ' → '}#{id}
+                          {[event.purpose, event.outcome]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </small>
-                      )}
-                      {phase === 'call' && (
-                        <b>
-                          {event.service}.{event.method}
-                        </b>
-                      )}
-                      {hasFunction ? (
-                        <button
-                          className="live-function"
-                          title="Open function in ign IR"
-                          onClick={() => open('ign IR', event)}
-                        >
-                          {fn}
-                        </button>
-                      ) : (
-                        fn
-                      )}
-                    </td>
-                    <td>
-                      {offset !== undefined && hasFunction && (
-                        <button
-                          title={'Open bytecode at offset ' + offset}
-                          onClick={() => open('Bytecode', event)}
-                        >
-                          @{offset}
-                        </button>
-                      )}
-                      {line !== undefined && (
-                        <button
-                          title={'Open ' + (file ?? 'JSX') + ' at line ' + line}
-                          onClick={() => open('JSX', event)}
-                        >
-                          L{line}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
+                      </td>
+                      <td>
+                        {!!id && (
+                          <small>
+                            {parent !== void 0 && '#' + parent + ' → '}#{id}
+                          </small>
+                        )}
+                        {phase === 'call' && (
+                          <b>
+                            {event.service}.{event.method}
+                          </b>
+                        )}
+                        {hasFunction ? (
+                          <button
+                            className="live-function"
+                            title="Open function in ign IR"
+                            onClick={() => open('ign IR', event)}
+                          >
+                            {fn}
+                          </button>
+                        ) : (
+                          fn
+                        )}
+                      </td>
+                      <td>
+                        {offset !== void 0 && hasFunction && (
+                          <button
+                            title={'Open bytecode at offset ' + offset}
+                            onClick={() => open('Bytecode', event)}
+                          >
+                            @{offset}
+                          </button>
+                        )}
+                        {line !== void 0 && (
+                          <button
+                            title={
+                              'Open ' + (file ?? 'JSX') + ' at line ' + line
+                            }
+                            onClick={() => open('JSX', event)}
+                          >
+                            L{line}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
             </tbody>
           </table>
         </div>

@@ -10,8 +10,8 @@ Owners: []
 RelatedFiles:
     - Path: repo://workbench/Editor.tsx
       Note: CodeMirror completion and state
-    - Path: repo://workbench/workstation/apps/Builder.tsx
-      Note: Existing Studio controls
+    - Path: repo://workbench/workstation/apps/Studio.jsx
+      Note: Compiled Studio controls
     - Path: repo://workbench/workstation/jsx.ts
       Note: JSX transforms and file diagnostics
     - Path: repo://workbench/workstation/main.tsx

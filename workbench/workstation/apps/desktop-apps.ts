@@ -1,5 +1,9 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import inspector from './Inspect.jsx' with { type: 'text' }
+// @ts-expect-error Text loader supplies the module source.
+import live from './Live.jsx' with { type: 'text' }
+import ir from './IR.jsx' with { type: 'text' }
 import studio from './Studio.jsx' with { type: 'text' }
 // @ts-expect-error esbuild loads the entire module as text.
 import labels from './studio-labels.js' with { type: 'text' }
@@ -27,6 +31,8 @@ publish(app("${id}").title("${title}")
 }
 
 export const desktopFiles = {
+  'System Inspector': { 'Inspect.jsx': inspector, 'Live.jsx': live },
+  'IR Studio': { 'IR.jsx': ir },
   'App Studio': { 'Studio.jsx': studio, 'labels.js': labels },
   Paint: { 'Paint.jsx': paint },
   'Image Viewer': { 'Viewer.jsx': viewer },
@@ -39,6 +45,20 @@ export const desktopFiles = {
   Browser: { 'Browser.jsx': browser },
 } as unknown as Record<string, Record<string, string>>
 export const desktopApps = {
+  'System Inspector': `const { app } = PatchSDK
+publish(app("local.inspector").title("System Inspector")
+  .window("main",{title:"System Inspector",width:1080,height:680})
+  .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle"]})
+  .require("process",{iface:"process/1",source:"builtin:process",rights:["terminate","revoke"]})
+  .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
+  .require("dialogs",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
+  .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["tool"]})
+  .react("main",{entry:"Inspect.jsx",files}).build())`,
+  'IR Studio': `const { app } = PatchSDK
+publish(app("local.ir").title("IR Studio")
+  .window("main",{title:"IR Studio",width:1000,height:640})
+  .require("compiler",{iface:"compiler/1",source:"builtin:compiler",rights:["compile"]})
+  .react("main",{entry:"IR.jsx",files}).build())`,
   'App Studio': `const { app } = PatchSDK
 publish(app("local.builder").title("App Studio")
   .window("main",{title:"App Studio",width:1020,height:654})

@@ -1,10 +1,8 @@
-import { stream, observeStream, streamCount } from './runtime'
+import { capture } from './capture'
+import { supervision } from './supervision'
+import { streamCount } from './runtime'
+import './workflow'
 import { desktop } from './desktop'
-import { capture, changes } from './capture'
-import { source } from '../os/host'
-let sources: Promise<any> | undefined
-import { filter } from '../os/score'
-import { summarize } from './workflow'
 import { registerWorkspace } from './archive'
 import { installed, persist, durable } from './files'
 function preference() {
@@ -22,22 +20,14 @@ function remember(theme) {
 import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
 import { desktopApps } from './apps/desktop-apps'
-import { unlock, instruments, releaseAudio } from './instrument'
+import { unlock } from './instrument'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
-import { catalog } from './catalog'
 import { snapshot, mount, mode, scope } from './files'
-import {
-  service,
-  connect,
-  author,
-  checkPackage,
-  verify,
-  broker,
-} from './runtime'
+import { connect, author, checkPackage, verify, broker } from './runtime'
 import { View } from './View'
 import { examples, exampleFiles } from './apps/examples'
 
@@ -118,7 +108,6 @@ function windows() {
 // Inspector rights are reserved for trusted desktop tools. UI snapshots contain local model data.
 function apps() {
   return [
-    ...catalog,
     ...Array.from(bundles.values(), (bundle) => ({
       title: bundle.manifest.title,
       bundle,
@@ -148,56 +137,7 @@ registerBuilder((bundle, install) =>
   request({ bundle, title: bundle.manifest.title, preview: !install }, install),
 )
 registerNavigation(apps, openByTitle, download)
-service('telemetry', {
-  sources: () => (sources ??= source('sources').then(JSON.parse)),
-  watch: stream('telemetry', 'watch', (_, notify) => {
-    const sample = () =>
-      notify({
-        enabled: capture.enabled,
-        windows: windows(),
-        messages: capture.items(),
-        events: broker.events.slice(),
-        instruments: instruments(),
-        grants: broker.grants.map((g) => ({
-          owner: g.owner.id,
-          from: g.from,
-          to: g.to,
-          methods: g.methods,
-          valid: broker.valid(g),
-          id: g.id,
-        })),
-        programs: [...bundles.values()].flatMap((x) => x.programs),
-        packages: [...bundles.values()],
-      })
-    sample()
-    const timer = setInterval(sample, 500) // Inspector's existing refresh cadence
-    return () => clearInterval(timer)
-  }),
-  clear: () => {
-    capture.clear()
-    return {}
-  },
-  toggle: () => {
-    capture.toggle()
-    return { enabled: capture.enabled }
-  },
-})
-service('process', {
-  terminate: ({ owner }, c) => {
-    const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
-    if (!targets.length || owner === c.owner.id)
-      throw Error('Select another running process')
-    for (const [id] of targets) release(id, true)
-    return { owner, closed: targets.length }
-  },
-  revoke: ({ id }) => {
-    const g = broker.grants.find((g) => g.id === id)
-    if (!g) throw Error('Grant unavailable')
-    broker.revoke(g)
-    if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
-    return { revoked: id }
-  },
-})
+supervision({ windows, active, bundles, release, openByTitle })
 const manager = desktop({
   install: savePackage,
   active,
@@ -272,14 +212,7 @@ async function release(id, force = false) {
 function allocate(app, input, directory) {
   const bundle = app.bundle,
     m = bundle?.manifest
-  const imports =
-    m?.requires ??
-    Object.entries(app.rights).map(([key, methods]) => ({
-      name: key,
-      source: 'builtin:' + key,
-      rights: methods,
-    }))
-  const api = connect(m?.id ?? app.title, imports)
+  const api = connect(m.id, m.requires)
   api.fault = (message) => {
     problem(message)
     for (const [id, w] of active) if (w.api === api) release(id, true)
@@ -299,33 +232,10 @@ function allocate(app, input, directory) {
       const id = ++serial,
         win = m?.windows.find((x) => x.name === model.window),
         offset = active.size % 6
-      const ctx: any = {
-        watch: (service, method, notify) =>
-          observeStream(api.owner.id, service, method, notify, problem),
-        directory,
-        filter,
-        summarize,
-        changes,
-        ...(app.rights?.telemetry
-          ? { sources: () => api.send('telemetry', 'sources', {}) }
-          : {}),
-        compile: (wire, signal, trial) =>
-          api.send('compiler', 'compile', { wire, trial }),
-        error: console.error,
-        id,
-        owner: api.owner.id,
-        call: api.send,
-
-        download,
-        close: () => close(id),
-        input,
-        open: openByTitle,
-        telemetry: (notify) =>
-          observeStream(api.owner.id, 'telemetry', 'watch', notify, problem),
-      }
-      const renderer = model
-        ? bundle.programs.find((p) => p.name === model.view).dialect
-        : 'React'
+      const ctx = { directory, input }
+      const renderer = bundle.programs.find(
+        (p) => p.name === model.view,
+      ).dialect
       active.set(id, { app, model, api, ctx, renderer })
       const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
         height = Math.min(win?.height ?? app.height ?? 570, innerHeight - 132)
@@ -375,6 +285,16 @@ function Permission({ app, finish }) {
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
       {app.preview && <p>Temporary preview · No installation</p>}
+      {app.bundle.manifest.requires.some((r) =>
+        ['builtin:process', 'builtin:telemetry', 'builtin:debug'].includes(
+          r.source,
+        ),
+      ) && (
+        <p>
+          <b>System access</b> · Can read application data, trace requests,
+          debug handlers and stop other processes.
+        </p>
+      )}
       {executable(app.bundle) && (
         <p>
           <b>Trusted JavaScript · CTK React</b>
@@ -445,8 +365,7 @@ class Boundary extends React.Component<any, any> {
   }
 }
 function Window({ w, z }) {
-  const { ctx, app, api, model, session } = active.get(w.id)
-  const Component = app.component
+  const { app, api, session } = active.get(w.id)
   const change = (x) => dispatch('change', { id: w.id, ...x })
   const zoom = () =>
     manager.control('maximize', w.id, { max: !w.max }).catch(problem)
@@ -494,12 +413,12 @@ function Window({ w, z }) {
         <strong>{w.title}</strong>
         <small>#{w.id}</small>
         <i />
-        {app.title !== 'System Inspector' && (
+        {
           <button
             className="source"
             title="View source and IR"
             onClick={() =>
-              ctx.open('System Inspector', {
+              openByTitle('System Inspector', {
                 window: w.id,
                 component: !!session?.element,
                 title: app.title,
@@ -509,7 +428,7 @@ function Window({ w, z }) {
           >
             &lt;/&gt;
           </button>
-        )}
+        }
         <button
           title="Minimize"
           onClick={() => manager.control('minimize', w.id).catch(problem)}
@@ -525,16 +444,13 @@ function Window({ w, z }) {
       </div>
       <div className="content">
         <Boundary>
-          {session?.element ??
-            (model ? (
-              <View
-                snapshot={active.get(w.id).commit}
-                send={(data) => manager.event(w.id, data)}
-                owner={api.owner.id}
-              />
-            ) : (
-              <Component ctx={ctx} />
-            ))}
+          {session?.element ?? (
+            <View
+              snapshot={active.get(w.id).commit}
+              send={(data) => manager.event(w.id, data)}
+              owner={api.owner.id}
+            />
+          )}
         </Boundary>
       </div>
     </section>

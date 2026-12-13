@@ -10,8 +10,8 @@ Owners: []
 RelatedFiles:
     - Path: repo://ttmp/2026/12/12/PATCHOS-026--self-hosting-multi-file-app-studio/scripts/01-probe.cjs
       Note: Reproducible baseline
-    - Path: repo://workbench/workstation/apps/Builder.tsx
-      Note: Existing Studio controls
+    - Path: repo://workbench/workstation/apps/Studio.jsx
+      Note: Compiled Studio controls
     - Path: repo://workbench/workstation/runtime.ts
       Note: Worker compilation and verification
 ExternalSources: []

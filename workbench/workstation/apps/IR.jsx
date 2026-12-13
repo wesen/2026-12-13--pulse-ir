@@ -1,41 +1,37 @@
-import { dump, yamlMode } from './Data'
-import { parse } from 'yaml'
+import {
+  dump,
+  yamlMode,
+  parse,
+  Listing,
+  Graph,
+  linkedRows,
+  Why,
+  Editor,
+  filter,
+} from 'patchos/ui'
 import { useState, useEffect, useRef } from 'react'
-import { Listing, Graph, linkedRows, Why } from '../../Trace'
-import { Editor } from '../../Editor'
-export function IR({ ctx }) {
-  const [text, edit] = useState<string>(() =>
-      dump(JSON.parse(ctx.input?.wire ?? ctx.filter())),
+export default function IR({ os, input }) {
+  const [text, edit] = useState(() =>
+      dump(JSON.parse(input?.wire ?? filter())),
     ),
-    [result, set] = useState<any>(),
+    [result, set] = useState(),
     [stage, show] = useState('Code'),
-    [focus, select] = useState<any>(),
+    [focus, select] = useState(),
     [fn, setFn] = useState('process'),
-    [pin, setPin] = useState<any>(),
+    [pin, setPin] = useState(),
     [msg, say] = useState(''),
     [graph, toggle] = useState(true)
-  const pending = useRef<AbortController | null>(null)
+  const pending = useRef(null)
   useEffect(() => () => pending.current?.abort(), [])
   async function run(profile = false) {
     pending.current?.abort()
     const a = (pending.current = new AbortController())
     try {
       say('Compiling…')
-      const rate = 48000,
-        samples = Float32Array.from(
-          { length: rate },
-          (_, i) => Math.sin((2 * Math.PI * 440 * i) / rate) * 0.5,
-        )
-      const x = await ctx.compile(
-        JSON.stringify(parse(text, { maxAliasCount: 0 })),
-        a.signal,
-        {
-          samples,
-          rate,
-          profile,
-          values: {},
-        },
-      )
+      const x = await os.call('compiler', 'compile', {
+        wire: JSON.stringify(parse(text, { maxAliasCount: 0 })),
+        profile,
+      })
       if (a.signal.aborted) return
       set(x)
       select(x.report.rows.find((r) => r.fn === 'process'))

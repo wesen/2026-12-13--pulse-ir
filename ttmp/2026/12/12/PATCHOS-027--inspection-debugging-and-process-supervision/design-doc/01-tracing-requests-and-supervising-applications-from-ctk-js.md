@@ -16,9 +16,9 @@ RelatedFiles:
       Note: Request identities and owner lifetimes
     - Path: repo://workbench/workstation/ReactSession.tsx
       Note: Async activation observer
-    - Path: repo://workbench/workstation/apps/IR.tsx
+    - Path: repo://workbench/workstation/apps/IR.jsx
       Note: Pulse compilation views
-    - Path: repo://workbench/workstation/apps/Inspect.tsx
+    - Path: repo://workbench/workstation/apps/Inspect.jsx
       Note: Inspector UI
     - Path: repo://workbench/workstation/capture.ts
       Note: Exchange history

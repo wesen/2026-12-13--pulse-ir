@@ -1,11 +1,7 @@
-import { Live } from './Live'
-import { isProgram } from './listings'
+import { Live } from './Live.jsx'
+import { isProgram, changes, summarize } from 'patchos/ui'
 import { useState, useEffect, useRef } from 'react'
-import { Code, PackageData } from './Data'
-const files = {
-  'System Inspector': 'apps/Inspect.tsx',
-  'IR Studio': 'apps/IR.tsx',
-}
+import { Code, PackageData } from 'patchos/ui'
 function Processes({ snapshot, ctx, refresh }) {
   const workers = snapshot.windows.filter((w) => w.realm === 'Worker').length
   const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
@@ -35,7 +31,7 @@ function Processes({ snapshot, ctx, refresh }) {
           </tr>
         </thead>
         <tbody>
-          {owners.map((id: any) => {
+          {owners.map((id) => {
             const rows = snapshot.windows.filter((w) => w.owner === id)
             const grants = snapshot.grants.filter(
               (g) => g.valid && g.owner === id,
@@ -71,13 +67,16 @@ function Processes({ snapshot, ctx, refresh }) {
                   ) : (
                     <button
                       aria-label={'Terminate ' + rows[0].title}
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          confirm(
-                            'Terminate ' +
-                              rows[0].title +
-                              ' and all its windows? Unsaved changes may be lost.',
-                          )
+                          (
+                            await ctx.call('dialogs', 'confirm', {
+                              message:
+                                'Terminate ' +
+                                rows[0].title +
+                                ' and all its windows? Unsaved changes may be lost.',
+                            })
+                          ).confirmed
                         )
                           ctx
                             .call('process', 'terminate', { owner: id })
@@ -102,11 +101,11 @@ function Processes({ snapshot, ctx, refresh }) {
   )
 }
 function Programs({ ctx, snapshot, initial }) {
-  const [sources, setSources] = useState<any>({}),
+  const [sources, setSources] = useState({}),
     [target, pick] = useState(initial?.id ?? 'local.studio'),
     [index, select] = useState(initial?.program ?? 'source')
   useEffect(() => {
-    ctx.sources().then(setSources).catch(ctx.error)
+    ctx.call('telemetry', 'sources').then(setSources).catch(console.error)
   }, [])
   const pkg = snapshot.packages.find((b) => b.manifest.id === target)
   const program = pkg?.programs.find((p) => p.name === index)
@@ -164,9 +163,12 @@ function Programs({ ctx, snapshot, initial }) {
               {pkg.source && (
                 <button
                   onClick={() =>
-                    ctx.open('App Studio', {
-                      bundle: pkg,
-                      title: pkg.manifest.title,
+                    ctx.call('launcher', 'tool', {
+                      title: 'App Studio',
+                      input: {
+                        bundle: pkg,
+                        title: pkg.manifest.title,
+                      },
                     })
                   }
                 >
@@ -210,7 +212,7 @@ function Programs({ ctx, snapshot, initial }) {
   )
 }
 function MountedProgram({ ctx, windowId, captured }) {
-  const [result, set] = useState<any>()
+  const [result, set] = useState()
   useEffect(() => {
     if (captured || !windowId) return
     let live = true
@@ -242,13 +244,13 @@ function MountedProgram({ ctx, windowId, captured }) {
   )
 }
 function Requests({ ctx, snapshot, go }) {
-  const [id, choose] = useState<number>(),
+  const [id, choose] = useState(),
     [tab, select] = useState('Input'),
     [search, find] = useState(''),
-    [root, filter] = useState<number>()
-  const groups = new Map<number, any>()
-  for (const row of snapshot.events) {
-    if (root !== undefined && row.root !== root) continue
+    [root, filter] = useState()
+  const groups = new Map()
+  snapshot.events.forEach(row=>{
+    if (root !== void 0 && row.root !== root) return
     if (
       ![
         row.from,
@@ -261,9 +263,9 @@ function Requests({ ctx, snapshot, go }) {
         .toLowerCase()
         .includes(search.toLowerCase())
     )
-      continue
+      return
     groups.set(row.request, row)
-  }
+  })
   const rows = [...groups.values()].reverse()
   const current = groups.get(id ?? -1) ?? rows[0]
   const items = snapshot.messages
@@ -279,17 +281,17 @@ function Requests({ ctx, snapshot, go }) {
     item?.mount ??
     (current?.to === 'ui' && current.method === 'mount'
       ? snapshot.windows.find((w) => w.mountRequest === current.request)
-      : undefined)
+      : void 0)
   function jump(request) {
     find('')
     choose(request)
     select('Input')
   }
-  const stats = ctx.summarize(
-    snapshot.events.filter((r) => root === undefined || r.root === root),
+  const stats = summarize(
+    snapshot.events.filter((r) => root === void 0 || r.root === root),
   )
   const args = item?.input
-  const programs = new Map<string, string>()
+  const programs = new Map()
   for (const [name, value] of Object.entries(args ?? {}))
     if (isProgram(value)) programs.set('field:' + name, name)
   const field = programs.get(tab)
@@ -316,10 +318,10 @@ function Requests({ ctx, snapshot, go }) {
         </small>
         <i />
         <button
-          disabled={!current && root === undefined}
-          onClick={() => filter(root === undefined ? current?.root : undefined)}
+          disabled={!current && root === void 0}
+          onClick={() => filter(root === void 0 ? current?.root : void 0)}
         >
-          {root === undefined ? 'Trace root' : 'Clear root ' + root}
+          {root === void 0 ? 'Trace root' : 'Clear root ' + root}
         </button>
       </div>
       <div className="exchange fill">
@@ -459,7 +461,10 @@ function Requests({ ctx, snapshot, go }) {
                     {current.to === 'compiler' && args?.wire && (
                       <button
                         onClick={() =>
-                          ctx.open('IR Studio', { wire: args.wire })
+                          ctx.call('launcher', 'tool', {
+                            title: 'IR Studio',
+                            input: { wire: args.wire },
+                          })
                         }
                       >
                         Inspect Pulse ↗
@@ -468,7 +473,7 @@ function Requests({ ctx, snapshot, go }) {
                     {prev && (
                       <button
                         onClick={() => {
-                          filter(undefined)
+                          filter(void 0)
                           jump(prev.request)
                         }}
                       >
@@ -482,11 +487,8 @@ function Requests({ ctx, snapshot, go }) {
                         value={{
                           previous: prev.request,
                           request: item.request,
-                          input: ctx.changes(
-                            payload(prev.input),
-                            payload(args),
-                          ),
-                          reply: ctx.changes(prev.reply, item.reply),
+                          input: changes(payload(prev.input), payload(args)),
+                          reply: changes(prev.reply, item.reply),
                         }}
                       />
                     ) : (
@@ -501,7 +503,7 @@ function Requests({ ctx, snapshot, go }) {
                       value={
                         tab === 'Reply'
                           ? item.reply
-                          : field !== undefined
+                          : field !== void 0
                             ? args[field]
                             : payload(args)
                       }
@@ -516,26 +518,18 @@ function Requests({ ctx, snapshot, go }) {
     </div>
   )
 }
-export function Inspector({ ctx }) {
+export default function Inspector({ os: ctx, input }) {
   const [tab, select] = useState(
-      ctx.input?.component
-        ? 'Live UI'
-        : ctx.input?.title
-          ? 'Programs'
-          : 'Requests',
+      input?.component ? 'Live UI' : input?.title ? 'Programs' : 'Requests',
     ),
-    [initial, route] = useState<any>(
-      ctx.input?.title
-        ? { id: ctx.input.id ?? files[ctx.input.title] }
-        : undefined,
-    )
-  const [snapshot, set] = useState<any>(),
+    [initial, route] = useState(input?.title ? { id: input.id } : void 0)
+  const [snapshot, set] = useState(),
     [paused, pause] = useState(false)
-  const latest = useRef<any>(null)
+  const latest = useRef(null)
   const refresh = () => set(latest.current)
   useEffect(() => {
     if (!paused)
-      return ctx.telemetry((v) => {
+      return ctx.watch('telemetry', 'watch', (v) => {
         latest.current = v
         set(v)
       })
@@ -551,7 +545,7 @@ export function Inspector({ ctx }) {
           ...(method === 'clear' ? { messages: [] } : {}),
         })),
       )
-      .catch(ctx.error)
+      .catch(console.error)
   return (
     <div className="page">
       <div className="bar">
@@ -595,7 +589,7 @@ export function Inspector({ ctx }) {
         {tab === 'Processes' ? (
           <Processes snapshot={snapshot} ctx={ctx} refresh={refresh} />
         ) : tab === 'Live UI' ? (
-          <Live ctx={ctx} windows={snapshot.windows} />
+          <Live input={input} ctx={ctx} windows={snapshot.windows} />
         ) : tab === 'Requests' ? (
           <Requests
             ctx={ctx}
@@ -621,7 +615,7 @@ export function Inspector({ ctx }) {
                   ctx
                     .call('process', 'revoke', { id: g.id })
                     .then(refresh)
-                    .catch(ctx.error)
+                    .catch(console.error)
                 }}
               >
                 {g.valid ? 'Revoke' : 'Revoked'}
