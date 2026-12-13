@@ -1,13 +1,12 @@
 import { instrumentPrograms, viewExamples } from './views'
 import { textLens, lensFiles } from './text-lens'
 import { desktopApps, desktopFiles } from './desktop-apps'
-// @ts-expect-error esbuild imports the JSX file as text for the compiler.
 import notes from './ScoreNotes.jsx' with { type: 'text' }
 // @ts-expect-error esbuild loads this named entry as text.
 import pictures from './Pictures.js' with { type: 'text' }
 export const exampleFiles: Record<string, Record<string, string>> = {
   ...desktopFiles,
-  'Score Notes': { 'ScoreNotes.jsx': notes },
+  'Score Notes': { 'ScoreNotes.jsx': notes as unknown as string },
   'Picture Summary': { 'Pictures.js': pictures },
   'Text Lens': lensFiles,
 }

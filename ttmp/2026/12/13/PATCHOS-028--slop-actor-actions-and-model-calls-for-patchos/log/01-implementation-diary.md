@@ -109,3 +109,59 @@ I clarified the late-reply path, the cancellation race and propagation of privat
 ### Remaining requirements and next action
 
 See [tasks](../tasks.md) for the implementation sequence.
+
+## Step 3. Connect the desktop to an isolated Slop application
+
+I implemented the live release beside the offline and site outputs. The first consumer is Score Notes, a compiled package that opens the Synth Studio project, makes an explicit model request for an editable excerpt and saves source to the signed-in user's collection. The server and credentials used here are confined to a new local development instance.
+
+### Prompt Context
+
+**User prompt (verbatim)** — “Now work on them, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill) Parallelize f you want.”
+
+**Assistant interpretation** — Implement the design in PATCHOS-028 and preserve reproducible evidence as the code changes.
+
+**Inferred user intent** — Give a PatchOS program a working Slop interface and let a person inspect and approve a coding turn.
+
+**Commit (code)** — `6c34a96` — PATCHOS-028 Add a live Slop build, visitor projects and one-shot model calls
+
+### What I did
+
+- Installed the actor and llm endpoints before package loading. Added `workstation/live/app.json` and `actor.js`. Kept the static manifest and made the common document writer emit the additional live directory.
+- Extended kernel context and capture with a host-owned redaction decision that travels to child requests. Reused deadline holds with abort cleanup.
+- Started `slop serve --local --llm fake` in tmux on loopback port 18328. Pushed `workbench/dist/workstation-live` to its new store, granted guest view and member interact and enabled sample for members in the isolated server only.
+
+### Why
+
+The workstation's ordinary HTML cannot acquire Slop objects on the static host. A second mount is cheap and preserves the existing site. The actor derives its document path from the server visitor. Only explicitly published action names become grant rights.
+
+### What worked
+
+The server returned an empty broken field for its three-file deployment. `slop call patchos-live saveProject` and `listProjects` returned revision 1 for the CLI visitor. The Chrome script `scripts/02-live.cjs` saw the guest's disabled Save button. It then used fresh signed-in visitors. Both independently created and loaded Morning revision 1 and received `default · complete`. The first also saved revision 2. The [Score Notes capture](../sources/screenshots/score-notes.png) shows the synthetic provider's answer.
+
+### What didn't work
+
+The early `pnpm check:workstation` saw the concurrent UI registration before the endpoint existed and reported `Error: No public import for agent`. The first live run also logged this error and timed out waiting for `echo:`. Slop's fake sample response was `slop is connected.`, whereas its agent echoes prompts. I corrected the sample assertion and reran both visitors. Registering the actual agent in the next milestone cleared the package check. `slop help login` returned `Unknown help topic [login]`. The installed command for the test server uses `slop auth login --local`.
+
+### What I learned
+
+One actor can support many packages. The kernel can reject an undeclared call before Slop sees it. The actor must still authorize each actual visitor, including a direct CLI caller.
+
+### What was tricky to build
+
+The hold must release even if a server call remains outstanding when the owner disappears. The helper races the abort signal and disposes its listener in a finally block. The actor's server-side transaction can still commit after local cancellation.
+
+### What warrants a second pair of eyes
+
+Check the visitor path and validation in the actor. Inspect the descendant privacy rule independently of grant validation. Confirm a routine Counter mount still shows its executable.
+
+### What should be done in the future
+
+Integrate the page conversation service and run the completed workstation in all three delivery modes.
+
+### Code review instructions
+
+Read `workbench/workstation/slop.ts`, `live/actor.js` and `apps/ScoreNotes.jsx`. Run `scripts/02-live.cjs` with the Playwright module path against the isolated live mount. Use only the test backend.
+
+### Technical details
+
+Node 24.18.0 and Chrome with the Slop fake backend. The initial live build was 2,273,952 HTML bytes. The test used no provider tokens. The two visitors used independent sign-ins and the test name was held constant.
