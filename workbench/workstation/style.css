@@ -234,6 +234,7 @@ input[type='checkbox'] {
   overflow: auto;
 }
 .bar {
+  min-height: min-content;
   border-bottom: 1px solid var(--line);
   padding: 8px;
   flex-wrap: wrap;
@@ -722,7 +723,7 @@ header b {
 .monitor td {
   font: 13px var(--font-code);
 }
-.monitor details:not(.ir-origin),
+.monitor details:not(.ir-pool),
 .graphPane,
 .ir article {
   padding: 12px;
@@ -809,7 +810,7 @@ header b {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.expression-listing .rows button {
+.expression-listing .program-section > button {
   display: grid;
   grid-template-columns: 6ch 9ch 1ch minmax(0, 1fr);
   gap: 1.5ch;
@@ -1029,6 +1030,37 @@ header b {
 .presentation-tools select {
   max-width: 55%;
 }
+.presentation-tools .ir-guide {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.presentation-tools .ir-guide + i {
+  display: none;
+}
+.ir-declaration {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 12px;
+  font: 12px/1.6 var(--font-code);
+}
+.ir-declaration b {
+  color: var(--blue);
+  white-space: nowrap;
+}
+.ir-declaration > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .expression-listing .presentation-tools small {
   overflow-wrap: anywhere;
 }
@@ -1048,7 +1080,7 @@ header b {
 }
 .program-section .ir-line {
   display: grid;
-  grid-template-columns: 4ch minmax(0, 1fr);
+  grid-template-columns: 5ch minmax(0, 1fr) auto;
   gap: 12px;
   padding: 3px 12px;
   font: 13px/1.55 var(--font-code);
@@ -1065,6 +1097,80 @@ header b {
   border-right: 1px solid var(--line);
   padding-right: 8px;
 }
+.expression-listing .ir-line button {
+  display: inline;
+  width: auto;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  color: inherit;
+}
+.expression-listing .ir-line .ir-link,
+.presentation-tools .ir-parent {
+  color: var(--blue);
+  font-family: var(--font-code);
+  font-weight: 550;
+}
+.presentation-tools .ir-parent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 30%;
+}
+.ir-body {
+  min-width: 0;
+}
+.ir-line .ir-link:hover,
+.ir-line .ir-op:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ir-line .source-line {
+  align-self: start;
+}
+.ir-binding,
+.ir-calls,
+.expression-listing .ir-line .closure {
+  border-radius: 3px;
+  padding: 1px 5px;
+  font: 550 12px/1.5 var(--font-code);
+}
+.ir-binding,
+.expression-listing .ir-line .closure {
+  margin-left: 1.5ch;
+}
+.ir-binding {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 9%, var(--bg));
+}
+.expression-listing .ir-line .closure {
+  background: color-mix(in srgb, var(--blue) 9%, var(--bg));
+}
+.ir-calls {
+  background: color-mix(in srgb, var(--green) 8%, var(--bg));
+  color: var(--green);
+}
+.expression-listing .ir-line.selected {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--violet) 12%, var(--bg));
+  box-shadow: inset 3px 0 var(--violet);
+}
+.expression-listing .ir-line.linked {
+  background: color-mix(in srgb, var(--violet) 5%, var(--bg));
+  box-shadow: inset 2px 0 var(--violet);
+}
+.ir-pool {
+  border-top: 1px dotted var(--line);
+}
+.ir-pool summary {
+  padding: 5px 12px;
+  font: 12px/1.5 var(--font-code);
+  color: var(--muted);
+  cursor: pointer;
+}
+.ir-pool summary:hover {
+  color: var(--ink);
+}
 .program-list button.primary small {
   color: inherit;
 }
@@ -1079,17 +1185,96 @@ header b {
 .ctk-counter strong {
   font: 600 56px/1.1 var(--font-code);
 }
-.ir-origin summary {
-  cursor: pointer;
-}
-.ir-origin[open] {
-  background: var(--soft);
-}
-.ir-origin > div {
-  padding: 4px 12px 8px 8ch;
+.ir-preview {
+  padding: 4px 0;
   font: 12px/1.5 var(--font-code);
   color: var(--violet);
   overflow-wrap: anywhere;
+}
+
+.cm-line.trace-line,
+.expression-listing .program-section [data-traced]:not(.selected):not(.linked) {
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+  box-shadow: inset 3px 0 var(--blue);
+  scroll-margin-top: 3em;
+}
+.live-location,
+.live-activity .bar {
+  background: var(--soft);
+}
+.live-location small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-location code {
+  color: var(--blue);
+}
+.live-activity th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.live-activity tbody tr:hover {
+  background: var(--soft);
+}
+.live-activity th,
+.live-activity td {
+  padding: 8px 10px;
+}
+.live-activity td:first-child,
+.live-activity th:first-child,
+.live-activity td:last-child,
+.live-activity th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.live-activity td:nth-child(4) {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.live-activity small,
+.live-activity b {
+  display: block;
+}
+.live-activity td button {
+  font: 12px var(--font-code);
+  padding: 3px 5px;
+}
+.live-activity td button + button {
+  margin-left: 4px;
+}
+.live-activity td button.live-function {
+  color: var(--blue);
+  background: transparent;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.live-activity td button.live-function:hover {
+  text-decoration: underline;
+}
+.live-activity strong {
+  font-weight: 550;
+}
+.live-activity strong[data-phase='call'] {
+  color: var(--blue);
+}
+.live-activity strong[data-phase='suspend'] {
+  color: var(--rust);
+}
+.live-activity strong[data-phase='resume'] {
+  color: var(--violet);
+}
+.live-activity strong[data-phase='leave'] {
+  color: var(--green);
 }
 
 .inventory .entry,
@@ -1139,4 +1324,92 @@ header b {
 .instrument .row b {
   font: 13px var(--font-code);
   min-width: 4ch;
+}
+.studio-tree {
+  display: flex;
+  flex-direction: column;
+  width: 184px;
+  padding: 9px;
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  gap: 3px;
+}
+.studio-tree small {
+  padding: 8px 4px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.studio-tree > button {
+  font: 12px var(--font-code);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.studio-tree input {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-top: 8px;
+}
+.studio-actions button {
+  padding: 4px;
+  font-size: 11px;
+}
+.studio-tree p {
+  font-size: 11px;
+  margin: 0 4px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.studio output {
+  border-top: 1px solid var(--line);
+  padding: 8px 12px;
+  font: 12px var(--font-code);
+  overflow: auto;
+  flex-shrink: 0;
+  max-height: 30%;
+}
+.studio .diagnostic {
+  color: var(--red, #c34a32);
+}
+.debug-state {
+  color: var(--rust);
+}
+.debug-panel {
+  border-left: 1px solid var(--line);
+  width: 36%;
+  min-width: 300px;
+}
+.debug-panel > .editor,
+.debug-panel > .ir {
+  flex: 1;
+  min-height: 0;
+}
+.debug-panel .bar {
+  background: var(--soft);
+}
+.debug-log button {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  font: 12px var(--font-code);
+  width: 100%;
+  border-width: 0 0 1px;
+  text-align: left;
+  gap: 6px;
+}
+.debug-panel > .code-view {
+  flex: 1.5;
+}
+.debug-log span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.debug-log b {
+  font-weight: 500;
 }

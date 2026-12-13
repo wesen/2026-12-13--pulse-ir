@@ -1,12 +1,11 @@
-import { stream, observeStream, streamCount } from './runtime'
+import { capture } from './capture'
+import { backgroundRows, taskFor, startService, stopAll } from './background'
+import { supervision } from './supervision'
+import { streamCount } from './runtime'
+import './workflow'
 import { desktop } from './desktop'
-import { capture, changes } from './capture'
-import { source } from '../os/host'
-let sources: Promise<any> | undefined
-import { filter } from '../os/score'
-import { summarize } from './workflow'
-import { archive, unpack } from './archive'
-import { installed, persist, record, records, durable } from './files'
+import { registerWorkspace } from './archive'
+import { installed, persist, durable } from './files'
 function preference() {
   try {
     return localStorage.getItem('patchos.theme') === 'dark' ? 'dark' : 'light'
@@ -19,27 +18,19 @@ function remember(theme) {
     localStorage.setItem('patchos.theme', theme)
   } catch {}
 }
-import { Scope } from './Scope'
-import { unlock, instruments, releaseAudio } from './instrument'
-import { attachCanvas } from './graphics'
+import { registerBuilder } from './projects'
+import { registerNavigation } from './navigation'
+import { desktopApps } from './apps/desktop-apps'
+import { unlock } from './instrument'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
-import { catalog } from './catalog'
 import { snapshot, mount, mode, scope } from './files'
-import {
-  service,
-  connect,
-  author,
-  checkPackage,
-  verify,
-  broker,
-  delegate,
-} from './runtime'
+import { connect, author, checkPackage, verify, broker } from './runtime'
 import { View } from './View'
-import { examples } from './apps/examples'
+import { examples, exampleFiles } from './apps/examples'
 
 const slice = createSlice({
   name: 'desktop',
@@ -80,13 +71,19 @@ store.subscribe(() => {
 const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 const generations = new WeakMap<object, number>()
+let shippedStudio
 const shipped = new WeakSet<object>()
+const desktopTools = new WeakSet<object>()
 let generation = 0
 function executable(b) {
   return b?.programs.some((p) => p.dialect === 'ctk-js/1')
 }
 function requiresApproval(b) {
-  return b && (b.manifest.requires.length || (executable(b) && !shipped.has(b)))
+  return (
+    b &&
+    !desktopTools.has(b) &&
+    (b.manifest.requires.length || (executable(b) && !shipped.has(b)))
+  )
 }
 let serial = 0
 function windows() {
@@ -104,6 +101,8 @@ function windows() {
       subscriptions: streamCount(w.api.owner.id),
       renderer: w.renderer,
       calls: w.session?.count?.(),
+      debug: w.app.bundle.manifest.debug === true,
+      asyncRevision: w.session?.version?.(),
       revision: w.revision ?? 0,
     }
   })
@@ -111,7 +110,6 @@ function windows() {
 // Inspector rights are reserved for trusted desktop tools. UI snapshots contain local model data.
 function apps() {
   return [
-    ...catalog,
     ...Array.from(bundles.values(), (bundle) => ({
       title: bundle.manifest.title,
       bundle,
@@ -120,111 +118,38 @@ function apps() {
     })),
   ]
 }
-service('workspace', {
-  export: () => archive(store.getState().theme),
-  async restore({ file }) {
-    if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
-      throw Error('Restore cancelled')
-    const { theme } = await unpack(file)
-    return { theme }
-  },
-  theme: () => {
-    dispatch('theme')
-    return { theme: store.getState().theme }
-  },
-})
-service('builder', {
-  build: ({ code }) => author(code),
-  verify: ({ bundle }) => checkPackage(bundle),
-})
-service('journal', {
-  bookmarks: ({ items }) =>
-    items
-      ? record('bookmarks', { items })
-      : (records().find((r) => r.key === 'bookmarks')?.items ?? []),
-  draft: ({ key, value }) => {
-    if (!key.startsWith('draft/')) throw Error('Invalid draft')
-    return record(key, value)
+registerWorkspace({
+  theme: () => store.getState().theme,
+  toggle: () => dispatch('theme'),
+  canClose: () =>
+    ![...active.values()].some((x) => x.ctx.canClose?.() === false),
+  async restart(theme) {
+    remember(theme)
+    stopAll()
+    for (const x of active.values()) x.api.close()
+    if (durable()) return location.reload()
+    for (const id of active.keys()) dispatch('remove', id)
+    active.clear()
+    bundles.clear()
+    await loadPackages()
+    if (store.getState().theme !== theme) dispatch('theme')
+    else dispatch('focus', -1)
   },
 })
-service('telemetry', {
-  sources: () => (sources ??= source('sources').then(JSON.parse)),
-  watch: stream('telemetry', 'watch', (_, notify) => {
-    const sample = () =>
-      notify({
-        enabled: capture.enabled,
-        windows: windows(),
-        messages: capture.items(),
-        events: broker.events.slice(),
-        instruments: instruments(),
-        grants: broker.grants.map((g) => ({
-          owner: g.owner.id,
-          from: g.from,
-          to: g.to,
-          methods: g.methods,
-          valid: broker.valid(g),
-          id: g.id,
-        })),
-        programs: [...bundles.values()].flatMap((x) => x.programs),
-        packages: [...bundles.values()],
-      })
-    sample()
-    const timer = setInterval(sample, 500) // Inspector's existing refresh cadence
-    return () => clearInterval(timer)
-  }),
-  clear: () => {
-    capture.clear()
-    return {}
-  },
-  toggle: () => {
-    capture.toggle()
-    return { enabled: capture.enabled }
-  },
-})
-service('hypertext', {
-  async open({ path, base }, c) {
-    const call = delegate(c)
-    if (path === 'patch://help/start')
-      return {
-        text: '# PatchOS field guide\n\n[Welcome](patch://workspace/Documents/Welcome.md) · [Applications](patch://apps) · [Programs](patch://programs)\n\n## Create a visual note\n\nDraw in Paint and save Study.png. Open Markdown and insert the picture. Save your note and enter its address here.\n\n    patch://workspace/Documents/Note.md\n\n## Make an instrument\n\nOpen App Studio to edit the example packages. Build and review permissions before playing.',
-      }
-    if (path === 'patch://apps' || path === 'patch://programs')
-      return {
-        plain: true,
-        text:
-          path === 'patch://apps'
-            ? (await call('registry', 'list', {}))
-                .map((a) => a.title)
-                .join('\n')
-            : [...bundles.values()]
-                .flatMap((b) => b.programs)
-                .map((p) => p.name + ' · ' + p.dialect)
-                .join('\n'),
-      }
-    if (/^https?:\/\//i.test(path)) return { external: new URL(path).href }
-    const file = await call('files', 'resolve', {
-      base,
-      path: decodeURIComponent(path.replace(/^patch:\/\/workspace\//, '/')),
-    })
-    if (file.mime.startsWith('image/')) return { image: file }
-    const n = await call('files', 'readText', { id: file.id })
-    return { text: n.text, plain: !n.name.endsWith('.md'), base: n.parent }
-  },
-})
-service('process', {
-  terminate: ({ owner }, c) => {
-    const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
-    if (!targets.length || owner === c.owner.id)
-      throw Error('Select another running process')
-    for (const [id] of targets) release(id, true)
-    return { owner, closed: targets.length }
-  },
-  revoke: ({ id }) => {
-    const g = broker.grants.find((g) => g.id === id)
-    if (!g) throw Error('Grant unavailable')
-    broker.revoke(g)
-    if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
-    return { revoked: id }
+registerBuilder((bundle, install) =>
+  request({ bundle, title: bundle.manifest.title, preview: !install }, install),
+)
+registerNavigation(apps, openByTitle, download)
+supervision({
+  windows,
+  active,
+  bundles,
+  release,
+  launch: (id, input) => {
+    const target = apps().find((a) => a.bundle.manifest.id === id)
+    if (!target) throw Error('Application unavailable')
+    if (requiresApproval(target.bundle)) request(target, false, input)
+    else return manager.open(target, input)
   },
 })
 const manager = desktop({
@@ -271,6 +196,12 @@ function problem(e) {
 function open(app, input?, directory?) {
   return manager.open(app, input, directory).catch(problem)
 }
+function openByTitle(title, input?) {
+  const target = apps().find((a) => a.title === title)
+  if (!target) throw Error('Application unavailable: ' + title)
+  if (requiresApproval(target.bundle)) request(target, false, input)
+  else return open(target, input)
+}
 function close(id) {
   return manager.control('close', id).catch(problem)
 }
@@ -295,14 +226,7 @@ async function release(id, force = false) {
 function allocate(app, input, directory) {
   const bundle = app.bundle,
     m = bundle?.manifest
-  const imports =
-    m?.requires ??
-    Object.entries(app.rights).map(([key, methods]) => ({
-      name: key,
-      source: 'builtin:' + key,
-      rights: methods,
-    }))
-  const api = connect(m?.id ?? app.title, imports)
+  const api = connect(m.id, m.requires)
   api.fault = (message) => {
     problem(message)
     for (const [id, w] of active) if (w.api === api) release(id, true)
@@ -315,6 +239,7 @@ function allocate(app, input, directory) {
       throw e
     }
   }
+  if (m.service) return startService(app, api, directory)
   return {
     app,
     api,
@@ -322,92 +247,10 @@ function allocate(app, input, directory) {
       const id = ++serial,
         win = m?.windows.find((x) => x.name === model.window),
         offset = active.size % 6
-      const ctx: any = {
-        watch: (notify) =>
-          observeStream(api.owner.id, 'files', 'watch', notify, problem),
-        ...(app.mode
-          ? {
-              record: (key, value) =>
-                api.send('journal', 'draft', { key, value }),
-            }
-          : {}),
-        ...(app.rights?.hypertext
-          ? {
-              bookmarks: () => api.send('journal', 'bookmarks', {}),
-              bookmark: (items) => api.send('journal', 'bookmarks', { items }),
-            }
-          : {}),
-        filter,
-        summarize,
-        ...(app.rights?.workspace
-          ? {
-              theme: () => api.send('workspace', 'theme', {}).catch(problem),
-              archive: () => api.send('workspace', 'export', {}),
-              restore: async (file) => {
-                const m = await api.send('workspace', 'restore', { file })
-                remember(m.theme)
-                for (const x of active.values()) x.api.close()
-                if (durable()) location.reload()
-                else {
-                  for (const id of active.keys()) dispatch('remove', id)
-                  active.clear()
-                  bundles.clear()
-                  await loadPackages()
-                  if (store.getState().theme !== m.theme) dispatch('theme')
-                  else dispatch('focus', -1)
-                }
-              },
-            }
-          : {}),
-        ...(app.rights?.graphics
-          ? { attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas) }
-          : {}),
-        Scope,
-        unlock,
-        changes,
-        ...(app.rights?.telemetry
-          ? { sources: () => api.send('telemetry', 'sources', {}) }
-          : {}),
-        compile: (wire, signal, trial) =>
-          api.send('compiler', 'compile', { wire, trial }),
-        mode: app.mode,
-        error: console.error,
-        id,
-        owner: api.owner.id,
-        call: api.send,
-
-        build: (code) => api.send('builder', 'build', { code }),
-        verify: (bundle) => api.send('builder', 'verify', { bundle }),
-        download,
-        close: () => close(id),
-        input,
-        open: (title, input?) => {
-          const target = catalog.find((x) => x.title === title)
-          if (target) open(target, input)
-        },
-        telemetry: (notify) =>
-          observeStream(api.owner.id, 'telemetry', 'watch', notify, problem),
-
-        ...(app.rights?.builder
-          ? {
-              install: (b) => {
-                if (requiresApproval(b)) {
-                  request({ bundle: b, title: b.manifest.title }, true)
-                } else {
-                  manager
-                    .install(b)
-                    .then(({ generation }) =>
-                      open({ bundle: b, title: b.manifest.title, generation }),
-                    )
-                    .catch(problem)
-                }
-              },
-            }
-          : {}),
-      }
-      const renderer = model
-        ? bundle.programs.find((p) => p.name === model.view).dialect
-        : 'React'
+      const ctx = { directory, input }
+      const renderer = bundle.programs.find(
+        (p) => p.name === model.view,
+      ).dialect
       active.set(id, { app, model, api, ctx, renderer })
       const width = Math.min(win?.width ?? app.width ?? 830, innerWidth - 32),
         height = Math.min(win?.height ?? app.height ?? 570, innerHeight - 132)
@@ -429,13 +272,22 @@ function allocate(app, input, directory) {
   }
 }
 async function savePackage(b) {
-  const token = register(await checkPackage(b))
-  try {
-    await persist(b)
-  } catch (e) {
-    alert('Session only · ' + e)
-  }
-  return token
+  const checked = await checkPackage(b)
+  if (checked.manifest.id.startsWith('native:'))
+    throw Error('Reserved application ID')
+  const prior = backgroundRows().find((b) => b.app === checked.manifest.id)
+  const next = checked.manifest.service
+  if (
+    next &&
+    backgroundRows().some(
+      (b) =>
+        b.endpoint === 'service:' + next.name && b.app !== checked.manifest.id,
+    )
+  )
+    throw Error('Service name in use')
+  await persist(checked)
+  if (prior) taskFor(prior.owner)?.api.close()
+  return register(checked)
 }
 function register(b) {
   verify(b)
@@ -445,7 +297,7 @@ function register(b) {
   generations.set(b, ++generation)
   return generation
 }
-let request: (app, install?: boolean) => void
+let request: (app, install?: boolean, input?: any) => void
 function Permission({ app, finish }) {
   const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
   const need = app.bundle.manifest.requires.some(
@@ -458,6 +310,23 @@ function Permission({ app, finish }) {
     <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
+      {app.preview && <p>Temporary preview · No installation</p>}
+      {app.bundle.manifest.service && (
+        <p>
+          Background service · Runs until stopped in System Inspector →
+          Processes. Restarting invalidates existing clients.
+        </p>
+      )}
+      {app.bundle.manifest.requires.some((r) =>
+        ['builtin:process', 'builtin:telemetry', 'builtin:debug'].includes(
+          r.source,
+        ),
+      ) && (
+        <p>
+          <b>System access</b> · Can read application data, trace requests,
+          debug handlers and stop other processes.
+        </p>
+      )}
       {executable(app.bundle) && (
         <p>
           <b>Trusted JavaScript · CTK React</b>
@@ -473,6 +342,22 @@ function Permission({ app, finish }) {
           {r.rights.join(' · ')}
         </p>
       ))}
+      {app.bundle.manifest.requires.some(
+        (r) => r.source === 'builtin:workspace',
+      ) && (
+        <p>
+          <b>Whole workspace</b> · Archive operations include all folders,
+          installed packages and recovery drafts.
+        </p>
+      )}
+      {app.bundle.manifest.requires.some(
+        (r) => r.source === 'builtin:ui' && r.rights.includes('inspect'),
+      ) && (
+        <p>
+          <b>Window inspection</b> · Can read other applications' source and
+          live state.
+        </p>
+      )}
       {need && (
         <label>
           Allow access inside
@@ -512,8 +397,7 @@ class Boundary extends React.Component<any, any> {
   }
 }
 function Window({ w, z }) {
-  const { ctx, app, api, model, session } = active.get(w.id)
-  const Component = app.component
+  const { app, api, session } = active.get(w.id)
   const change = (x) => dispatch('change', { id: w.id, ...x })
   const zoom = () =>
     manager.control('maximize', w.id, { max: !w.max }).catch(problem)
@@ -561,12 +445,12 @@ function Window({ w, z }) {
         <strong>{w.title}</strong>
         <small>#{w.id}</small>
         <i />
-        {app.title !== 'System Inspector' && (
+        {
           <button
             className="source"
             title="View source and IR"
             onClick={() =>
-              ctx.open('System Inspector', {
+              openByTitle('System Inspector', {
                 window: w.id,
                 component: !!session?.element,
                 title: app.title,
@@ -576,7 +460,7 @@ function Window({ w, z }) {
           >
             &lt;/&gt;
           </button>
-        )}
+        }
         <button
           title="Minimize"
           onClick={() => manager.control('minimize', w.id).catch(problem)}
@@ -592,16 +476,13 @@ function Window({ w, z }) {
       </div>
       <div className="content">
         <Boundary>
-          {session?.element ??
-            (model ? (
-              <View
-                snapshot={active.get(w.id).commit}
-                send={(data) => manager.event(w.id, data)}
-                owner={api.owner.id}
-              />
-            ) : (
-              <Component ctx={ctx} />
-            ))}
+          {session?.element ?? (
+            <View
+              snapshot={active.get(w.id).commit}
+              send={(data) => manager.event(w.id, data)}
+              owner={api.owner.id}
+            />
+          )}
         </Boundary>
       </div>
     </section>
@@ -610,15 +491,15 @@ function Window({ w, z }) {
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
   const [pending, ask] = useState<any>()
-  request = (app, install = false) => ask({ app, install })
+  request = (app, install = false, input) => ask({ app, install, input })
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
   warnUser = warn
-  const listed = apps()
+  const listed = apps().filter((a) => !a.bundle.manifest.service)
   const launch = (a, input?) => {
     try {
-      if (requiresApproval(a.bundle)) request(a)
+      if (requiresApproval(a.bundle)) request(a, false, input)
       else open(a, input)
       show(false)
       warn('')
@@ -679,7 +560,7 @@ function Desktop() {
                 )
                   void unlock()
                 const launch = ({ generation } = pending.app) =>
-                  open({ ...pending.app, generation }, undefined, dir)
+                  open({ ...pending.app, generation }, pending.input, dir)
                 if (pending.install)
                   manager
                     .install(pending.app.bundle)
@@ -695,6 +576,19 @@ function Desktop() {
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>
+          {shippedStudio && bundles.get('local.builder') !== shippedStudio && (
+            <button
+              onClick={() =>
+                launch({
+                  title: 'App Studio',
+                  bundle: shippedStudio,
+                  preview: true,
+                })
+              }
+            >
+              Bundled App Studio
+            </button>
+          )}
           {listed.map((a, i) => (
             <button key={i} onClick={() => launch(a)} title={a.description}>
               <Icon name={a.title} />
@@ -738,7 +632,13 @@ function start() {
 }
 async function loadPackages() {
   const list = await Promise.allSettled(
-    Object.values(examples).map((code) => author(code)),
+    Object.entries(examples).map(async ([title, code]) => {
+      const bundle = await author(code, exampleFiles[title])
+      if (title === 'App Studio') shippedStudio = bundle
+      if (Object.hasOwn(desktopApps, title) || title === 'Picture Summary')
+        desktopTools.add(bundle)
+      return bundle
+    }),
   )
   for (const r of list)
     if (r.status === 'fulfilled') {
@@ -753,4 +653,13 @@ async function loadPackages() {
     }
   }
 }
-mount().then(loadPackages).catch(console.error).finally(start)
+mount()
+  .then(loadPackages)
+  .then(() => {
+    const pictures = apps().find(
+      (a) => a.bundle.manifest.id === 'local.pictures',
+    )
+    if (pictures && shipped.has(pictures.bundle)) return open(pictures)
+  })
+  .catch(console.error)
+  .finally(start)

@@ -1,5 +1,5 @@
-import { broker, service } from './runtime'
-import { startReact } from './ReactSession'
+import { broker, service, expose } from './runtime'
+import { startProgram } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
 import { requireThat as check } from '../os/kernel'
@@ -29,13 +29,21 @@ export function desktop({
       const generation = await install(bundle)
       return { id: bundle.manifest.id, generation }
     },
-    programs: ({ dialect }) =>
-      apps().flatMap(
+    programs: ({ dialect }) => {
+      check(
+        dialect === 'brush/1' || dialect === 'pipe/1',
+        'Expected a brush or pipeline',
+      )
+      return apps().flatMap(
         (a) => a.bundle?.programs.filter((p) => p.dialect === dialect) ?? [],
-      ),
+      )
+    },
     list: () => apps().map((a) => ({ id: key(a), title: a.title })),
-    async launch({ appId, input, directory, generation }, c) {
-      const app = resolve(appId)
+    async launch({ appId, input, directory, generation, preview }, c) {
+      // Only the shell has this grant. A reviewed preview bypasses installation.
+      const app = preview
+        ? { bundle: preview, title: preview.manifest.title }
+        : resolve(appId)
       check(app, 'Application unavailable')
       check(app.generation === generation, 'Package changed. Launch it again.')
       const proc = allocate(app, input, directory)
@@ -43,11 +51,11 @@ export function desktop({
       pending.set(owner, proc)
       const ids: number[] = []
       try {
-        for (const model of app.bundle?.models ?? [null]) {
+        for (const model of app.bundle.models) {
           const r = await broker.send(
             desktopGrant,
             'openWindow',
-            { owner, window: model?.window ?? 'main' },
+            { owner, window: model.window },
             c,
           )
           ids.push(r.id)
@@ -66,32 +74,30 @@ export function desktop({
     async openWindow({ owner, window }, c) {
       const proc = pending.get(owner)
       check(proc, 'No launch in progress')
-      const model = proc.app.bundle?.models.find((m) => m.window === window)
-      check(!proc.app.bundle || model, 'Undeclared window')
+      const model = proc.app.bundle.models.find((m) => m.window === window)
+      check(model, 'Undeclared window')
       const spec = proc.create(model)
       const w = entry(spec.id)
       try {
-        if (model) {
-          const view = w.app.bundle.programs.find((p) => p.name === model.view)
-          const js = view.dialect === 'ctk-js/1'
-          if (!js)
-            w.event = broker.grant(
-              proc.api.owner,
-              proc.app.bundle.manifest.id,
-              'ui',
-              ['event'],
-            )
-          await broker.send(
-            uiGrant,
-            'mount',
-            {
-              id: spec.id,
-              program: model.view,
-              ...(js ? { executable: view } : {}),
-            },
-            c,
+        const view = w.app.bundle.programs.find((p) => p.name === model.view)
+        const js = view.dialect === 'ctk-js/1'
+        if (!js)
+          w.event = broker.grant(
+            proc.api.owner,
+            proc.app.bundle.manifest.id,
+            'ui',
+            ['event'],
           )
-        }
+        await broker.send(
+          uiGrant,
+          'mount',
+          {
+            id: spec.id,
+            program: model.view,
+            ...(js ? { executable: view } : {}),
+          },
+          c,
+        )
         c.signal.throwIfAborted()
         dispatch('open', spec)
         w.visible = true
@@ -143,11 +149,16 @@ export function desktop({
           JSON.stringify(executable) === JSON.stringify(bound),
           'Executable differs from bound window',
         )
-        w.session = startReact({
+        w.session = startProgram({
           executable,
           bundle,
           input: w.ctx.input,
+          directory: w.ctx.directory,
+          lifecycle: w.ctx,
           api: w.api,
+          changed: (asyncRevision) => {
+            if (w.visible) dispatch('change', { id, asyncRevision })
+          },
         })
       } else
         w.session = await startProcess(
@@ -176,8 +187,10 @@ export function desktop({
       }
     },
   })
+  expose('registry', 'programs')
+  expose('ui', 'list', 'inspect')
   function key(a) {
-    return a.bundle?.manifest.id ?? 'native:' + a.title
+    return a.bundle.manifest.id
   }
   registryGrant = broker.grant(shell, 'launcher', 'registry', [
     'list',
@@ -201,6 +214,7 @@ export function desktop({
     open: (app, input?, directory?) =>
       broker.send(registryGrant, 'launch', {
         appId: key(app),
+        ...(app.preview ? { preview: app.bundle } : {}),
         generation: app.generation,
         input,
         directory,

@@ -1,23 +1,19 @@
-import { bytecodeListing } from '../../bytecode'
+import { bytecodeListing, type BytecodeDetail } from '../../bytecode'
 // Trusted, read-only printers. No program from a package is evaluated here.
-export type Line = {
+export type Line = Omit<BytecodeDetail, 'section'> & {
   text: string
   id?: number
   type?: string
   inputs?: number[]
-  origin?: { where: string; text: string }
 }
 export type Section = {
   name: string
   dialect: string
   path: string
+  fn?: string
   lines: Line[]
 }
-type Emit = (
-  line: string,
-  indent?: number,
-  detail?: { section?: string; origin?: Line['origin'] },
-) => void
+type Emit = (line: string, indent?: number, detail?: BytecodeDetail) => void
 type Printer = (wire: any, emit: Emit) => void
 const literal = (v: any) => JSON.stringify(v) ?? 'undefined'
 const key = (v: string) => (/^[a-zA-Z_$][\w$]*$/.test(v) ? v : literal(v))
@@ -326,11 +322,30 @@ export function presentations(value: any): Section[] {
         ]
         for (const block of fn.blocks) {
           lines.push({ text: '  ' + block.name + ':' })
-          for (const line of block.lines)
-            lines.push({ text: '    ' + line.text, origin: line.origin })
+          for (const line of block.lines) {
+            const where = line.origin?.where
+            const prefix = fn.name + '@'
+            lines.push({
+              text: '    ' + line.text,
+              origin: line.origin,
+              id: line.id ?? undefined,
+              inputs: line.inputs,
+              closure: line.closure,
+              binding: line.binding,
+              offset: where?.startsWith(prefix)
+                ? Number(where.slice(prefix.length))
+                : undefined,
+            })
+          }
         }
         lines.push({ text: '}' })
-        sections.push({ name: fn.name, dialect: 'ign', path, lines })
+        sections.push({
+          name: fn.name,
+          fn: fn.name,
+          dialect: 'ign',
+          path,
+          lines,
+        })
       }
     } else if (x.verified && Array.isArray(x.graphs)) {
       for (const g of x.graphs)
@@ -365,17 +380,18 @@ export function presentations(value: any): Section[] {
       const wire = rawPulse ? x : x.wire
       const name = x.name ?? (rawPulse ? 'Pulse' : dialect.split('/')[0])
       let section: Section = { path, dialect, name, lines: [] }
-      const out: Emit = (text, d = 0, detail) => {
-        if (detail?.section) {
+      const out: Emit = (text, d = 0, { section: fn, ...detail } = {}) => {
+        if (fn) {
           if (section.lines.length && section.name !== name) {
             sections.push(section)
             section = { path, dialect, name, lines: [] }
           }
-          section.name = name + ' / ' + detail.section
+          section.name = name + ' / ' + fn
+          section.fn = fn
         }
         section.lines.push({
           text: '  '.repeat(d) + text,
-          origin: detail?.origin,
+          ...detail,
         })
       }
       if (x.origin) out('// ' + x.origin + (x.version ? ' · ' + x.version : ''))
@@ -400,10 +416,15 @@ export function presentations(value: any): Section[] {
           s.lines.some(
             (l) =>
               typeof l.text !== 'string' ||
+              (l.closure !== undefined && typeof l.closure !== 'string') ||
+              (l.binding !== undefined && typeof l.binding !== 'string') ||
+              (l.inputs !== undefined && !Array.isArray(l.inputs)) ||
               (l.type !== undefined && typeof l.type !== 'string') ||
               (l.origin &&
                 (typeof l.origin.where !== 'string' ||
-                  typeof l.origin.text !== 'string')),
+                  typeof l.origin.text !== 'string' ||
+                  (l.origin.line !== undefined &&
+                    !Number.isInteger(l.origin.line)))),
           ),
       )
     )

@@ -1,3 +1,4 @@
+import { expressionKind } from './runtime'
 import { tk } from '@go-go-golems/compiler-toolkit'
 import { acyclicTypedSSA } from '../pulse/src/ctk-validation.mjs'
 
@@ -44,7 +45,7 @@ export function analyze(bundle, model) {
             throw Error(name + ' · ' + x.$ + ' needs two numbers')
           return emit(x.$, 'number', inputs)
         }
-        return emit('dynamic', 'dynamic', inputs, {
+        return emit('dynamic', expressionKind(x.$), inputs, {
           operation: x.$ ?? 'collection',
         })
       }
@@ -59,9 +60,22 @@ export function analyze(bundle, model) {
               !['u32', 'f32', 'f64', 'number', 'dynamic'].includes(rhs.type)
             )
               throw Error(name + ' · ' + x + ' expects ' + type)
+            const expected = type === 'bool' ? 'boolean' : type
+            if (
+              ['string', 'boolean'].includes(expected) &&
+              rhs.type !== 'dynamic' &&
+              rhs.type !== expected &&
+              rhs.type !== type
+            )
+              throw Error(name + ' · ' + x + ' expects ' + type)
             emit('write', type, [rhs], { field: x })
           } else if (op === 'if' || op === 'ifSome') {
-            visit(x)
+            const test = visit(x)
+            if (
+              op === 'if' &&
+              !['bool', 'boolean', 'dynamic'].includes(test.type)
+            )
+              throw Error(name + ' · expected boolean condition')
             statements(y)
             statements(z)
           } else if (op === 'repeat' || op === 'each') {

@@ -1,5 +1,8 @@
 // The authoring surface constructs JSON. No callback is retained by the host.
 import * as wire from '../pulse/programs.mjs'
+
+// Apply the same byte budget to compact JSON on disk and during verification.
+export const packageBytes = 2 * 1024 * 1024
 const constructors = (names: string, make: Function) =>
   Object.fromEntries(
     names.split(' ').map((n) => [n, (...args) => make(n, ...args)]),
@@ -234,9 +237,26 @@ export function app(id) {
       bundle.programs.push({ ...(p.build ? p.build() : p), name })
       return api
     },
-    react(window, jsx) {
+    debug() {
+      bundle.manifest.debug = true
+      return api
+    },
+    service(name, { entry, files, methods }) {
+      const program = '@' + name + '/service'
+      bundle.manifest.service = { name, methods, program }
+      bundle.manifest.background = true
+      return api.program(program, {
+        dialect: 'ctk-js/1',
+        wire: { entry, files },
+      })
+    },
+    react(window, source) {
       const view = '@' + window + '/react'
-      api.program(view, { dialect: 'ctk-js/1', wire: { jsx } })
+      const wire =
+        typeof source === 'string'
+          ? { jsx: source }
+          : { entry: source.entry, files: source.files }
+      api.program(view, { dialect: 'ctk-js/1', wire })
       bundle.models.push({ window, view })
       return api
     },

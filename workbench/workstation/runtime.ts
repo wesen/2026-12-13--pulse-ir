@@ -1,6 +1,7 @@
+import { integer } from '../os/language'
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
-import { widgets } from './sdk'
+import { widgets, packageBytes } from './sdk'
 let actionRoot = 0
 export function newTurn(owner, signal = new AbortController().signal) {
   return {
@@ -68,7 +69,19 @@ export function observeStream(owner, service, method, notify, report) {
     stop?.()
   }
 }
-export const guestServices = new Set(['dialogs', 'echo'])
+// Only the methods exposed here may be requested by an application manifest.
+const publicMethods = new Map<string, Set<string>>()
+export function expose(name: string, ...methods: string[]) {
+  const registered = services.get(name)
+  check(
+    registered && methods.every((m) => Object.hasOwn(registered, m)),
+    'Unknown service method',
+  )
+  publicMethods.set(
+    name,
+    new Set(methods.length ? methods : Object.keys(registered)),
+  )
+}
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
 export function service(name: string, methods: Record<string, Function>) {
@@ -97,6 +110,8 @@ service('echo', {
 service('dialogs', {
   confirm: (x) => ({ confirmed: confirm(String(x.message)) }),
 })
+expose('echo')
+expose('dialogs')
 const clients = new Map<number, any>()
 export function delegate(c) {
   const send = clients.get(c.owner.id)
@@ -107,12 +122,20 @@ export function connect(label: string, imports: any[]) {
   const owner = broker.owner(label)
   const cleanup = new Set<() => void>()
   dispose.set(owner.id, cleanup)
-  const grants = new Map(
-    imports.map(({ name, source, rights }) => [
-      name,
-      broker.grant(owner, label, source.replace('builtin:', ''), rights),
-    ]),
-  )
+  const grants = new Map<string, ReturnType<typeof broker.grant>>()
+  try {
+    for (const { name, source, rights } of imports) {
+      if (source.startsWith('service:') && !broker.available(source)) continue
+      grants.set(
+        name,
+        broker.grant(owner, label, source.replace(/^builtin:/, ''), rights),
+      )
+    }
+  } catch (e) {
+    broker.destroy(owner)
+    dispose.delete(owner.id)
+    throw e
+  }
   const close = () => {
     if (!owner.live) return
     broker.destroy(owner)
@@ -141,17 +164,41 @@ export function connect(label: string, imports: any[]) {
     send,
   }
 }
-export async function author(code) {
-  check(code.length <= policy.wire, 'Source too large')
+export function projectFiles(bundle) {
+  const files: Record<string, string> = Object.create(null)
+  for (const program of bundle.programs) {
+    if (program.dialect !== 'ctk-js/1') continue
+    for (const [path, text] of Object.entries(program.wire.files ?? {})) {
+      check(
+        typeof text === 'string' &&
+          (!Object.hasOwn(files, path) || files[path] === text),
+        'Conflicting module ' + path,
+      )
+      files[path] = text
+    }
+  }
+  return files
+}
+export async function author(code, files: Record<string, string> = {}) {
+  check(
+    size({ code, files }) <= packageBytes,
+    'Source exceeds 2 MiB package budget',
+  )
   const worker = await spawn(
     'builder',
-    '\nself.author((PatchSDK,publish)=>{\n' + code + '\n})',
+    '\nself.author((PatchSDK,publish,files)=>{\n' + code + '\n})',
   )
   let bundle
   try {
-    bundle = { ...(await call(worker, null)), source: code }
+    bundle = { ...(await call(worker, files)), source: code }
   } finally {
     worker.terminate()
+  }
+  if (Object.keys(files).length) {
+    const included = projectFiles(bundle)
+    for (const [path, text] of Object.entries(files))
+      check(included[path] === text, 'Add ' + path + ' to a named module entry')
+    bundle.project = true
   }
   await compileWindows(bundle)
   return verify(bundle)
@@ -165,15 +212,37 @@ export async function checkPackage(bundle) {
   await compileWindows(bundle, true)
   return bundle
 }
+export function componentSource(wire) {
+  if (wire.entry !== undefined) {
+    check(
+      typeof wire.entry === 'string' &&
+        wire.files &&
+        typeof wire.files === 'object' &&
+        !Array.isArray(wire.files),
+      'Expected JSX entry and source files',
+    )
+    return { entry: wire.entry, files: wire.files }
+  }
+  check(typeof wire.jsx === 'string', 'Expected JSX source')
+  return wire.jsx
+}
+
 async function compileWindows(bundle, compare = false) {
   const components = bundle.programs.filter((p) => p.dialect === 'ctk-js/1')
   if (!components.length) return
-  check(size(bundle) <= 2097152, 'Package too large')
+  check(size(bundle) <= packageBytes, 'Package too large')
   const compiler = await spawn('jsx')
   try {
     for (const p of components) {
-      check(typeof p.wire.jsx === 'string', 'Expected JSX source')
-      const wire = await call(compiler, p.wire.jsx)
+      const wire = await call(compiler, {
+        source: componentSource(p.wire),
+        debug: bundle.manifest.debug === true,
+      })
+      if (wire.diagnostic)
+        throw Object.assign(
+          Error(wire.diagnostic.file + ' · ' + wire.diagnostic.message),
+          { diagnostic: wire.diagnostic },
+        )
       if (compare)
         check(
           JSON.stringify(wire) === JSON.stringify(p.wire),
@@ -323,9 +392,134 @@ const stateOK = (s, v) =>
     valid({ kind: 'record', args: [s.fields] }, v) && size(v) <= limit,
     'State schema mismatch',
   )
+// Only assign a concrete result kind when it follows from the operation.
+// Inputs read from a message or an arbitrary record still need runtime checks.
+export function expressionKind(op: string) {
+  if (
+    [
+      'eq',
+      'gt',
+      'lt',
+      'lte',
+      'gte',
+      'not',
+      'contains',
+      'startsWith',
+      'endsWith',
+    ].includes(op)
+  )
+    return 'boolean'
+  if (['formatInt', 'lower', 'trimEnd', 'json', 'join'].includes(op))
+    return 'string'
+  if (
+    [
+      'length',
+      'abs',
+      'sqrt',
+      'clamp',
+      'toF32',
+      'satAdd',
+      'max',
+      'min',
+      'sub',
+      'mul',
+      'div',
+      'mod',
+    ].includes(op)
+  )
+    return 'number'
+  return 'dynamic'
+}
+export function verifyPipeline(plan) {
+  const { source, imports, limits, stages, max } = plan.wire
+  const directory = imports.find((r) => r.name === source.alias)
+  check(
+    plan.dialect === 'pipe/1' &&
+      directory?.schema.kind === 'cap' &&
+      directory.schema.args[0] === 'directory/1' &&
+      source.method === 'list' &&
+      directory.rights.includes('list'),
+    'Expected directory pages',
+  )
+  const maxRows = integer(limits.maxRows, 1, 10000)
+  const maxCalls = integer(limits.maxRequests, 1, 100)
+  integer(source.args.limit, 1, 100)
+  integer(max, 1, maxRows)
+  integer(limits.maxBytes, 1, limit)
+  function visit(expr) {
+    if (!expr || typeof expr !== 'object') return typeof expr
+    if (!expr.$) {
+      Object.values(expr).forEach(visit)
+      return 'record'
+    }
+    if (expr.$ === 'item' && expr.args[0] === 0) return 'dynamic'
+    check(
+      Object.hasOwn(functions, expr.$) || expr.$ === 'choose',
+      'Unknown pipeline expression',
+    )
+    expr.args.forEach(visit)
+    return expressionKind(expr.$)
+  }
+  for (const stage of stages) {
+    if (stage.op === 'take') {
+      integer(stage.n, 0, maxRows)
+      continue
+    }
+    check(
+      ['filter', 'map'].includes(stage.op) ||
+        (stage.op === 'call' &&
+          stage.alias === source.alias &&
+          stage.method === 'readText' &&
+          directory.rights.includes(stage.method)),
+      'Unsupported pipeline stage',
+    )
+    const kind = visit(stage.expr)
+    if (stage.op === 'filter')
+      check(['boolean', 'dynamic'].includes(kind), 'Expected predicate')
+  }
+  return { maxRows, maxCalls }
+}
+
+// Prove a direct atProven read against the declared fixed-size array and
+// the enclosing repeat's maximum. Computed indices use checked at instead.
+export function verifyScoreIndices(program) {
+  const input = new Map<string, any>(
+    (program.params ?? []).map((p) => [p.key, p.type]),
+  )
+  function walk(v, bounds: Map<number, number>) {
+    if (!v || typeof v !== 'object') return
+    if (v.$ === 'atProven') {
+      const [source, index] = v.args
+      const schema = source?.$ === 'param' && input.get(source.args[0])
+      const bound =
+        index?.$ === 'index'
+          ? bounds.get(index.args[0])
+          : Number.isInteger(index) && index >= 0
+            ? index + 1
+            : undefined
+      check(
+        schema?.kind === 'array' &&
+          bound !== undefined &&
+          bound <= schema.args[1],
+        'Unproven score index',
+      )
+    }
+    if (Array.isArray(v) && v[0] === 'repeat') {
+      const [, n, max, body, id] = v
+      check(
+        Number.isInteger(max) && max >= 0 && max <= policy.work,
+        'Invalid score repeat',
+      )
+      walk(n, bounds)
+      walk(body, new Map(bounds).set(id, max))
+    } else for (const child of Object.values(v)) walk(child, bounds)
+  }
+  walk(program.wire.code, new Map())
+}
+
 export function verify(bundle) {
   check(
-    bundle?.format === 'patchos.app/1' && size(bundle) <= 2097152,
+    bundle?.format === 'patchos.app/1' && size(bundle) <= packageBytes,
     'Expected bounded patchos.app/1',
   )
   const { manifest: m, models, programs } = bundle
@@ -344,7 +538,7 @@ export function verify(bundle) {
       Array.isArray(programs) &&
       typeof m.title === 'string' &&
       Array.isArray(models) &&
-      models.length &&
+      (m.service ? !models.length && m.background === true : models.length) &&
       models.length === m.windows.length,
     'Invalid manifest',
   )
@@ -359,14 +553,21 @@ export function verify(bundle) {
   unique(programs.map((x) => x.name))
   unique(models.map((x) => x.window))
   for (const r of m.requires) {
+    if (r.source.startsWith('service:')) {
+      check(
+        safe(r.source.slice(8)) && Array.isArray(r.rights) && r.rights.length,
+        'Invalid service import',
+      )
+      unique(r.rights)
+      continue
+    }
     const key = r.source.replace('builtin:', '')
-    check(guestServices.has(key), 'No public import for ' + key)
-    const svc = services.get(key)
+    const allowed = publicMethods.get(key)
+    check(allowed, 'No public import for ' + key)
     check(
       r.source.startsWith('builtin:') &&
-        svc &&
         Array.isArray(r.rights) &&
-        r.rights.every((k) => Object.hasOwn(svc, k)),
+        r.rights.every((k) => allowed.has(k)),
       'Unknown service rights',
     )
   }
@@ -387,9 +588,27 @@ export function verify(bundle) {
         'ctk-js',
       ].includes(p.dialect.split('/')[0]) &&
         p.dialect.endsWith('/1') &&
-        size(p.wire) <= policy.wire,
+        // CTK executables include source, positions and decoded instructions.
+        // The package budget above already covers their full serialized size.
+        (p.dialect === 'ctk-js/1' || size(p.wire) <= policy.wire),
       'Unknown or oversized program',
     )
+  for (const p of programs) if (p.dialect === 'score/1') verifyScoreIndices(p)
+  for (const p of programs) if (p.dialect === 'pipe/1') verifyPipeline(p)
+  if (m.service) {
+    const { name, methods, program } = m.service
+    const p = byName.get(program)
+    check(
+      safe(name) &&
+        Array.isArray(methods) &&
+        methods.length &&
+        p?.dialect === 'ctk-js/1' &&
+        p.wire.entry &&
+        p.wire.files[p.wire.entry],
+      'Invalid service entry',
+    )
+    unique(methods)
+  }
   for (const model of models) {
     check(
       m.windows.some((w) => w.name === model.window),
@@ -658,4 +877,4 @@ service('clipboard', {
     return {}
   },
 })
-guestServices.add('clipboard')
+expose('clipboard')

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "e495e3ae6c372c42a67d417dec783b227a85cb1b4b0b4bcd5e3bb1e523ba1db4",
+  "request": {
+    "ticket": "PATCHOS-015",
+    "status": "archived",
+    "intent": "",
+    "entry": "Superseded by PATCHOS-020 through 027. The current SDK launches an independently defined application, carries streams and grants and checks known Action result kinds (a68f9c5). Dynamic input checks remain at runtime. The original comprehensive type and adapter review and independent developer acceptance were not performed. The remaining box is intentionally open."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-25cab2c528e92ef944906d3759696eee",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:25.08425873Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "f2d2519d84b3b290a35297ffe155ba3f17789641b4cabeed137980d136aefd08",
+      "index.md": "83cc70f2098597f35818a66671e4ab98ea034f106520c91ec9d0185a3292bd1b"
+    },
+    "after": {
+      "changelog.md": "187f52abf45062e2b6d53bac2581dcb3fd8c6c157d402accff8e998e593ef65b",
+      "index.md": "12543b26da678e03ec5142ff8f82a2792d9e280d7459499d60a2007f3b24cd17"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "f2d2519d84b3b290a35297ffe155ba3f17789641b4cabeed137980d136aefd08",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKUGxhbm5lZCBVSS0wMSwgVUktMDIgYW5kIHdyb3RlIHRoZSBpbnRlcm4gaGFuZG9mZi4KCiMjIDIwMjYtMTItMTIKCk9LOiB1cGxvYWRlZCBQQVRDSE9TLTAxNSAtIERlc2t0b3AgYW5kIGFwcGxpY2F0aW9uIHJ1bnRpbWUucGRmIC0+IC9haS8yMDI2LzEyLzEyL1BhdGNoT1MgV29ya3N0YXRpb24KCiMjIDIwMjYtMTItMTIKCkNocm9tZSAxMzggb2ZmbGluZSByYW4gdHdvIGNvdW50ZXJzLCBhbiBpbnZlbnRvcnkgYW5kIEFwcCBTdHVkaW8uIEFkZGluZyBQaWFubyBhbmQgYWNjZXB0aW5nIHJlbW92YWwgd29ya2VkLCBhbmQgYXV0aG9yIHdvcmtlcnMgcmV0dXJuZWQgdG8gemVyby4gcG5wbSBjaGVjazp3b3Jrc3RhdGlvbiBhbmQgdHlwZWNoZWNrIHBhc3NlZC4KCiMjIDIwMjYtMTItMTIKClN1cGVyc2VkZWQgYnkgUEFUQ0hPUy0wMjAgdGhyb3VnaCAwMjcuIFRoZSBjdXJyZW50IFNESyBsYXVuY2hlcyBhbiBpbmRlcGVuZGVudGx5IGRlZmluZWQgYXBwbGljYXRpb24sIGNhcnJpZXMgc3RyZWFtcyBhbmQgZ3JhbnRzIGFuZCBjaGVja3Mga25vd24gQWN0aW9uIHJlc3VsdCBraW5kcyAoYTY4ZjljNSkuIER5bmFtaWMgaW5wdXQgY2hlY2tzIHJlbWFpbiBhdCBydW50aW1lLiBUaGUgb3JpZ2luYWwgY29tcHJlaGVuc2l2ZSB0eXBlIGFuZCBhZGFwdGVyIHJldmlldyBhbmQgaW5kZXBlbmRlbnQgZGV2ZWxvcGVyIGFjY2VwdGFuY2Ugd2VyZSBub3QgcGVyZm9ybWVkLiBUaGUgcmVtYWluaW5nIGJveCBpcyBpbnRlbnRpb25hbGx5IG9wZW4uCg=="
+    },
+    {
+      "path": "index.md",
+      "before": "83cc70f2098597f35818a66671e4ab98ea034f106520c91ec9d0185a3292bd1b",
+      "after": "LS0tClRpdGxlOiBEZXNrdG9wIGFuZCBhcHBsaWNhdGlvbiBydW50aW1lClRpY2tldDogUEFUQ0hPUy0wMTUKU3RhdHVzOiBhcmNoaXZlZApUb3BpY3M6CiAgICAtIHB1bHNlCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOiBbXQpFeHRlcm5hbFNvdXJjZXM6IFtdClN1bW1hcnk6ICIiCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTEyVDIyOjMwOjI1LjA4NDIwNzc5MS0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBEZXNrdG9wIGFuZCBhcHBsaWNhdGlvbiBydW50aW1lCgpJbnN0YWxsIGEgbmV3IGFwcCB1c2luZyBvbmx5IHRoZSBwdWJsaWMgU0RLLiBSdW4gbXVsdGlwbGUgd2luZG93cywgYWN0aW9ucyBhbmQgcmV2b2NhYmxlIHNlcnZpY2UgY2FsbHMuCgpbR3VpZGVdKGRlc2lnbi1kb2MvMDEtaW50ZXJuLWd1aWRlLXRvLWRlc2t0b3AtYW5kLWFwcGxpY2F0aW9uLXJ1bnRpbWUubWQpIMK3IFtEaWFyeV0ocmVmZXJlbmNlLzAxLWRpYXJ5Lm1kKSDCtyBbVGFza3NdKHRhc2tzLm1kKSDCtyBbSGFuZGJvb2tdKC4uL1BBVENIT1MtMDE0LS1wYXRjaG9zLXdvcmtzdGF0aW9uLXYzL3NvdXJjZXMvcGF0Y2hvcy13b3Jrc3RhdGlvbi5tZCkK"
+    }
+  ]
+}

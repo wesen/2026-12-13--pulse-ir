@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "6cb5d954135c1e92e214e8725d022d62425b9fc05d0c6c7cfa66efe59e8cde4d",
+  "request": {
+    "ticket": "PATCHOS-018",
+    "status": "complete",
+    "intent": "",
+    "entry": "The audio stream uses owner-bound scope subscriptions and disposal. a68f9c5 checks direct loop indices against fixed input arrays and compares the generated event to a one-note A4 timing and frequency fixture. PATCHOS-027 checked Stop during startup and a subsequent complete play/stop cycle. The fixture tests scheduled events, not physical audio output."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-73e7932a61bb6b6eefdbd279f56181e3",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:25.421395253Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "b3bd4af492e740e360720b0576e720930835256d29da13cc26877e3db262f641",
+      "index.md": "c84d74f4684fa3b97401a1ffe8ad362395ced5b6bff61756be8df3a2b1bc4949"
+    },
+    "after": {
+      "changelog.md": "1064d02ef296dcdd5f1c7c7944e2af4f935b7612d2be0053e87fb7025c9df615",
+      "index.md": "6bb3344ac5239a9d1cbf33e5b1da37064fe1b72c8d69c771438b49f07ece2bae"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "b3bd4af492e740e360720b0576e720930835256d29da13cc26877e3db262f641",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKUGxhbm5lZCBVSS0wMywgQVVESU8tMDEsIEFVRElPLTAyIGFuZCB3cm90ZSB0aGUgaW50ZXJuIGhhbmRvZmYuCgojIyAyMDI2LTEyLTEyCgpPSzogdXBsb2FkZWQgUEFUQ0hPUy0wMTggLSBQcm9ncmFtbWFibGUgaW5zdHJ1bWVudHMgYW5kIGF1ZGlvLnBkZiAtPiAvYWkvMjAyNi8xMi8xMi9QYXRjaE9TIFdvcmtzdGF0aW9uCgojIyAyMDI2LTEyLTEyCgpPZmZsaW5lIENocm9tZSBlZGl0ZWQgYSBwaXRjaCwgZ2F0ZSBhbmQgd2F2ZWZvcm0sIG1lYXN1cmVkIHBlYWsgMC4zNDIgYXQgNDgwMDAgSHogdGhyb3VnaCAxODAgYnl0ZXMgb2YgV2FzbSBhZnRlciAyNCB3b3JrbGV0IGJsb2NrcywgbW92ZWQgVG9uZSBhbmQgdmVyaWZpZWQgU3RvcCBkdXJpbmcgcHJlcGFyYXRpb24gcmV0dXJuZWQgaWRsZS4KCiMjIDIwMjYtMTItMTIKClN5bnRoIFN0dWRpbyBub3cgc3VwcGxpZXMgaXRzIG93biB3YXZlZm9ybSBnZW9tZXRyeSBhcyBGcmFtZSBJUi4KCiMjIDIwMjYtMTItMTIKClRoZSBhdWRpbyBzdHJlYW0gdXNlcyBvd25lci1ib3VuZCBzY29wZSBzdWJzY3JpcHRpb25zIGFuZCBkaXNwb3NhbC4gYTY4ZjljNSBjaGVja3MgZGlyZWN0IGxvb3AgaW5kaWNlcyBhZ2FpbnN0IGZpeGVkIGlucHV0IGFycmF5cyBhbmQgY29tcGFyZXMgdGhlIGdlbmVyYXRlZCBldmVudCB0byBhIG9uZS1ub3RlIEE0IHRpbWluZyBhbmQgZnJlcXVlbmN5IGZpeHR1cmUuIFBBVENIT1MtMDI3IGNoZWNrZWQgU3RvcCBkdXJpbmcgc3RhcnR1cCBhbmQgYSBzdWJzZXF1ZW50IGNvbXBsZXRlIHBsYXkvc3RvcCBjeWNsZS4gVGhlIGZpeHR1cmUgdGVzdHMgc2NoZWR1bGVkIGV2ZW50cywgbm90IHBoeXNpY2FsIGF1ZGlvIG91dHB1dC4K"
+    },
+    {
+      "path": "index.md",
+      "before": "c84d74f4684fa3b97401a1ffe8ad362395ced5b6bff61756be8df3a2b1bc4949",
+      "after": "LS0tClRpdGxlOiBQcm9ncmFtbWFibGUgaW5zdHJ1bWVudHMgYW5kIGF1ZGlvClRpY2tldDogUEFUQ0hPUy0wMTgKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHB1bHNlCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOiBbXQpFeHRlcm5hbFNvdXJjZXM6IFtdClN1bW1hcnk6ICIiCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTEyVDIyOjMwOjI1LjQyMTMzNTQ4Mi0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBQcm9ncmFtbWFibGUgaW5zdHJ1bWVudHMgYW5kIGF1ZGlvCgpDb21wb3NlIHRoZSBzZXF1ZW5jZXIgdXNpbmcgb3JkaW5hcnkgVmlldyBhbmQgQWN0aW9uLiBSdW4gU2NvcmUgYW5kIHZlcmlmaWVkIFB1bHNlIHdpdGggbGlmZWN5Y2xlIGNvbnRyb2xzLgoKW0d1aWRlXShkZXNpZ24tZG9jLzAxLWludGVybi1ndWlkZS10by1wcm9ncmFtbWFibGUtaW5zdHJ1bWVudHMtYW5kLWF1ZGlvLm1kKSDCtyBbRGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkgwrcgW1Rhc2tzXSh0YXNrcy5tZCkgwrcgW0hhbmRib29rXSguLi9QQVRDSE9TLTAxNC0tcGF0Y2hvcy13b3Jrc3RhdGlvbi12My9zb3VyY2VzL3BhdGNob3Mtd29ya3N0YXRpb24ubWQpCg=="
+    }
+  ]
+}

@@ -19,3 +19,7 @@ Chrome compiled a 180 B module, measured 2.28 ms offline per second, profiled th
 ## 2026-12-12
 
 Packed application sources and added opt-in request capture, YAML views, changes and a delegated compiler call.
+
+## 2026-12-12
+
+Superseded by PATCHOS-020 through 027. a68f9c5 checks directory imports, method rights, expressions and budgets before reading pipeline pages. The release exercised the Pictures pipeline, background service, offline transfer, captured compiler input and public Slop app. The original exhaustive handbook acceptance exercise remains unperformed.

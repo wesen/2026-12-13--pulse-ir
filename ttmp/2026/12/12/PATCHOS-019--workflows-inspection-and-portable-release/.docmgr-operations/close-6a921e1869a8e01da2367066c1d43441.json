@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "19ff542735b5eb4087eedeec78d1aa7162a59113066c5eb1fd1a5c7d41951b49",
+  "request": {
+    "ticket": "PATCHOS-019",
+    "status": "archived",
+    "intent": "",
+    "entry": "Superseded by PATCHOS-020 through 027. a68f9c5 checks directory imports, method rights, expressions and budgets before reading pipeline pages. The release exercised the Pictures pipeline, background service, offline transfer, captured compiler input and public Slop app. The original exhaustive handbook acceptance exercise remains unperformed."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-6a921e1869a8e01da2367066c1d43441",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:25.535645601Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "cb6fea949212a0dcbb999a003f7b16d2755f97eaed0edd8e49445de2f4da8ee3",
+      "index.md": "16016b4a16e414686304c547cbbcb8727128b7eb879b004a60b2a37aacfa3c26"
+    },
+    "after": {
+      "changelog.md": "2993b1f7960802275c87ab9979ed9cd355b5fbbf105a7699207499e07f41564c",
+      "index.md": "c592510a15593d55614fcd165d1090937de2d1990c10599155ec7065067d9791"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "cb6fea949212a0dcbb999a003f7b16d2755f97eaed0edd8e49445de2f4da8ee3",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKUGxhbm5lZCBURVJNLTAxLCBJTlNQRUNULTAxLCBQS0ctMDEsIFNFQy0wMSwgTElGRS0wMSwgUE9SVC0wMSBhbmQgd3JvdGUgdGhlIGludGVybiBoYW5kb2ZmLgoKIyMgMjAyNi0xMi0xMgoKT0s6IHVwbG9hZGVkIFBBVENIT1MtMDE5IC0gV29ya2Zsb3dzIGluc3BlY3Rpb24gYW5kIHBvcnRhYmxlIHJlbGVhc2UucGRmIC0+IC9haS8yMDI2LzEyLzEyL1BhdGNoT1MgV29ya3N0YXRpb24KCiMjIDIwMjYtMTItMTIKCkNocm9tZSBjb21waWxlZCBhIDE4MCBCIG1vZHVsZSwgbWVhc3VyZWQgMi4yOCBtcyBvZmZsaW5lIHBlciBzZWNvbmQsIHByb2ZpbGVkIHRoZSBNaWQgZ3JhcGgsIHJlamVjdGVkIGEgdGFtcGVyZWQgYXJjaGl2ZSBhbmQgcmVzdG9yZWQgdGhlIG9yaWdpbmFsIHNldmVuIGVudHJpZXMgaW4gYW5vdGhlciBwcm9maWxlLgoKIyMgMjAyNi0xMi0xMgoKUGFja2VkIGFwcGxpY2F0aW9uIHNvdXJjZXMgYW5kIGFkZGVkIG9wdC1pbiByZXF1ZXN0IGNhcHR1cmUsIFlBTUwgdmlld3MsIGNoYW5nZXMgYW5kIGEgZGVsZWdhdGVkIGNvbXBpbGVyIGNhbGwuCgojIyAyMDI2LTEyLTEyCgpTdXBlcnNlZGVkIGJ5IFBBVENIT1MtMDIwIHRocm91Z2ggMDI3LiBhNjhmOWM1IGNoZWNrcyBkaXJlY3RvcnkgaW1wb3J0cywgbWV0aG9kIHJpZ2h0cywgZXhwcmVzc2lvbnMgYW5kIGJ1ZGdldHMgYmVmb3JlIHJlYWRpbmcgcGlwZWxpbmUgcGFnZXMuIFRoZSByZWxlYXNlIGV4ZXJjaXNlZCB0aGUgUGljdHVyZXMgcGlwZWxpbmUsIGJhY2tncm91bmQgc2VydmljZSwgb2ZmbGluZSB0cmFuc2ZlciwgY2FwdHVyZWQgY29tcGlsZXIgaW5wdXQgYW5kIHB1YmxpYyBTbG9wIGFwcC4gVGhlIG9yaWdpbmFsIGV4aGF1c3RpdmUgaGFuZGJvb2sgYWNjZXB0YW5jZSBleGVyY2lzZSByZW1haW5zIHVucGVyZm9ybWVkLgo="
+    },
+    {
+      "path": "index.md",
+      "before": "16016b4a16e414686304c547cbbcb8727128b7eb879b004a60b2a37aacfa3c26",
+      "after": "LS0tClRpdGxlOiBXb3JrZmxvd3MgaW5zcGVjdGlvbiBhbmQgcG9ydGFibGUgcmVsZWFzZQpUaWNrZXQ6IFBBVENIT1MtMDE5ClN0YXR1czogYXJjaGl2ZWQKVG9waWNzOgogICAgLSBwdWxzZQpEb2NUeXBlOiBpbmRleApJbnRlbnQ6IGxvbmctdGVybQpPd25lcnM6IFtdClJlbGF0ZWRGaWxlczogW10KRXh0ZXJuYWxTb3VyY2VzOiBbXQpTdW1tYXJ5OiAiIgpMYXN0VXBkYXRlZDogMjAyNi0xMi0xMlQyMjozMDoyNS41MzU1ODY4MTUtMDU6MDAKV2hhdEZvcjogIiIKV2hlblRvVXNlOiAiIgotLS0KCiMgV29ya2Zsb3dzIGluc3BlY3Rpb24gYW5kIHBvcnRhYmxlIHJlbGVhc2UKClJ1biBpbnNwZWN0YWJsZSB0eXBlZCB3b3JrZmxvd3MgYW5kIHNlcnZpY2UgcmVwb3J0cy4gUm91bmQtdHJpcCBhcHBsaWNhdGlvbnMgYW5kIHdvcmtzcGFjZXMgb2ZmbGluZS4KCltHdWlkZV0oZGVzaWduLWRvYy8wMS1pbnRlcm4tZ3VpZGUtdG8td29ya2Zsb3dzLWluc3BlY3Rpb24tYW5kLXBvcnRhYmxlLXJlbGVhc2UubWQpIMK3IFtEaWFyeV0ocmVmZXJlbmNlLzAxLWRpYXJ5Lm1kKSDCtyBbVGFza3NdKHRhc2tzLm1kKSDCtyBbSGFuZGJvb2tdKC4uL1BBVENIT1MtMDE0LS1wYXRjaG9zLXdvcmtzdGF0aW9uLXYzL3NvdXJjZXMvcGF0Y2hvcy13b3Jrc3RhdGlvbi5tZCkK"
+    }
+  ]
+}

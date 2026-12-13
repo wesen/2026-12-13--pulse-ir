@@ -1,39 +1,133 @@
 import { analyze } from './analysis'
 import { presentations } from './apps/listings'
-import './instrument'
+import { renderScore } from './instrument'
 import './files'
 import { PatchSDK } from './sdk'
-import { broker, connect, verify, instance, size } from './runtime'
-import { examples } from './apps/examples'
+import {
+  broker,
+  componentSource,
+  connect,
+  verify,
+  instance,
+  size,
+} from './runtime'
+import { examples, exampleFiles } from './apps/examples'
 import { compileComponent } from './jsx'
-import { startReact } from './ReactSession'
+import { startProgram } from './ReactSession'
 import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
+import { registerNavigation } from './navigation'
+import { desktop } from './desktop'
+import './workflow'
+import { registerBuilder } from './projects'
+import { registerWorkspace } from './archive'
+// Register the real service contracts, without mounting a DOM in this check.
+const unused = () => {
+  throw Error('Unexpected window operation')
+}
+import { supervision } from './supervision'
+supervision({
+  windows: unused,
+  active: new Map(),
+  bundles: new Map(),
+  release: unused,
+  launch: unused,
+})
+registerBuilder(unused)
+registerWorkspace({
+  theme: unused,
+  toggle: unused,
+  canClose: unused,
+  restart: unused,
+})
+desktop({
+  active: new Map(),
+  apps: () => [],
+  windows: () => [],
+  resolve: unused,
+  install: unused,
+  allocate: unused,
+  dispatch: unused,
+  release: unused,
+  inspect: unused,
+  focusId: unused,
+})
+registerNavigation(
+  () => [],
+  () => {},
+  () => {},
+)
 for (const [name, code] of Object.entries(examples)) {
   let bundle
-  new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => (bundle = b))
+  new Function('PatchSDK', 'publish', 'files', code)(
+    PatchSDK,
+    (b) => (bundle = b),
+    exampleFiles[name] ?? {},
+  )
   const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
   if (!component) continue
-  component.wire = compileComponent(component.wire.jsx)
+  component.wire = compileComponent(
+    componentSource(component.wire),
+    bundle.manifest.debug === true,
+  )
   const pkg = verify(JSON.parse(JSON.stringify(bundle)))
   const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
+  if (name === 'Terminal') {
+    for (const [key, method] of [
+      ['registry', 'install'],
+      ['ui', 'mount'],
+    ]) {
+      const bad = structuredClone(pkg)
+      bad.manifest.requires.find((r) => r.name === key).rights.push(method)
+      let rejected = false
+      try {
+        verify(bad)
+      } catch (e) {
+        rejected = String(e).includes('Unknown service rights')
+      }
+      assert(rejected, 'Unexpected permission ' + key + '.' + method)
+    }
+  }
   const api = connect(name, pkg.manifest.requires)
-  const session = startReact({ executable, bundle: pkg, input: null, api })
+  const session = startProgram({ executable, bundle: pkg, input: null, api })
   const compiled = session.inspect()
   assert(
     compiled.calls.length === component.wire.functions.length,
     'Missing translated function',
   )
+  const bytecode = presentations(executable)
+  const ign = presentations(compiled.ign)
   assert(
-    presentations(executable)[0].lines.some((l) =>
-      l.text.includes('CreateClosure'),
-    ),
+    bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
     'Missing JS listing',
   )
-  assert(
-    presentations(compiled.ign).length === compiled.calls.length,
-    'Missing ign listing',
-  )
+  assert(ign.length === compiled.calls.length, 'Missing ign listing')
+  for (const sections of [bytecode, ign]) {
+    const ids = new Set(sections.map((s) => s.fn))
+    for (const s of sections)
+      for (const line of s.lines)
+        if (line.closure)
+          assert(ids.has(line.closure), 'Missing target ' + line.closure)
+    if (name === 'Counter') {
+      const handler = sections.find((s) => s.fn === 'onClick#2')!
+      assert(
+        handler.lines.some((l) => l.binding === 'setCount'),
+        'Unnamed state setter',
+      )
+      const updater = handler.lines.find(
+        (l) => !l.constant && l.closure,
+      )?.closure
+      assert(
+        !!updater &&
+          sections.some(
+            (s) =>
+              s.fn === updater &&
+              s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+          ),
+        'Wrong updater reference',
+      )
+    }
+  }
   console.log(
     name,
     compiled.calls.length,
@@ -57,6 +151,29 @@ for (const [name, code] of Object.entries(viewExamples)) {
   )
   if (name === 'Synth Studio') {
     const score = bundle.programs.find((p) => p.dialect === 'score/1')
+    // 3840 ticks at 480 ticks per beat and 120 bpm lasts four seconds. MIDI 69 is A4.
+    const notes = Array.from({ length: 16 }, (_, i) => ({
+      id: i,
+      midi: 69,
+      on: i === 4,
+    }))
+    const audio = renderScore(score, { notes, wave: 'sine' }, 120)
+    assert(
+      audio.seconds === 4 &&
+        audio.events.length === 1 &&
+        audio.events[0].hz === 440 &&
+        audio.events[0].start * audio.seconds === 1,
+      'Independent A4 fixture mismatch',
+    )
+    const invalid = structuredClone(bundle)
+    invalid.programs.find((p) => p.dialect === 'score/1').wire.code[0][2] = 17
+    let refused = false
+    try {
+      verify(invalid)
+    } catch (e) {
+      refused = String(e).includes('Unproven score index')
+    }
+    assert(refused, 'Expected the repeat over 16 notes to fail its proof')
     const input = presentations({ score, bpm: 120 })
     assert(
       input.some(

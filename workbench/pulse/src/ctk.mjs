@@ -135,7 +135,7 @@ export function lowerToMid(v) {
 export function compileCTK(v) {
     const { ir, shell, source } = lowerToMid(v);
     // No optional optimization pipeline yet: less trusted surface for the experiment.
-    const emitted = emitModule(shell, ir.clone());
+    const emitted = emitModule(shell, ir.clone(), { keepOrigins: true });
     const bytes = encode(emitted.module);
     const module = markCompiled(v, new WebAssembly.Module(bytes));
     return { bytes, module, source, mid: ir, emitted };

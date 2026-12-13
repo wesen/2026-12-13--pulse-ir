@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "3fe9a62d98b60f97055b5cfe33d577fcc73eb3e948bfeb7b1264ff5298409fdc",
+  "request": {
+    "ticket": "PATCHOS-014",
+    "status": "complete",
+    "intent": "",
+    "entry": "The five prototype milestones shipped. The public SDK walkthrough in PATCHOS-027 scripts/06-public-sdk.cjs installs Signal Probe from application code alone and observes a reply and thrown error after await. See PATCHOS-015 and 019 for the two independent acceptance items excluded from this prototype."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-88dc045a7a9abc1ef0c2bcae6b9908bb",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:24.970486492Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "fabd6054cebcbe92583fe2969585db30fb733040a516f832a0dd26302b3de281",
+      "index.md": "abebc396adb54a44074a7e5256700096223b56e42e6e23716f240cfd7cc274a1"
+    },
+    "after": {
+      "changelog.md": "c9a827badeade5c3cb62b2b0cda017026bbb3caa832f9d13251e673e0c0aa69d",
+      "index.md": "06b5f7de23c18c3c86f05b878a39b7631accd73114cdc91425af4a10c132fc43"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "fabd6054cebcbe92583fe2969585db30fb733040a516f832a0dd26302b3de281",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKSW1wb3J0ZWQgYW5kIHZlcmlmaWVkIHRoZSBoYW5kYm9vaywgaW5zcGVjdGVkIHRoZSBjdXJyZW50IHN0YWNrLCBwcm9iZWQgSW5kZXhlZERCIHJlc3RhcnQgYmVoYXZpb3IgYW5kIGdyb3VwZWQgZGVsaXZlcnkgaW50byBmaXZlIG1pbGVzdG9uZXMuCgojIyAyMDI2LTEyLTEyCgpBZGRlZCBsaXZlIHF1ZXJpZXMgYW5kIHB1Ymxpc2hlZCB0aGUgaWxsdXN0cmF0ZWQgYmFzZWxpbmUgaW4gZ28tZ28tcGFyYyBhdCA2MTkwYzcxLgoKIyMgMjAyNi0xMi0xMgoKVGhlIGZpdmUgcHJvdG90eXBlIG1pbGVzdG9uZXMgc2hpcHBlZC4gVGhlIHB1YmxpYyBTREsgd2Fsa3Rocm91Z2ggaW4gUEFUQ0hPUy0wMjcgc2NyaXB0cy8wNi1wdWJsaWMtc2RrLmNqcyBpbnN0YWxscyBTaWduYWwgUHJvYmUgZnJvbSBhcHBsaWNhdGlvbiBjb2RlIGFsb25lIGFuZCBvYnNlcnZlcyBhIHJlcGx5IGFuZCB0aHJvd24gZXJyb3IgYWZ0ZXIgYXdhaXQuIFNlZSBQQVRDSE9TLTAxNSBhbmQgMDE5IGZvciB0aGUgdHdvIGluZGVwZW5kZW50IGFjY2VwdGFuY2UgaXRlbXMgZXhjbHVkZWQgZnJvbSB0aGlzIHByb3RvdHlwZS4K"
+    },
+    {
+      "path": "index.md",
+      "before": "abebc396adb54a44074a7e5256700096223b56e42e6e23716f240cfd7cc274a1",
+      "after": "LS0tClRpdGxlOiBQYXRjaE9TIFdvcmtzdGF0aW9uIHYzClRpY2tldDogUEFUQ0hPUy0wMTQKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHB1bHNlCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOgogICAgLSBQYXRoOiByZXBvOi8vdHRtcC8yMDI2LzEyLzEyL1BBVENIT1MtMDE0LS1wYXRjaG9zLXdvcmtzdGF0aW9uLXYzL3NvdXJjZXMvcGF0Y2hvcy13b3Jrc3RhdGlvbi5tZAogICAgICBOb3RlOiBPcmlnaW5hbCB3b3Jrc3RhdGlvbiBoYW5kYm9vawpFeHRlcm5hbFNvdXJjZXM6IFtdClN1bW1hcnk6ICIiCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTEyVDIyOjMwOjI0Ljk3MDQzMDEwOS0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBQYXRjaE9TIFdvcmtzdGF0aW9uIHYzCgpCdWlsZCB0aGUgdGhpcmQgYnJvd3NlciBwcm9kdWN0IGJlc2lkZSBQdWxzZSBhbmQgdGhlIGV4aXN0aW5nIFBhdGNoT1MuIFRoZSB3b3Jrc3RhdGlvbiBsZXRzIGluZGVwZW5kZW50bHkgaW5zdGFsbGVkIGFwcGxpY2F0aW9ucyBzaGFyZSBkdXJhYmxlIGZpbGVzLCBncmFwaGljcywgYXVkaW8gYW5kIGRldmVsb3BlciB0b29scyB0aHJvdWdoIHB1YmxpYyBpbnRlcmZhY2VzLiBUaGUgZmlyc3QgYXJjaGl0ZWN0dXJhbCB0ZXN0IGlzIGFkZGluZyBhIG5ldyBhcHAgd2l0aG91dCBhIGhvc3QgY2hhbmdlLgoKLSBbUmVhZCB0aGUgYXJjaGl0ZWN0dXJlIGFuYWx5c2lzIGFuZCBmaXZlIG1pbGVzdG9uZXNdKGRlc2lnbi1kb2MvMDEtd29ya3N0YXRpb24tYXJjaGl0ZWN0dXJlLWFuZC1kZWxpdmVyeS1taWxlc3RvbmVzLm1kKQotIFtPcmlnaW5hbCB3b3Jrc3RhdGlvbiBoYW5kYm9va10oc291cmNlcy9wYXRjaG9zLXdvcmtzdGF0aW9uLm1kKQotIFtJbXBsZW1lbnRhdGlvbiB0YXNrc10odGFza3MubWQpCi0gW0ludmVzdGlnYXRpb24gZGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkKLSBbU3RvcmFnZSBmZWFzaWJpbGl0eSBwcm9iZV0oc2NyaXB0cy8wMS1zdG9yYWdlLXByb2JlLmNqcykKClRoZSBtaWxlc3RvbmUgdGFza3MgcmVtYWluIG9wZW4uIFRoaXMgdGlja2V0IGNvbnRhaW5zIHRoZSBkZXNpZ24gYW5kIHBsYW4uIEVhY2ggaW1wbGVtZW50YXRpb24gY2hlY2twb2ludCBzaG91bGQgYWRkIGEgcnVubmFibGUgSFRNTCBidWlsZCBhbmQgZXZpZGVuY2UgZm9yIGl0cyBhc3NpZ25lZCBhY2NlcHRhbmNlIHN0b3JpZXMuCgojIyBEZWxpdmVyeSB0aWNrZXRzCi0gW1BBVENIT1MtMDE1IERlc2t0b3AgYW5kIGFwcGxpY2F0aW9uIHJ1bnRpbWVdKC4uL1BBVENIT1MtMDE1LS1kZXNrdG9wLWFuZC1hcHBsaWNhdGlvbi1ydW50aW1lL2luZGV4Lm1kKQotIFtQQVRDSE9TLTAxNiBGaWxlcyBhbmQgcmV2aXNpb25lZCBkb2N1bWVudHNdKC4uL1BBVENIT1MtMDE2LS1maWxlcy1hbmQtcmV2aXNpb25lZC1kb2N1bWVudHMvaW5kZXgubWQpCi0gW1BBVENIT1MtMDE3IEdyYXBoaWNzIGFuZCBsb2NhbCBoeXBlcnRleHRdKC4uL1BBVENIT1MtMDE3LS1ncmFwaGljcy1hbmQtbG9jYWwtaHlwZXJ0ZXh0L2luZGV4Lm1kKQotIFtQQVRDSE9TLTAxOCBQcm9ncmFtbWFibGUgaW5zdHJ1bWVudHMgYW5kIGF1ZGlvXSguLi9QQVRDSE9TLTAxOC0tcHJvZ3JhbW1hYmxlLWluc3RydW1lbnRzLWFuZC1hdWRpby9pbmRleC5tZCkKLSBbUEFUQ0hPUy0wMTkgV29ya2Zsb3dzIGluc3BlY3Rpb24gYW5kIHBvcnRhYmxlIHJlbGVhc2VdKC4uL1BBVENIT1MtMDE5LS13b3JrZmxvd3MtaW5zcGVjdGlvbi1hbmQtcG9ydGFibGUtcmVsZWFzZS9pbmRleC5tZCkK"
+    }
+  ]
+}

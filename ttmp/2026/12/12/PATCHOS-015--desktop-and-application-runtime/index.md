@@ -1,7 +1,7 @@
 ---
 Title: Desktop and application runtime
 Ticket: PATCHOS-015
-Status: active
+Status: archived
 Topics:
     - pulse
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-12T15:42:18.091217837-05:00
+LastUpdated: 2026-12-12T22:30:25.084207791-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

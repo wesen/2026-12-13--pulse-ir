@@ -4,8 +4,21 @@ import { filter } from '../os/score'
 import { between, integer } from '../os/language'
 import { policy, requireThat as check } from '../os/kernel'
 import { call, source, spawn } from '../os/host'
-import { service, guestServices, dispose, evaluate } from './runtime'
+import {
+  service,
+  expose,
+  dispose,
+  evaluate,
+  valid,
+  verifyScoreIndices,
+} from './runtime'
 export function renderScore(program, params, bpm) {
+  verifyScoreIndices(program)
+  for (const param of program.params ?? [])
+    check(
+      valid(param.type, params[param.key]),
+      'Invalid score parameter ' + param.key,
+    )
   const { limits, ticksPerBeat, code } = program.wire
   const events: any[] = []
   between(bpm, 40, 240)
@@ -207,12 +220,18 @@ service('synth', {
   scope: scopeStream('synth'),
   play: (x, c) => play(x, c),
 })
-guestServices.add('synth')
+expose('synth')
 service('player', {
   ...controls,
   scope: scopeStream('player'),
-  play: (x, c) => play(x, c, x.file),
+  async play(x, c) {
+    check(x.file instanceof Blob, 'Expected an audio file')
+    await unlock()
+    c.signal.throwIfAborted()
+    return play(x, c, x.file)
+  },
 })
+expose('player')
 export const instruments = () =>
   Array.from(voices, ([owner, v]) => ({
     owner,
@@ -223,8 +242,24 @@ export const instruments = () =>
   }))
 
 service('compiler', {
-  compile: ({ wire, trial }, c) => compile(wire, c.signal, trial),
+  compile: ({ wire, trial, profile }, c) => {
+    // IR Studio runs the same one-second A4 test for each compilation.
+    if (typeof profile === 'boolean') {
+      const rate = 48000
+      trial = {
+        rate,
+        profile,
+        values: {},
+        samples: Float32Array.from(
+          { length: rate },
+          (_, i) => Math.sin((2 * Math.PI * 440 * i) / rate) * 0.5,
+        ),
+      }
+    }
+    return compile(wire, c.signal, trial)
+  },
 })
+expose('compiler', 'compile')
 export function releaseAudio(id: number) {
   const v = voices.get(id)
   if (v) stop(v)

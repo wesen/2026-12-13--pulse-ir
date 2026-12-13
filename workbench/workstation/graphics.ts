@@ -1,4 +1,4 @@
-import { service, dispose } from './runtime'
+import { service, expose, dispose } from './runtime'
 import { requireThat as check, policy } from '../os/kernel'
 import { brush, t } from './sdk'
 import { spawn, call } from '../os/host'
@@ -82,15 +82,58 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
     g.clearRect(0, 0, w, h)
     for (const l of layers) g.drawImage(l.canvas, 0, 0)
   }
-  const snapshot = (i) => ({ i, data: layers[i].getImageData(0, 0, w, h) })
-  function swap(from, to) {
-    if (!from.length || gesture) return
-    const { i, data } = from.pop()
-    to.push(snapshot(i))
-    layers[i].putImageData(data, 0, 0)
+  // A tile side is the supported maximum brush radius. Read each touched
+  // region once, even if the interpolated stroke crosses it in both directions.
+  const tile = presets[0].wire.footprint.maxRadius
+  let historyBytes = 0
+  function remember(x: number, y: number) {
+    const { r, layer, before } = gesture
+    for (
+      let top = Math.max(0, Math.floor((y - r) / tile) * tile);
+      top <= Math.min(h - 1, y + r);
+      top += tile
+    ) {
+      for (
+        let left = Math.max(0, Math.floor((x - r) / tile) * tile);
+        left <= Math.min(w - 1, x + r);
+        left += tile
+      ) {
+        const key = top * w + left
+        if (before.tiles.has(key)) continue
+        const data = layer.getImageData(
+          left,
+          top,
+          Math.min(tile, w - left),
+          Math.min(tile, h - top),
+        )
+        before.tiles.set(key, { left, top, data })
+        before.bytes += data.data.byteLength
+      }
+    }
+  }
+  function restore(entry, exchange = false) {
+    const layer = layers[entry.i]
+    for (const part of entry.tiles.values()) {
+      const { left, top, data } = part
+      if (exchange)
+        part.data = layer.getImageData(left, top, data.width, data.height)
+      layer.putImageData(data, left, top)
+    }
     present()
   }
+  function swap(from, to) {
+    if (!from.length || gesture) return
+    const entry = from.pop()
+    restore(entry, true)
+    to.push(entry)
+  }
   function point({ x, y, pressure }) {
+    check(
+      [x, y, pressure].every(Number.isFinite),
+      'Expected a pointer position',
+    )
+    x = Math.max(0, Math.min(w, x))
+    y = Math.max(0, Math.min(h, y))
     if (!gesture) return
     const { last, layer, r, erase } = gesture
     const n = Math.max(
@@ -99,12 +142,12 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
     )
     layer.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
     layer.globalAlpha = pressure || 1
-    for (let i = 1; i <= n; i++)
-      layer.drawImage(
-        cached.bitmap,
-        Math.round(last.x + ((x - last.x) * i) / n) - r,
-        Math.round(last.y + ((y - last.y) * i) / n) - r,
-      )
+    for (let i = 1; i <= n; i++) {
+      const cx = Math.round(last.x + ((x - last.x) * i) / n)
+      const cy = Math.round(last.y + ((y - last.y) * i) / n)
+      remember(cx, cy)
+      layer.drawImage(cached.bitmap, cx - r, cy - r)
+    }
     gesture.last = { x, y }
     present()
   }
@@ -117,29 +160,52 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
       present()
     },
     start(pos, i, r, color, brush, erase) {
+      check(
+        Number.isInteger(i) &&
+          layers[i] &&
+          Number.isInteger(brush) &&
+          kernels[brush],
+        'Select a layer and brush',
+      )
+      check(
+        Number.isInteger(r) && r >= 1 && /^#[a-f0-9]{6}$/i.test(color),
+        'Invalid brush settings',
+      )
+      check(
+        [pos.x, pos.y, pos.pressure].every(Number.isFinite) &&
+          pos.x >= 0 &&
+          pos.x <= w &&
+          pos.y >= 0 &&
+          pos.y <= h,
+        'Start inside the canvas',
+      )
       r = Math.min(r, kernels[brush].wire.footprint.maxRadius)
       const id = [brush, r, color].join('/')
       if (key !== id) {
         cached = stamp(kernels[brush], r, color)
         key = id
       }
-      gesture = { before: snapshot(i), last: pos, r, layer: layers[i], erase }
+      gesture = {
+        before: { i, tiles: new Map(), bytes: 0 },
+        last: pos,
+        r,
+        layer: layers[i],
+        erase,
+      }
       point(pos)
       return cached.ms
     },
     point,
     finish(cancel) {
       if (!gesture) return
-      const { before, layer } = gesture
+      const { before } = gesture
       gesture = null
-      if (cancel) {
-        layer.putImageData(before.data, 0, 0)
-        present()
-        return
-      }
+      if (cancel) return restore(before)
+      for (const entry of redo) historyBytes -= entry.bytes
       redo.length = 0
       undo.push(before)
-      if (undo.length * w * h * 4 > 64 * 1024 * 1024) undo.shift()
+      historyBytes += before.bytes
+      while (historyBytes > 64 * 1024 * 1024) historyBytes -= undo.shift().bytes
     },
     png: () =>
       new Promise<Blob>((resolve, reject) =>
@@ -158,8 +224,14 @@ const canvases = new Map<
 export function attachCanvas(id, canvas) {
   const cleanup = dispose.get(id)
   check(cleanup, 'Process closed')
+  check(!canvases.has(id), 'One canvas per graphics owner')
   canvases.set(id, { canvas })
-  cleanup.add(() => canvases.delete(id))
+  const detach = () => {
+    if (canvases.get(id)?.canvas === canvas) canvases.delete(id)
+    cleanup.delete(detach)
+  }
+  cleanup.add(detach)
+  return detach
 }
 function drawing(c) {
   const s = canvases.get(c.owner.id)?.surface
@@ -211,3 +283,4 @@ service('graphics', {
   },
   png: (_, c) => drawing(c).png(),
 })
+expose('graphics')

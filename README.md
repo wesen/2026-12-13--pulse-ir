@@ -8,6 +8,8 @@ PatchOS is a programmable desktop that runs in a browser. You can open a synthes
 
 ## Run the workstation
 
+[Open PatchOS on Slop](https://site.slop.yolo.scapegoat.dev/patchos/). Guest access is enabled. Files and installed applications live in the browser at this origin. Use **Settings → Export workspace** to move them between deployments.
+
 Use Node 24, pnpm 10 and Git. Start at the repository root. The submodule supplies the compiler sources used by the build.
 
 ```sh
@@ -27,12 +29,60 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 | Pulse audio compiler and workbench | `pnpm build` | `dist/pulse.html` |
 | Earlier PatchOS service desktop | `pnpm os` | `dist/patchos.html` |
 
+For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server yolo push dist/workstation-slop --store patchos-app`. The existing `patchos` instance serves that app on Slop's static host. Run `slop --server yolo app status patchos` to check the active snapshot. The hosted folder contains only the manifest and the standalone HTML.
+
 ## Follow one program
 
 1. Launch **Counter** twice. Increment one window and check the other. Each mount has its own component state.
-2. Choose **View source and IR** in the first window's title bar. In **Bytecode**, expand an instruction to find the JSX line. In **Calls**, choose a function to inspect its `ign` intermediate representation (IR). The call count records invocations.
+2. Choose **View source and IR** in the first window's title bar. In **Bytecode**, select `onClick#2`. The JSX strip shows the Increment handler. Follow **→ @f0** to its updater and **← @onClick#2** back to the instruction that creates it.
 3. Open **System Inspector** and enable **Capture bodies** before launching **Inventory**. Save the inventory, load it again and inspect the storage requests. Body capture can reveal application data.
 4. Open **App Studio**, select **Counter**, edit the button text and choose **Build & verify**. Compare **Package IR** with the source. **Install** registers the result. The separate **Counter · View IR** example shows the declarative UI path.
+
+In the [bytecode listing](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-bytecode.png), click **L9** for the original JSX or the blue **@10** to see the translated operations. Gray offsets have no corresponding ign operation. In [ign IR](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-ign.png), select `%6 = call`. Its inputs include the state setter, the receiver and the updater. The return instruction uses the result. The count in the heading records function invocations in the selected window.
+
+In **Package IR** and captured program bodies, use the same closure links. Line buttons display source inline. Expand **Constant pool** for the literal records, or select **YAML** for the complete envelope.
+
+## Inspect the desktop applications
+
+All launcher entries are packages. The [desktop applications](workbench/workstation/apps/desktop-apps.ts), including App Studio, System Inspector and IR Studio, run as CTK JavaScript. Art Tools demonstrates declarative View IR and supplies the Cross brush and Pictures pipeline. Open **Files → Documents → Welcome.md**. Select **View source and IR** on the Markdown window, then choose **Bytecode** or **ign IR**. Follow `save` in [Document.jsx](workbench/workstation/apps/Document.jsx) to its file service call. The same module runs Code Editor. React, CodeMirror and Markdown rendering are supplied by the host.
+
+In **App Studio**, choose a project to edit its builder and named files. Select **App Studio** and change the caption in `labels.js`. Turn on **Live build** and choose **Preview** to open a separate copy. The **Bundled App Studio** launcher remains available after installing a replacement. Installing a replacement requires approval even when the ID matches a shipped tool. CTK-JS source and executables share the **2 MiB whole-package budget**. The [migration guide](ttmp/2026/12/12/PATCHOS-024--migrate-workstation-applications-to-ctk-js/design-doc/01-moving-the-player-browser-and-document-tools-into-ctk-js-packages.md) explains request ownership and the difference between instruction bytes and executable JSON.
+
+## Step through a background request
+
+1. Open **System Inspector → Debug** and attach to **Picture Summary**. In **Terminal**, click **pictures**. The **Pictures · pipe** button runs the separate Art Tools pipeline.
+2. Return to Inspector. Choose **Step** to cross the call to `files.list`. Check the rows in Locals. **Previous** and **Next** browse recorded statements. **Step** resumes the live async handler. A synchronous helper records its statements while it runs.
+3. Select the request number to see the caller, root and parent. Under **Debug**, choose **Continue** or **Detach** to release the request. Closing the inspector also releases it.
+4. Open **Processes** and restart Picture Summary. The old Terminal has a revoked grant. Open another Terminal to call the new process. The service outlives any one client.
+
+![Debugger showing the source statement, request and locals](ttmp/2026/12/12/PATCHOS-027--inspection-debugging-and-process-supervision/sources/screenshots/step.png)
+
+The [server](workbench/workstation/apps/Pictures.js) exports a named async function. The [client](workbench/workstation/apps/Terminal.jsx) requires `service:pictures` with the `summarize` right. Both declare `.debug()` on their application builders. This enables statement checkpoints and shallow local snapshots. The debugger can pause at direct statements in block-bodied async functions. Synchronous renders, generators and nested control flow have no live stops. **Live UI → Activity** continues to work in ordinary builds. Its activation timings show elapsed active and suspended time, including any manual pauses.
+
+To inspect audio compilation, enable **Capture bodies** before choosing **Compile & measure** in IR Studio. Filter Requests by `compiler.compile`, select the input and choose **Inspect Pulse ↗**. **Wasm** shows the listing and **Profile** instruments block counts over a one-second offline trial. Disable capture and clear bodies when finished.
+
+## Trace an asynchronous application
+
+Launch [Text Lens](workbench/workstation/apps/text-lens.ts), grant **Documents** access and search for `Paint` in Welcome.md. Refresh to request another directory listing. Under **System Inspector → Live UI → Text Lens → Activity**, click the root beside `storage.readText`. The filtered events include `storage.list` in the imported async generator. A line button opens the correct source file, a byte offset selects a bytecode instruction and a function opens its ign listing.
+
+![Text Lens service activity](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/activity.png)
+
+The SDK accepts one JSX string or a package. Named files are relative to the package root. Static and dynamic imports resolve within the supplied files. The UI server supplies React and a window-specific `os`. The package entry can export a default component.
+
+```js
+const { app } = PatchSDK
+publish(app("local.greeting").title("Greeting")
+  .window("main", {title:"Greeting", width:380, height:240})
+  .react("main", {
+    entry: "main.jsx",
+    files: {
+      "main.jsx": 'import {name} from "./user.js"; export default function Greeting(){ return <h1>Hello {name}</h1> }',
+      "user.js": 'export const name = "PatchOS"'
+    }
+  }).build())
+```
+
+Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins `d15191e` including [CTK PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
 
 ## Who does the work?
 
@@ -58,6 +108,6 @@ The [broker](workbench/os/kernel.ts) checks service permissions and records requ
 
 ## Working on the project
 
-- Start with [the roadmap](ROADMAP.md) for current capabilities, missing JavaScript features and the next application milestones.
-- Read [the desktop service](workbench/workstation/desktop.ts) for launch and mounting, [package handling](workbench/workstation/runtime.ts) for compilation and verification, and [the live inspector](workbench/workstation/apps/Live.tsx) for the running program.
+- Start with [the roadmap](ROADMAP.md) for current capabilities and the next application milestones.
+- Read [the desktop service](workbench/workstation/desktop.ts) for launch and mounting, [package handling](workbench/workstation/runtime.ts) for compilation and verification, and [the live inspector](workbench/workstation/apps/Live.jsx) for the running program.
 - From `workbench/` run `pnpm check:workstation` for the package and runtime examples. Use `pnpm check:os` for the earlier desktop and `pnpm check` for Pulse.

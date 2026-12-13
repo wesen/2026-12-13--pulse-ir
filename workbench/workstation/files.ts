@@ -1,4 +1,4 @@
-import { stream, service, guestServices, dispose, evaluate } from './runtime'
+import { stream, service, expose, dispose, evaluate } from './runtime'
 import { requireThat as check, policy } from '../os/kernel'
 export const home = 'root'
 type Entry = {
@@ -459,8 +459,7 @@ const fs = {
   ),
 }
 service('files', fs)
-guestServices.add('files')
-export const fileRights = Object.keys(fs)
+expose('files')
 export function transformText({ text, program }) {
   const { prefix = '', suffix = '', upper = false } = program.wire
   check(
@@ -515,4 +514,4 @@ export function transformText({ text, program }) {
   return result
 }
 service('documents', { transform: transformText })
-guestServices.add('documents')
+expose('documents')

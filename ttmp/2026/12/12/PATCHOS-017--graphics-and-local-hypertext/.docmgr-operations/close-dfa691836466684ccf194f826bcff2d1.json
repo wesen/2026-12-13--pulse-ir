@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "1a924bcb7ca47bf46416188d46be118cb7cfb56a705ae8f3e37e4299fc692a6c",
+  "request": {
+    "ticket": "PATCHOS-017",
+    "status": "complete",
+    "intent": "",
+    "entry": "The Cross guest brush uses verified Mid and the CTK Wasm path. a68f9c5 adds tile-based undo. Chrome checked cancelled stroke, redraw, undo, redo, PNG save and reopen in PATCHOS-027 scripts/05-release.cjs."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-dfa691836466684ccf194f826bcff2d1",
+    "state": "committed",
+    "created_at": "2026-12-13T03:30:25.3111524Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "d2eca0375fd8958f8762519c47a11a85c9f452d204cdae88fa689c6a5139653a",
+      "index.md": "06606b90f299d362a2fee776939126f242f77031a23d4bf51175b4239b30a6ee"
+    },
+    "after": {
+      "changelog.md": "bbc5d07ec3b43f8c8852a3d7a0fc2d0a479169056c83d20d019ee8c44b77bb8c",
+      "index.md": "161d168859e83db24186d513b1b9d1b03fcd3156db9af1c4fabce860d6bd4c28"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "d2eca0375fd8958f8762519c47a11a85c9f452d204cdae88fa689c6a5139653a",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKUGxhbm5lZCBHRlgtMDEsIEdGWC0wMiwgV0VCLTAxIGFuZCB3cm90ZSB0aGUgaW50ZXJuIGhhbmRvZmYuCgojIyAyMDI2LTEyLTEyCgpPSzogdXBsb2FkZWQgUEFUQ0hPUy0wMTcgLSBHcmFwaGljcyBhbmQgbG9jYWwgaHlwZXJ0ZXh0LnBkZiAtPiAvYWkvMjAyNi8xMi8xMi9QYXRjaE9TIFdvcmtzdGF0aW9uCgojIyAyMDI2LTEyLTEyCgpDaHJvbWUgZHJldyB0aHJlZSBzdHJva2VzLCB1bmRpZCBhbmQgcmVkaWQsIHNhdmVkIGFuZCByZWxvYWRlZCBhIDk2MC13aWRlIFBORywgYmxvY2tlZCB0cmF2ZXJzYWwsIGZvbGxvd2VkIFdlbGNvbWUgYW5kIGxvYWRlZCB0aGUgcmVsYXRpdmUgTWFya2Rvd24gaW1hZ2UuCgojIyAyMDI2LTEyLTEyCgpNb3ZlZCByYXN0ZXIga2VybmVscyB0byB2ZXJpZmllZCBNaWQgYW5kIGFkZGVkIGFuIEFydCBUb29scyBwYWNrYWdlLgoKIyMgMjAyNi0xMi0xMgoKVGhlIENyb3NzIGd1ZXN0IGJydXNoIHVzZXMgdmVyaWZpZWQgTWlkIGFuZCB0aGUgQ1RLIFdhc20gcGF0aC4gYTY4ZjljNSBhZGRzIHRpbGUtYmFzZWQgdW5kby4gQ2hyb21lIGNoZWNrZWQgY2FuY2VsbGVkIHN0cm9rZSwgcmVkcmF3LCB1bmRvLCByZWRvLCBQTkcgc2F2ZSBhbmQgcmVvcGVuIGluIFBBVENIT1MtMDI3IHNjcmlwdHMvMDUtcmVsZWFzZS5janMuCg=="
+    },
+    {
+      "path": "index.md",
+      "before": "06606b90f299d362a2fee776939126f242f77031a23d4bf51175b4239b30a6ee",
+      "after": "LS0tClRpdGxlOiBHcmFwaGljcyBhbmQgbG9jYWwgaHlwZXJ0ZXh0ClRpY2tldDogUEFUQ0hPUy0wMTcKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHB1bHNlCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOiBbXQpFeHRlcm5hbFNvdXJjZXM6IFtdClN1bW1hcnk6ICIiCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTEyVDIyOjMwOjI1LjMxMTA1NzY1Mi0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBHcmFwaGljcyBhbmQgbG9jYWwgaHlwZXJ0ZXh0CgpQYWludCBhbmQgcmVvcGVuIFBOR3MgdGhyb3VnaCBzY29wZWQgc3VyZmFjZXMuIFJlc29sdmUgbG9jYWwgcGFnZXMgYW5kIHJlZnJlc2ggcmVmZXJlbmNlZCBpbWFnZXMuCgpbR3VpZGVdKGRlc2lnbi1kb2MvMDEtaW50ZXJuLWd1aWRlLXRvLWdyYXBoaWNzLWFuZC1sb2NhbC1oeXBlcnRleHQubWQpIMK3IFtEaWFyeV0ocmVmZXJlbmNlLzAxLWRpYXJ5Lm1kKSDCtyBbVGFza3NdKHRhc2tzLm1kKSDCtyBbSGFuZGJvb2tdKC4uL1BBVENIT1MtMDE0LS1wYXRjaG9zLXdvcmtzdGF0aW9uLXYzL3NvdXJjZXMvcGF0Y2hvcy13b3Jrc3RhdGlvbi5tZCkK"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+import { service, stream, expose, broker } from './runtime'
+import { backgroundRows, taskFor } from './background'
+import { registerDebug, debugView } from './debug'
+import { capture } from './capture'
+import { source } from '../os/host'
+import { instruments, releaseAudio } from './instrument'
+
+export function supervision({ windows, active, bundles, release, launch }) {
+  registerDebug(
+    (owner) =>
+      taskFor(owner) ??
+      [...active.values()].find((w) => w.api.owner.id === owner),
+  )
+  let sources: Promise<any> | undefined
+  service('telemetry', {
+    sources: () => (sources ??= source('sources').then(JSON.parse)),
+    watch: stream('telemetry', 'watch', (observer, notify) => {
+      let last, packages, programs
+      const sample = () => {
+        const current = [...bundles.values()]
+        if (
+          !last ||
+          current.length !== last.length ||
+          current.some((b, i) => b !== last[i])
+        ) {
+          last = current
+          packages = structuredClone(current)
+          programs = packages.flatMap((b) => b.programs)
+        }
+        notify({
+          ...structuredClone({
+            enabled: capture.enabled,
+            debug: debugView(observer.id),
+            windows: windows(),
+            background: backgroundRows(),
+            messages: capture.items(),
+            events: broker.events.filter(
+              (row) =>
+                row.to !== 'telemetry' &&
+                !(row.to === 'ui' && row.method === 'inspect'),
+            ),
+            instruments: instruments(),
+            grants: broker.grants.map((g) => ({
+              owner: g.owner.id,
+              from: g.from,
+              to: g.to,
+              methods: g.methods,
+              valid: broker.valid(g),
+              id: g.id,
+            })),
+          }),
+          programs,
+          packages,
+        })
+      }
+      sample()
+      const timer = setInterval(sample, 500) // Inspector's existing refresh cadence
+      return () => clearInterval(timer)
+    }),
+    clear: () => {
+      capture.clear()
+      return {}
+    },
+    toggle: () => {
+      capture.toggle()
+      return { enabled: capture.enabled }
+    },
+  })
+  function stop(owner, caller) {
+    const task = taskFor(owner)
+    const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
+    if ((!task && !targets.length) || owner === caller)
+      throw Error('Select another running process')
+    const record = task ?? targets[0][1]
+    task?.api.close()
+    for (const [id] of targets) release(id, true)
+    return { id: record.app.bundle.manifest.id, input: record.ctx?.input }
+  }
+  service('process', {
+    list: () => ({ windows: windows(), background: backgroundRows() }),
+    start: async ({ id }) => {
+      if (!bundles.get(id)?.manifest.service)
+        throw Error('Select a background service')
+      await launch(id)
+      return { id }
+    },
+    stop: ({ owner }, c) => {
+      stop(owner, c.owner.id)
+      return { owner }
+    },
+    restart: async ({ owner }, c) => {
+      const { id, input } = stop(owner, c.owner.id)
+      await launch(id, input)
+      return { id }
+    },
+    revoke: ({ id }) => {
+      const g = broker.grants.find((g) => g.id === id)
+      if (!g) throw Error('Grant unavailable')
+      broker.revoke(g)
+      if (g.to === 'synth' || g.to === 'player') releaseAudio(g.owner.id)
+      return { revoked: id }
+    },
+  })
+
+  expose('telemetry')
+  expose('process')
+}

@@ -80,6 +80,7 @@ const display=PatchSDK.frame.program("Scope")
   b.line(x(i),y(a),x(i.add(1)),y(next),{color:"#85e3ca",width:1.6})
  }))
 const pattern=score.program("Pulse line").ticksPerBeat(480)
+ .param("notes",t.array(step,16),notes)
  .limits({maxTicks:3840,maxNotes:16,maxWork:2000})
  .generate(b=>b.repeat(16,16,(c,i)=>{
    const row=c.params.notes.atProven(i)

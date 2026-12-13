@@ -8,11 +8,11 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
-    - Path: repo://workbench/workstation/apps/IR.tsx
+    - Path: repo://workbench/workstation/apps/IR.jsx
       Note: Implementation
-    - Path: repo://workbench/workstation/apps/Settings.tsx
+    - Path: repo://workbench/workstation/apps/Settings.jsx
       Note: Implementation
-    - Path: repo://workbench/workstation/apps/Tools.tsx
+    - Path: repo://workbench/workstation/apps/Terminal.jsx
       Note: Implementation
     - Path: repo://workbench/workstation/archive.ts
       Note: Implementation

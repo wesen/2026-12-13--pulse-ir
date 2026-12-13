@@ -28,6 +28,8 @@ export type Context = {
   grantId?: number
   endpoint?: string
   handler?: string
+  onRequest?: (request: number) => void
+  holdDeadline?: () => () => void
   root: Root
   depth: number
   request: number
@@ -107,6 +109,13 @@ export class Kernel {
     }
     this.owners.push(owner)
     return owner
+  }
+  available(name: string) {
+    return this.endpoints.has(name)
+  }
+  retire(name: string) {
+    for (const g of this.grants) if (g.to === name && g.live) this.revoke(g)
+    this.endpoints.delete(name)
   }
   endpoint(name: string, methods: Endpoint) {
     requireThat(!this.endpoints.has(name), 'Duplicate service')
@@ -224,7 +233,7 @@ export class Kernel {
       requireThat(this.grants.includes(g), 'Unknown grant')
       const owner = g.owner,
         abort = new AbortController()
-      const ctx = {
+      const ctx: Context = {
         grantId: g.id,
         endpoint: g.to,
         owner,
@@ -234,6 +243,7 @@ export class Kernel {
         depth: (parent?.depth ?? 0) + 1,
         signal: abort.signal,
       }
+      parent?.onRequest?.(ctx.request)
       let timer: any,
         finished = false
       const job: Job = {
@@ -288,7 +298,28 @@ export class Kernel {
       this.record(job, 'queued')
       this.pending.add(job)
       parent?.signal.addEventListener('abort', cancel, { once: true })
-      timer = setTimeout(() => job.end('Request timeout'), policy.timeout)
+      // A cooperative debugger can pause this request and its waiting callers.
+      // Only host contexts can hold a deadline, never message payloads.
+      let left = policy.timeout,
+        started = performance.now(),
+        holds = 0
+      const arm = () => {
+        started = performance.now()
+        timer = setTimeout(() => job.end('Request timeout'), left)
+      }
+      ctx.holdDeadline = () => {
+        if (finished) return () => {}
+        const releaseParent = parent?.holdDeadline?.()
+        if (++holds === 1) {
+          clearTimeout(timer)
+          left -= performance.now() - started
+        }
+        return () => {
+          releaseParent?.()
+          if (!--holds && !finished) arm()
+        }
+      }
+      arm()
       owner.queue.push(job)
       this.schedule()
     })
