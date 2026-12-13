@@ -211,8 +211,14 @@ guestServices.add('synth')
 service('player', {
   ...controls,
   scope: scopeStream('player'),
-  play: (x, c) => play(x, c, x.file),
+  async play(x, c) {
+    check(x.file instanceof Blob, 'Expected an audio file')
+    await unlock()
+    c.signal.throwIfAborted()
+    return play(x, c, x.file)
+  },
 })
+guestServices.add('player')
 export const instruments = () =>
   Array.from(voices, ([owner, v]) => ({
     owner,

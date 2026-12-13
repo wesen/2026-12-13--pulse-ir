@@ -2,8 +2,6 @@ import { IR } from './apps/IR'
 import { Inspector } from './apps/Inspect'
 import { Terminal } from './apps/Tools'
 import { Settings } from './apps/Settings'
-import { Music } from './apps/Music'
-import { Browser } from './apps/Browser'
 import { Paint, Viewer } from './apps/Paint'
 import { Builder } from './apps/Builder'
 import { Files, Document } from './apps/Files'
@@ -45,25 +43,6 @@ export const catalog: any[] = [
     title: 'Image Viewer',
     component: Viewer,
     rights: { files: ['watch', 'list', 'read'] },
-  },
-  {
-    title: 'Browser',
-    component: Browser,
-    rights: {
-      journal: ['bookmarks'],
-      hypertext: ['open'],
-      registry: ['list'],
-      files: ['watch', 'resolve', 'readText', 'read'],
-    },
-  },
-  {
-    title: 'Music Player',
-    component: Music,
-    rights: {
-      files: ['watch', 'list', 'read'],
-      player: ['scope', 'play', 'setParam', 'stop'],
-    },
-    height: 355,
   },
   {
     title: 'App Studio',

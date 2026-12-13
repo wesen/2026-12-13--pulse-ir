@@ -21,9 +21,9 @@ export function useFiles(ctx) {
         .then(({ rows }) => {
           if (live) set(rows)
         })
-        .catch(ctx.error)
+        .catch((e) => { if (live) console.error(e) })
     update()
-    const stop = ctx.watch(update)
+    const stop = ctx.watch('files','watch',update)
     return () => {
       live = false
       stop()
@@ -333,7 +333,7 @@ export function Preview({ text, base, ctx, navigate }) {
       draw()
     }
     draw()
-    const off = ctx.watch(refresh)
+    const off = ctx.watch('files','watch',refresh)
     return () => {
       live = false
       off()

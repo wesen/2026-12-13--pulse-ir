@@ -16,6 +16,11 @@ import { compileComponent } from './jsx'
 import { startReact } from './ReactSession'
 import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
+import { registerNavigation } from './navigation'
+registerNavigation(
+  () => [],
+  () => {},
+)
 for (const [name, code] of Object.entries(examples)) {
   let bundle
   new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => (bundle = b))

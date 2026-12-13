@@ -8,11 +8,9 @@ const files = {
   'Code Editor': 'apps/Files.tsx',
   Paint: 'apps/Paint.tsx',
   'Image Viewer': 'apps/Paint.tsx',
-  'Music Player': 'apps/Music.tsx',
   'System Inspector': 'apps/Inspect.tsx',
   'App Studio': 'apps/Builder.tsx',
   'IR Studio': 'apps/IR.tsx',
-  Browser: 'apps/Browser.tsx',
   Terminal: 'apps/Tools.tsx',
   Settings: 'apps/Settings.tsx',
 }

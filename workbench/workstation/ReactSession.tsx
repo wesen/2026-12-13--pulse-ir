@@ -10,6 +10,7 @@ import { policy, requireThat as check } from '../os/kernel'
 import { decode, decodeModules } from '../bytecode'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
+import { useFiles, Preview } from './apps/Files'
 
 type Activity = Omit<AsyncEvent, 'phase'> & {
   phase: AsyncEvent['phase'] | 'call'
@@ -68,7 +69,10 @@ export function startReact({
   if (wire.entry !== undefined) {
     modules = new ModuleSession(decodeModules(wire), {
       globals,
-      libraries: { react: { ...React, default: React } },
+      libraries: {
+        react: { ...React, default: React },
+        'patchos/ui': { useFiles, Preview },
+      },
     })
     runtime = modules.runtime
   } else {
@@ -211,9 +215,13 @@ export function startReact({
     call,
     watch,
     program,
-    Scope({ name }) {
-      const frame = React.useMemo(() => program(name), [name])
-      return <Scope owner={api.owner.id} program={frame} />
+    Scope({ name, service }: { name?: string; service?: string }) {
+      const frame = React.useMemo(
+        () => (name ? program(name) : undefined),
+        [name],
+      )
+      const endpoint = service ? api.grant(service, 'scope').to : 'synth'
+      return <Scope owner={api.owner.id} service={endpoint} program={frame} />
     },
   }
   const element = React.createElement(Component, { os, input })

@@ -1,6 +1,8 @@
 import { instrumentPrograms, viewExamples } from './views'
 import { textLens } from './text-lens'
+import { desktopApps } from './desktop-apps'
 export const examples = {
+  ...desktopApps,
   'Art Tools': viewExamples['Art Tools'],
   'Text Lens': textLens,
   Counter: `const { app } = PatchSDK

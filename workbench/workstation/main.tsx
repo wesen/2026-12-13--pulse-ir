@@ -19,7 +19,8 @@ function remember(theme) {
     localStorage.setItem('patchos.theme', theme)
   } catch {}
 }
-import { Scope } from './Scope'
+import { registerNavigation } from './navigation'
+import { desktopApps } from './apps/desktop-apps'
 import { unlock, instruments, releaseAudio } from './instrument'
 import { attachCanvas } from './graphics'
 import { Home, Icon } from './Home'
@@ -36,7 +37,6 @@ import {
   checkPackage,
   verify,
   broker,
-  delegate,
 } from './runtime'
 import { View } from './View'
 import { examples } from './apps/examples'
@@ -81,12 +81,17 @@ const active = new Map<number, any>()
 const bundles = new Map<string, any>()
 const generations = new WeakMap<object, number>()
 const shipped = new WeakSet<object>()
+const desktopTools = new WeakSet<object>()
 let generation = 0
 function executable(b) {
   return b?.programs.some((p) => p.dialect === 'ctk-js/1')
 }
 function requiresApproval(b) {
-  return b && (b.manifest.requires.length || (executable(b) && !shipped.has(b)))
+  return (
+    b &&
+    !desktopTools.has(b) &&
+    (b.manifest.requires.length || (executable(b) && !shipped.has(b)))
+  )
 }
 let serial = 0
 function windows() {
@@ -138,16 +143,7 @@ service('builder', {
   build: ({ code }) => author(code),
   verify: ({ bundle }) => checkPackage(bundle),
 })
-service('journal', {
-  bookmarks: ({ items }) =>
-    items
-      ? record('bookmarks', { items })
-      : (records().find((r) => r.key === 'bookmarks')?.items ?? []),
-  draft: ({ key, value }) => {
-    if (!key.startsWith('draft/')) throw Error('Invalid draft')
-    return record(key, value)
-  },
-})
+registerNavigation(apps, openByTitle)
 service('telemetry', {
   sources: () => (sources ??= source('sources').then(JSON.parse)),
   watch: stream('telemetry', 'watch', (_, notify) => {
@@ -180,36 +176,6 @@ service('telemetry', {
   toggle: () => {
     capture.toggle()
     return { enabled: capture.enabled }
-  },
-})
-service('hypertext', {
-  async open({ path, base }, c) {
-    const call = delegate(c)
-    if (path === 'patch://help/start')
-      return {
-        text: '# PatchOS field guide\n\n[Welcome](patch://workspace/Documents/Welcome.md) · [Applications](patch://apps) · [Programs](patch://programs)\n\n## Create a visual note\n\nDraw in Paint and save Study.png. Open Markdown and insert the picture. Save your note and enter its address here.\n\n    patch://workspace/Documents/Note.md\n\n## Make an instrument\n\nOpen App Studio to edit the example packages. Build and review permissions before playing.',
-      }
-    if (path === 'patch://apps' || path === 'patch://programs')
-      return {
-        plain: true,
-        text:
-          path === 'patch://apps'
-            ? (await call('registry', 'list', {}))
-                .map((a) => a.title)
-                .join('\n')
-            : [...bundles.values()]
-                .flatMap((b) => b.programs)
-                .map((p) => p.name + ' · ' + p.dialect)
-                .join('\n'),
-      }
-    if (/^https?:\/\//i.test(path)) return { external: new URL(path).href }
-    const file = await call('files', 'resolve', {
-      base,
-      path: decodeURIComponent(path.replace(/^patch:\/\/workspace\//, '/')),
-    })
-    if (file.mime.startsWith('image/')) return { image: file }
-    const n = await call('files', 'readText', { id: file.id })
-    return { text: n.text, plain: !n.name.endsWith('.md'), base: n.parent }
   },
 })
 service('process', {
@@ -272,6 +238,12 @@ function problem(e) {
 function open(app, input?, directory?) {
   return manager.open(app, input, directory).catch(problem)
 }
+function openByTitle(title, input?) {
+  const target = apps().find((a) => a.title === title)
+  if (!target) throw Error('Application unavailable: ' + title)
+  if (requiresApproval(target.bundle)) request(target, false, input)
+  else return open(target, input)
+}
 function close(id) {
   return manager.control('close', id).catch(problem)
 }
@@ -324,18 +296,12 @@ function allocate(app, input, directory) {
         win = m?.windows.find((x) => x.name === model.window),
         offset = active.size % 6
       const ctx: any = {
-        watch: (notify) =>
-          observeStream(api.owner.id, 'files', 'watch', notify, problem),
+        watch: (service, method, notify) =>
+          observeStream(api.owner.id, service, method, notify, problem),
         ...(app.mode
           ? {
               record: (key, value) =>
                 api.send('journal', 'draft', { key, value }),
-            }
-          : {}),
-        ...(app.rights?.hypertext
-          ? {
-              bookmarks: () => api.send('journal', 'bookmarks', {}),
-              bookmark: (items) => api.send('journal', 'bookmarks', { items }),
             }
           : {}),
         filter,
@@ -363,8 +329,6 @@ function allocate(app, input, directory) {
         ...(app.rights?.graphics
           ? { attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas) }
           : {}),
-        Scope,
-        unlock,
         changes,
         ...(app.rights?.telemetry
           ? { sources: () => api.send('telemetry', 'sources', {}) }
@@ -382,10 +346,7 @@ function allocate(app, input, directory) {
         download,
         close: () => close(id),
         input,
-        open: (title, input?) => {
-          const target = catalog.find((x) => x.title === title)
-          if (target) open(target, input)
-        },
+        open: openByTitle,
         telemetry: (notify) =>
           observeStream(api.owner.id, 'telemetry', 'watch', notify, problem),
 
@@ -446,7 +407,7 @@ function register(b) {
   generations.set(b, ++generation)
   return generation
 }
-let request: (app, install?: boolean) => void
+let request: (app, install?: boolean, input?: any) => void
 function Permission({ app, finish }) {
   const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
   const need = app.bundle.manifest.requires.some(
@@ -611,7 +572,7 @@ function Window({ w, z }) {
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
   const [pending, ask] = useState<any>()
-  request = (app, install = false) => ask({ app, install })
+  request = (app, install = false, input) => ask({ app, install, input })
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
@@ -619,7 +580,7 @@ function Desktop() {
   const listed = apps()
   const launch = (a, input?) => {
     try {
-      if (requiresApproval(a.bundle)) request(a)
+      if (requiresApproval(a.bundle)) request(a, false, input)
       else open(a, input)
       show(false)
       warn('')
@@ -680,7 +641,7 @@ function Desktop() {
                 )
                   void unlock()
                 const launch = ({ generation } = pending.app) =>
-                  open({ ...pending.app, generation }, undefined, dir)
+                  open({ ...pending.app, generation }, pending.input, dir)
                 if (pending.install)
                   manager
                     .install(pending.app.bundle)
@@ -739,7 +700,11 @@ function start() {
 }
 async function loadPackages() {
   const list = await Promise.allSettled(
-    Object.values(examples).map((code) => author(code)),
+    Object.entries(examples).map(async ([title, code]) => {
+      const bundle = await author(code)
+      if (Object.hasOwn(desktopApps, title)) desktopTools.add(bundle)
+      return bundle
+    }),
   )
   for (const r of list)
     if (r.status === 'fulfilled') {

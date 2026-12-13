@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react'
-import { Preview } from './Files'
+import { Preview } from 'patchos/ui'
 const start = 'patch://help/start'
-export function Browser({ ctx }) {
-  const [stack, change] = useState([ctx.input ?? { path: start }]),
+export default function Browser({ os, input }) {
+  const [stack, change] = useState([
+      { path: input?.path ?? start, base: input?.base ?? 'root' },
+    ]),
     [at, go] = useState(0),
     [address, set] = useState(''),
-    [page, show] = useState<any>({}),
-    [marks, bookmark] = useState<any[]>([])
+    [page, show] = useState({}),
+    [marks, bookmark] = useState([])
+  const report = (e) => show({ text: e.message, plain: true })
   useEffect(() => {
-    ctx.bookmarks().then(bookmark).catch(ctx.error)
+    os.call('journal', 'bookmarks', {}).then(bookmark).catch(report)
   }, [])
   const current = stack[at]
   function visit(path, base = 'root') {
@@ -19,7 +22,7 @@ export function Browser({ ctx }) {
     const { path, base = 'root' } = current
     set(path)
     let epoch = 0
-    const load = () => ctx.call('hypertext', 'open', { path, base })
+    const load = () => os.call('hypertext', 'open', { path, base })
     function update() {
       const i = ++epoch
       load()
@@ -31,7 +34,7 @@ export function Browser({ ctx }) {
         })
     }
     update()
-    const off = ctx.watch(update)
+    const off = os.watch('files', 'watch', update)
     return () => {
       epoch++
       off()
@@ -58,13 +61,17 @@ export function Browser({ ctx }) {
         </button>
         <input
           aria-label="Location"
-          style={{ flex: 1 }}
+          style={{ flex: 1, maxWidth: 'none' }}
           value={address}
           onChange={(e) => set(e.target.value)}
         />
         <button>Go</button>
         <button
           type="button"
+          aria-label="Bookmark"
+          aria-pressed={marks.some(
+            (m) => m.path === current.path && m.base === current.base,
+          )}
           onClick={() => {
             const same = (m) =>
               m.path === current.path && m.base === current.base
@@ -72,7 +79,7 @@ export function Browser({ ctx }) {
               ? marks.filter((m) => !same(m))
               : [...marks, current]
             bookmark(items)
-            ctx.bookmark(items).catch(ctx.error)
+            os.call('journal', 'bookmarks', { items }).catch(report)
           }}
         >
           ☆
@@ -94,14 +101,23 @@ export function Browser({ ctx }) {
           </a>
         </p>
       ) : page.image ? (
-        <button onClick={() => ctx.open('Image Viewer', page.image)}>
+        <button
+          onClick={() =>
+            os
+              .call('launcher', 'open', {
+                title: 'Image Viewer',
+                id: page.image.id,
+              })
+              .catch(report)
+          }
+        >
           View {page.image.name}
         </button>
       ) : page.plain ? (
         <pre className="fill">{page.text}</pre>
       ) : (
         <Preview
-          ctx={ctx}
+          ctx={os}
           text={page.text ?? ''}
           base={page.base ?? 'root'}
           navigate={(p) => visit(p, page.base)}
