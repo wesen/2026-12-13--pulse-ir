@@ -45,16 +45,16 @@ Before accepting untrusted JavaScript, isolate execution from the desktop realm 
 
 ## JavaScript support
 
-The compiler team owns the six designs below. In the compiler-toolkit working tree, start at `apps/js/README.md` → `apps/js/ROADMAP.md`. That roadmap links directly to the docmgr tickets, designs and runnable examples. The planning branch is `ctk-js-async-001/async-await`. The older submodule in this repository predates those documents.
+The [CTK JavaScript guide](https://github.com/go-go-golems/compiler-toolkit/blob/main/apps/js/README.md) explains the execution path. The [language roadmap](https://github.com/go-go-golems/compiler-toolkit/blob/main/apps/js/ROADMAP.md) links to each ticket and its runnable examples. The links below open the designs on CTK’s main branch. The submodule pinned here predates these documents.
 
-| Priority | Ticket | What an application gains |
+| Priority | Ticket and design | What an application gains |
 | --- | --- | --- |
-| Critical | `CTK-JS-ASYNC-001` | Await service replies inside ordinary try, catch and finally blocks. |
-| Critical | `CTK-JS-MODULES-001` | Split code across files with import, export and dynamic import. |
-| High | `CTK-JS-CLASSES-001` | Extend a base model, call super and keep private state. |
-| Medium | `CTK-JS-GENERATORS-001` | Generate score events lazily and receive values through yield. |
-| Medium | `CTK-JS-ASYNC-ITER-001` | Consume asynchronous streams with for await and close them on early exit. |
-| Medium | `CTK-JS-TEMPLATES-001` | Use tagged templates for formatting and component libraries. |
+| Critical | [CTK-JS-ASYNC-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-ASYNC-001--async-functions-and-await-in-the-ctk-javascript-host-runtime/design-doc/01-compiling-async-functions-and-await-for-the-ctk-javascript-host-runtime.md) | Await service replies inside ordinary try, catch and finally blocks. |
+| Critical | [CTK-JS-MODULES-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-MODULES-001--es-modules-and-dynamic-import/design-doc/01-link-and-evaluate-javascript-modules-in-a-browser-package.md) | Split code across files with import, export and dynamic import. |
+| High | [CTK-JS-CLASSES-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-CLASSES-001--classes-inheritance-super-and-private-fields/design-doc/01-compile-class-bodies-and-preserve-receiver-semantics.md) | Extend a base model, call super and keep private state. |
+| Medium | [CTK-JS-GENERATORS-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-GENERATORS-001--generators-and-yield/design-doc/01-resume-generators-through-next-throw-and-return.md) | Generate score events lazily and receive values through yield. |
+| Medium | [CTK-JS-ASYNC-ITER-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-ASYNC-ITER-001--async-iterators-and-for-await/design-doc/01-consume-and-produce-asynchronous-iterators.md) | Consume asynchronous streams with for await and close them on early exit. |
+| Medium | [CTK-JS-TEMPLATES-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-TEMPLATES-001--tagged-template-literals/design-doc/01-preserve-template-identity-and-tag-receivers.md) | Use tagged templates for formatting and component libraries. |
 
 Async functions and modules solve independent problems and can proceed together. Generators reuse suspension. A host-provided async iterable can be consumed before author-defined async generators exist. Tagged templates are independent. Keep each feature testable in a small host program, then verify it through the offline browser entry.
 
