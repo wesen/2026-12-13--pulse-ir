@@ -2,6 +2,7 @@ import { policy, type RecordRow } from '../os/kernel'
 import { broker, size } from './runtime'
 import { packageBytes } from './sdk'
 export interface Exchange {
+  redacted?: boolean
   request: number
   from: string
   to: string
@@ -51,7 +52,7 @@ export const capture = {
   // Keep the resolved artifact separate from the actual request and reply.
   mount(request, id, owner, bundle, name) {
     const item = history.get(request)
-    if (!capture.enabled || !item) return
+    if (!capture.enabled || !item || item.redacted) return
     const { id: app, version } = bundle.manifest
     const view = structuredClone(bundle.programs.find((p) => p.name === name))
     remember({ ...item, mount: { id, owner, app, version, view } })
@@ -64,6 +65,13 @@ export const capture = {
     capture.enabled = !capture.enabled
   },
 }
+// Mark the root before dispatch so even a delegated local call stays private.
+broker.redact = (to, method, data: any) =>
+  ['agent', 'llm', 'actor', 'builder'].includes(to) ||
+  (to === 'launcher' && method === 'tool') ||
+  (to === 'registry' &&
+    method === 'launch' &&
+    !!(data?.input?.draft || data?.preview))
 broker.trace = (row: RecordRow, value, handler) => {
   if (
     !capture.enabled ||
@@ -92,7 +100,8 @@ broker.trace = (row: RecordRow, value, handler) => {
       method,
       phase,
       start: performance.now(),
-      input: preview(value),
+      redacted: row.redacted,
+      input: row.redacted ? { private: true } : preview(value),
       previous: previous?.request,
     }
     remember(item)
@@ -102,7 +111,7 @@ broker.trace = (row: RecordRow, value, handler) => {
     const next = {
       ...prior,
       phase,
-      reply: preview(value),
+      reply: row.redacted ? { private: true } : preview(value),
       elapsed: performance.now() - prior.start,
     }
     remember(next)

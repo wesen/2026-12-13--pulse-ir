@@ -1,4 +1,5 @@
 import { capture } from './capture'
+import { registerSlop } from './slop'
 import { backgroundRows, taskFor, startService, stopAll } from './background'
 import { supervision } from './supervision'
 import { streamCount } from './runtime'
@@ -136,6 +137,7 @@ registerWorkspace({
     else dispatch('focus', -1)
   },
 })
+registerSlop()
 registerBuilder((bundle, install) =>
   request({ bundle, title: bundle.manifest.title, preview: !install }, install),
 )

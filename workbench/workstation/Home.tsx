@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { snapshot, watch, records } from './files'
 import { association } from './apps/Widgets'
 const symbols = {
+  'Score Notes': 'M13 16V5l7-2v4l-7 2M13 16a4 3 0 1 1-8 0a4 3 0 1 1 8 0M2 5h7M2 9h7',
   'Text Lens':
     'M3 4h16M3 9h8M3 14h4m13 1a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-1 4 3 3',
   Files: 'M2 6h8l2 3h10v11H2z M2 9h10',

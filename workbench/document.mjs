@@ -29,6 +29,7 @@ export async function documentPage({
   resources = {},
   hosted,
   slopRuntime = false,
+  liveApp,
   out = 'dist',
   body = '<div id="app"><header></header><main class="dock"></main></div>',
 }) {
@@ -65,15 +66,19 @@ export async function documentPage({
   const output = out + '/' + name + '.html'
   await writeFile(output, html)
   console.log(output, Buffer.byteLength(html), 'bytes')
-  if (hosted) {
-    await mkdir('dist/' + hosted, { recursive: true })
+  async function publish(folder, source, live) {
+    const dest = join('dist', folder)
+    await mkdir(dest, { recursive: true })
+    const manifest = await readFile(join(source, 'app.json'))
+    await writeFile(join(dest, 'app.json'), manifest)
+    const { actor } = JSON.parse(manifest)
+    if (actor)
+      await writeFile(join(dest, actor), await readFile(join(source, actor)))
     await writeFile(
-      'dist/' + hosted + '/app.json',
-      await readFile(join(dirname(entry), 'app.json')),
-    )
-    await writeFile(
-      'dist/' + hosted + '/' + name + '.html',
-      slopRuntime ? html.replace("connect-src 'none'", "connect-src 'self'") : html,
+      join(dest, name + '.html'),
+      live ? html.replace("connect-src 'none'", "connect-src 'self'") : html,
     )
   }
+  if (hosted) await publish(hosted, dirname(entry), slopRuntime)
+  if (liveApp) await publish(liveApp, join(dirname(entry), 'live'), true)
 }

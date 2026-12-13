@@ -26,6 +26,7 @@ await documentPage({
   title: 'PatchOS / Workstation',
   entry: 'workstation/main.tsx',
   hosted: 'workstation-slop',
+  liveApp: 'workstation-live',
   styles: ['workstation/style.css'],
   resources: { sources: JSON.stringify(modules) },
   workers: {

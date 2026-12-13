@@ -20,6 +20,7 @@ import { registerNavigation } from './navigation'
 import { desktop } from './desktop'
 import './workflow'
 import { registerBuilder } from './projects'
+import { registerSlop } from './slop'
 import { registerWorkspace } from './archive'
 // Register the real service contracts, without mounting a DOM in this check.
 const unused = () => {
@@ -33,6 +34,7 @@ supervision({
   release: unused,
   launch: unused,
 })
+registerSlop()
 registerBuilder(unused)
 registerWorkspace({
   theme: unused,

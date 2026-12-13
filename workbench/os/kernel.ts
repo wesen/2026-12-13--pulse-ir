@@ -25,6 +25,7 @@ export type Grant = {
 }
 type Root = { id: number; left: number }
 export type Context = {
+  redacted?: boolean
   grantId?: number
   endpoint?: string
   handler?: string
@@ -56,6 +57,7 @@ type Job = {
   abort: AbortController
 }
 export type RecordRow = {
+  redacted?: boolean
   revision: number
   program: string
   seq: number
@@ -97,6 +99,7 @@ export class Kernel {
   identify = (name: string) => ({ program: '', revision: 0 })
   trace?: (row: RecordRow, value: any, handler: string) => void
   observe = (row: RecordRow) => {}
+  redact = (_to: string, _method: string, _input: unknown) => false
   owner(label?: string) {
     requireThat(this.owners.length < 8, 'Owner limit')
     const owner: Owner = {
@@ -176,7 +179,8 @@ export class Kernel {
       to: g.to,
       method,
       phase,
-      detail: detail.slice(0, 180),
+      redacted: ctx.redacted,
+      detail: ctx.redacted ? '' : detail.slice(0, 180),
     }
     this.events.push(row)
     if (this.events.length > policy.history) this.events.shift()
@@ -234,6 +238,7 @@ export class Kernel {
       const owner = g.owner,
         abort = new AbortController()
       const ctx: Context = {
+        redacted: parent?.redacted || this.redact(g.to, method, input),
         grantId: g.id,
         endpoint: g.to,
         owner,

@@ -1,15 +1,25 @@
 import { instrumentPrograms, viewExamples } from './views'
 import { textLens, lensFiles } from './text-lens'
 import { desktopApps, desktopFiles } from './desktop-apps'
+// @ts-expect-error esbuild imports the JSX file as text for the compiler.
+import notes from './ScoreNotes.jsx' with { type: 'text' }
 // @ts-expect-error esbuild loads this named entry as text.
 import pictures from './Pictures.js' with { type: 'text' }
 export const exampleFiles: Record<string, Record<string, string>> = {
   ...desktopFiles,
+  'Score Notes': { 'ScoreNotes.jsx': notes },
   'Picture Summary': { 'Pictures.js': pictures },
   'Text Lens': lensFiles,
 }
 export const examples = {
   ...desktopApps,
+  'Score Notes': `const {app} = PatchSDK
+publish(app("local.writer").title("Score Notes")
+ .window("main", {title:"Score Notes",width:620,height:570})
+ .require("builder",{iface:"builder/1",source:"builtin:builder",rights:["project"]})
+ .require("backend",{iface:"actor/1",source:"builtin:actor",rights:["listProjects","saveProject","loadProject"]})
+ .require("llm",{iface:"llm/1",source:"builtin:llm",rights:["limits","signIn","generate","json"]})
+ .react("main",{entry:"ScoreNotes.jsx",files}).build())`,
   'Picture Summary': `const { app } = PatchSDK
 publish(app("local.pictures").debug().title("Picture Summary")
  .require("files",{iface:"directory/1",source:"builtin:files",rights:["list"]})
