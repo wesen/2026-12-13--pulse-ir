@@ -148,6 +148,9 @@ export function desktop({
           bundle,
           input: w.ctx.input,
           api: w.api,
+          changed: (asyncRevision) => {
+            if (w.visible) dispatch('change', { id, asyncRevision })
+          },
         })
       } else
         w.session = await startProcess(

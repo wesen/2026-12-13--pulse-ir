@@ -1,19 +1,39 @@
 import React from 'react'
-import { HostRuntime } from '../../compiler-toolkit/apps/js/src/runtime.ts'
-import { translate } from '../../compiler-toolkit/apps/js/src/translate.ts'
+import {
+  HostRuntime,
+  ModuleSession,
+  translate,
+  type Activation,
+  type AsyncEvent,
+} from '../../compiler-toolkit/apps/js/src/browser.ts'
 import { policy, requireThat as check } from '../os/kernel'
-import { decode } from '../bytecode'
-import { listen, newTurn } from './runtime'
+import { decode, decodeModules } from '../bytecode'
+import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
+
+type Activity = Omit<AsyncEvent, 'phase'> & {
+  phase: AsyncEvent['phase'] | 'call'
+  service?: string
+  method?: string
+}
+
+export type ActivationEvent = Activity & {
+  root: number
+  sequence: number
+  ms: number
+}
 
 // This is trusted code in the desktop's React realm. The host globals do
 // not sandbox JavaScript. No package receives the broker or a grant object.
-export function startReact({ executable, bundle, input, api }) {
-  const { module, skipped } = translate(decode(executable.wire))
-  if (skipped.length)
-    throw Error(skipped[0].fn + ' · ' + skipped[0].error.message)
+export function startReact({
+  executable,
+  bundle,
+  input,
+  api,
+  changed = undefined as ((revision: number) => void) | undefined,
+}) {
   let Component: React.ComponentType<any> | undefined
-  const runtime = new HostRuntime(module, {
+  const globals = {
     React,
     JSON,
     Math,
@@ -25,6 +45,13 @@ export function startReact({ executable, bundle, input, api }) {
     Array,
     Promise,
     Error,
+    TypeError,
+    ReferenceError,
+    RangeError,
+    Symbol,
+    Reflect,
+    WeakMap,
+    WeakSet,
     Map,
     Set,
     publish(fn) {
@@ -34,27 +61,126 @@ export function startReact({ executable, bundle, input, api }) {
       )
       Component = fn
     },
-  })
+  }
+  const { wire } = executable
+  let runtime: HostRuntime
+  let modules: ModuleSession | undefined
+  if (wire.entry !== undefined) {
+    modules = new ModuleSession(decodeModules(wire), {
+      globals,
+      libraries: { react: { ...React, default: React } },
+    })
+    runtime = modules.runtime
+  } else {
+    const { module, skipped } = translate(decode(wire))
+    if (skipped.length)
+      throw Error(skipped[0].fn + ' · ' + skipped[0].error.message)
+    runtime = new HostRuntime(module, globals)
+  }
+  const { module } = runtime
   runtime.fuel = policy.work
-  runtime.main()
-  if (!Component) throw Error('Call publish(Component) in the JSX script')
 
   const controller = new AbortController()
   const { signal } = controller
   const subscriptions = new Set<() => void>()
   const live = () => api.owner.live && !signal.aborted
+  const started = performance.now()
+  const history: ActivationEvent[] = []
+  let sequence = 0,
+    bytes = 2,
+    frame: number | undefined
+  function record(event: Activity, root: number) {
+    const row = {
+      ...event,
+      root,
+      sequence: ++sequence,
+      ms: performance.now() - started,
+    }
+    history.push(row)
+    // Charge the row and its separator against one program's diagnostic budget.
+    bytes += size(row) + 1
+    while (history.length > policy.history || bytes > policy.wire)
+      bytes -= size(history.shift()) + 1
+    if (changed && frame === undefined)
+      frame = requestAnimationFrame(() => {
+        frame = undefined
+        if (live()) changed(sequence)
+      })
+  }
+
+  // The parent is still running at enter. Save its turn for the child before
+  // the parent's body can leave. A discarded suspended iterator must not keep
+  // an entry alive in the window for the rest of the session.
+  type Turn = ReturnType<typeof newTurn>
+  const running = new Map<number, Turn>()
+  let paused = new WeakMap<Activation, Turn>()
+  runtime.onAsync = (event) => {
+    if (!live()) return
+    const { id, parent, phase } = event
+    const current = runtime.currentAsync()
+    const inherited =
+      phase === 'enter' && parent !== undefined
+        ? running.get(parent)
+        : phase === 'resume' && current
+          ? paused.get(current)
+          : running.get(id)
+    // Linked module roots first appear at resume, after declaration setup.
+    const turn = inherited ?? newTurn(api.owner, signal)
+    if (phase === 'enter' || phase === 'resume') running.set(id, turn)
+    else {
+      running.delete(id)
+      if (phase === 'suspend' && current) paused.set(current, turn)
+      if (phase === 'leave' && current) paused.delete(current)
+    }
+    record(event, turn.root.id)
+  }
   const close = () => {
+    if (signal.aborted) return
+    runtime.onAsync = undefined
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    running.clear()
+    paused = new WeakMap()
+    history.length = 0
     controller.abort()
     for (const stop of subscriptions) stop()
     api.cleanup.delete(close)
   }
 
+  try {
+    if (modules) {
+      const entry = modules.run()
+      if (!Component && entry.default !== undefined)
+        globals.publish(entry.default)
+    } else runtime.main()
+    if (!Component)
+      throw Error('Publish a React component or export it as default')
+  } catch (error) {
+    close()
+    throw error
+  }
+
   async function call(alias, method, args = {}) {
     check(live(), 'Window closed')
-    const turn = { ...newTurn(api.owner, signal), handler: executable.name }
-    return api.send(alias, method, args, turn)
+    check(
+      typeof alias === 'string' && typeof method === 'string',
+      'Expected service and method names',
+    )
+    const current = runtime.currentAsync()
+    const turn =
+      (current && running.get(current.id)) ?? newTurn(api.owner, signal)
+    record(
+      {
+        ...(current ?? { id: 0, fn: executable.name }),
+        phase: 'call',
+        service: alias,
+        method,
+      },
+      turn.root.id,
+    )
+    return api.send(alias, method, args, { ...turn, handler: executable.name })
   }
   function watch(alias, method, notify) {
+    check(live(), 'Window closed')
     let cancelled = false,
       stop: (() => void) | undefined
     function cancel() {
@@ -97,6 +223,7 @@ export function startReact({ executable, bundle, input, api }) {
   return {
     element,
     close,
+    version: () => sequence,
     count: () => Array.from(runtime.calls.values()).reduce((a, b) => a + b, 0),
     inspect() {
       ir ??= {
@@ -112,6 +239,7 @@ export function startReact({ executable, bundle, input, api }) {
       }
       return {
         ign: ir,
+        activations: history.slice(),
         calls: module.fns.map((fn) => ({
           name: fn.name,
           calls: runtime.calls.get(fn.name) ?? 0,

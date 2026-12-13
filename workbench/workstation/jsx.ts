@@ -1,13 +1,42 @@
 import { transform } from 'sucrase'
-import { compileSource } from '../../compiler-toolkit/apps/js/src/front/generate.ts'
-import { encode } from '../bytecode'
+import {
+  compileModules,
+  compileSource,
+} from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { encode, encodeModules } from '../bytecode'
 
-export function compileComponent(jsx: string) {
-  const { code } = transform(jsx, {
+function transformJSX(jsx: string) {
+  return transform(jsx, {
     transforms: ['jsx'],
     production: true,
     disableESTransforms: true,
-  })
+  }).code
+}
+
+export function compileComponent(
+  source: string | { entry: string; files: Record<string, string> },
+) {
+  if (typeof source !== 'string') {
+    const { entry, files } = source
+    if (!files || typeof entry !== 'string' || !Object.hasOwn(files, entry))
+      throw Error('Missing JSX entry file')
+    const code = Object.fromEntries(
+      Object.entries(files).map(([file, text]) => {
+        if (
+          typeof text !== 'string' ||
+          file.split('/').some((part) => !part || part === '.' || part === '..')
+        )
+          throw Error('Expected a package-relative JavaScript or JSX file')
+        try {
+          return [file, transformJSX(text)]
+        } catch (error) {
+          throw Error(file + ' · ' + error)
+        }
+      }),
+    )
+    return encodeModules(files, compileModules(entry, code), code)
+  }
+  const code = transformJSX(source)
   const { program, refused } = compileSource(code)
   if (refused.length) {
     const { fn, error } = refused[0]
@@ -19,5 +48,5 @@ export function compileComponent(jsx: string) {
         error.what,
     )
   }
-  return encode(jsx, program, code)
+  return encode(source, program, code)
 }

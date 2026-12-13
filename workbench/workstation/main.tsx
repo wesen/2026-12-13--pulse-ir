@@ -104,6 +104,7 @@ function windows() {
       subscriptions: streamCount(w.api.owner.id),
       renderer: w.renderer,
       calls: w.session?.count?.(),
+      asyncRevision: w.session?.version?.(),
       revision: w.revision ?? 0,
     }
   })

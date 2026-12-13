@@ -165,6 +165,21 @@ export async function checkPackage(bundle) {
   await compileWindows(bundle, true)
   return bundle
 }
+export function componentSource(wire) {
+  if (wire.entry !== undefined) {
+    check(
+      typeof wire.entry === 'string' &&
+        wire.files &&
+        typeof wire.files === 'object' &&
+        !Array.isArray(wire.files),
+      'Expected JSX entry and source files',
+    )
+    return { entry: wire.entry, files: wire.files }
+  }
+  check(typeof wire.jsx === 'string', 'Expected JSX source')
+  return wire.jsx
+}
+
 async function compileWindows(bundle, compare = false) {
   const components = bundle.programs.filter((p) => p.dialect === 'ctk-js/1')
   if (!components.length) return
@@ -172,8 +187,7 @@ async function compileWindows(bundle, compare = false) {
   const compiler = await spawn('jsx')
   try {
     for (const p of components) {
-      check(typeof p.wire.jsx === 'string', 'Expected JSX source')
-      const wire = await call(compiler, p.wire.jsx)
+      const wire = await call(compiler, componentSource(p.wire))
       if (compare)
         check(
           JSON.stringify(wire) === JSON.stringify(p.wire),

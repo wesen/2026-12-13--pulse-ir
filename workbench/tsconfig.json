@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "types": ["node"],
     "paths": {
+      "@noble/hashes/*.js": ["./node_modules/@noble/hashes/*.d.ts"],
       "@go-go-golems/compiler-toolkit": ["./node_modules/@go-go-golems/compiler-toolkit/src/index.ts"],
       "@go-go-golems/ctk-mid": ["./node_modules/@go-go-golems/ctk-mid/src/index.ts"],
       "acorn": ["./node_modules/acorn/dist/acorn"]

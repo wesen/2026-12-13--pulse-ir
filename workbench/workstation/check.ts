@@ -3,7 +3,14 @@ import { presentations } from './apps/listings'
 import './instrument'
 import './files'
 import { PatchSDK } from './sdk'
-import { broker, connect, verify, instance, size } from './runtime'
+import {
+  broker,
+  componentSource,
+  connect,
+  verify,
+  instance,
+  size,
+} from './runtime'
 import { examples } from './apps/examples'
 import { compileComponent } from './jsx'
 import { startReact } from './ReactSession'
@@ -14,7 +21,7 @@ for (const [name, code] of Object.entries(examples)) {
   new Function('PatchSDK', 'publish', code)(PatchSDK, (b) => (bundle = b))
   const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
   if (!component) continue
-  component.wire = compileComponent(component.wire.jsx)
+  component.wire = compileComponent(componentSource(component.wire))
   const pkg = verify(JSON.parse(JSON.stringify(bundle)))
   const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
   const api = connect(name, pkg.manifest.requires)

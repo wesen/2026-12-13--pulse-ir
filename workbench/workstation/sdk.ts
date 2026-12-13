@@ -234,9 +234,13 @@ export function app(id) {
       bundle.programs.push({ ...(p.build ? p.build() : p), name })
       return api
     },
-    react(window, jsx) {
+    react(window, source) {
       const view = '@' + window + '/react'
-      api.program(view, { dialect: 'ctk-js/1', wire: { jsx } })
+      const wire =
+        typeof source === 'string'
+          ? { jsx: source }
+          : { entry: source.entry, files: source.files }
+      api.program(view, { dialect: 'ctk-js/1', wire })
       bundle.models.push({ window, view })
       return api
     },
