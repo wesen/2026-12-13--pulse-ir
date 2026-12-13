@@ -1,5 +1,5 @@
 import { snapshot, restore, quota, installed, records } from './files'
-import { verify } from './runtime'
+import { verify, service, expose } from './runtime'
 import { requireThat as check } from '../os/kernel'
 const format = 'patchos.workspace/1'
 async function hash(blob: Blob) {
@@ -102,4 +102,28 @@ export async function unpack(input: Blob) {
   }
   await restore(entries, m.packages, m.saved)
   return m
+}
+
+export function registerWorkspace({ theme, toggle, canClose, restart }) {
+  service('workspace', {
+    export: () => archive(theme()),
+    async restore({ file }) {
+      if (
+        !confirm(
+          'Replace the workspace and close all windows? Export first to keep your current files.',
+        ) ||
+        !canClose()
+      )
+        throw Error('Restore cancelled')
+      const { theme } = await unpack(file)
+      // Reply before the desktop retires the requesting owner.
+      setTimeout(() => restart(theme), 0)
+      return { theme }
+    },
+    theme: () => {
+      toggle()
+      return { theme: theme() }
+    },
+  })
+  expose('workspace', 'export', 'restore', 'theme')
 }

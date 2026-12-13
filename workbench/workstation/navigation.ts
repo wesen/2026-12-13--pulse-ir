@@ -69,6 +69,7 @@ export function registerNavigation(apps, open, download) {
       } else {
         if (
           ![
+            'Files',
             'Markdown',
             'Code Editor',
             'Image Viewer',
@@ -79,7 +80,12 @@ export function registerNavigation(apps, open, download) {
         )
           throw Error('Unknown viewer')
         const file = await call('files', 'resolve', { base: id, path: '' })
-        if (file.kind !== 'file') throw Error('Select a file')
+        if (title === 'Files' && file.kind === 'directory') {
+          await open(title, { id: file.id })
+          return { title }
+        }
+        if (title === 'Files' || file.kind !== 'file')
+          throw Error('Select a file')
         if (
           ['Image Viewer', 'Paint'].includes(title) &&
           !file.mime.startsWith('image/')

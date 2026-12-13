@@ -1,6 +1,7 @@
 import { pipe, t, reduce } from './sdk'
 import {
   service,
+  expose,
   delegate,
   evaluate,
   size,
@@ -103,6 +104,7 @@ service('workflow', {
     }
   },
 })
+expose('workflow')
 async function workflow(ctx, input, signal) {
   const fs = (k, v) => ctx.call('files', k, v)
   const resolve = (path) => fs('resolve', { base: 'root', path })
@@ -125,8 +127,7 @@ async function workflow(ctx, input, signal) {
       return result(
         [...services].map(([name, s]) => ({ name, methods: Object.keys(s) })),
       )
-    if (cmd === 'mkdir')
-      return result([await fs('mkdir', { name: arg, parent: 'root' })])
+    if (cmd === 'mkdir') return result([await fs('mkdir', { name: arg })])
     if (cmd === 'cat' || cmd === 'open') {
       const n = await resolve(arg)
       if (cmd === 'open') {
@@ -141,7 +142,7 @@ async function workflow(ctx, input, signal) {
       .import('dir', t.cap('directory/1'), ['list'])
       .from((b) =>
         b.pages('dir', 'list', {
-          parent: arg ? awaited.id : 'root',
+          parent: awaited?.id,
           all: !arg,
           limit: 100,
         }),

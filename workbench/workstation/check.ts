@@ -18,10 +18,18 @@ import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
 import { registerNavigation } from './navigation'
 import { desktop } from './desktop'
+import './workflow'
+import { registerWorkspace } from './archive'
 // Register the real service contracts, without mounting a DOM in this check.
 const unused = () => {
   throw Error('Unexpected window operation')
 }
+registerWorkspace({
+  theme: unused,
+  toggle: unused,
+  canClose: unused,
+  restart: unused,
+})
 desktop({
   active: new Map(),
   apps: () => [],
@@ -47,6 +55,22 @@ for (const [name, code] of Object.entries(examples)) {
   component.wire = compileComponent(componentSource(component.wire))
   const pkg = verify(JSON.parse(JSON.stringify(bundle)))
   const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
+  if (name === 'Terminal') {
+    for (const [key, method] of [
+      ['registry', 'install'],
+      ['ui', 'mount'],
+    ]) {
+      const bad = structuredClone(pkg)
+      bad.manifest.requires.find((r) => r.name === key).rights.push(method)
+      let rejected = false
+      try {
+        verify(bad)
+      } catch (e) {
+        rejected = String(e).includes('Unknown service rights')
+      }
+      assert(rejected, 'Unexpected permission ' + key + '.' + method)
+    }
+  }
   const api = connect(name, pkg.manifest.requires)
   const session = startReact({ executable, bundle: pkg, input: null, api })
   const compiled = session.inspect()

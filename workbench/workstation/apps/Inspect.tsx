@@ -6,8 +6,6 @@ const files = {
   'System Inspector': 'apps/Inspect.tsx',
   'App Studio': 'apps/Builder.tsx',
   'IR Studio': 'apps/IR.tsx',
-  Terminal: 'apps/Tools.tsx',
-  Settings: 'apps/Settings.tsx',
 }
 function Processes({ snapshot, ctx, refresh }) {
   const workers = snapshot.windows.filter((w) => w.realm === 'Worker').length

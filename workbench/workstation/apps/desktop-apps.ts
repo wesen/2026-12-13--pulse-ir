@@ -1,5 +1,7 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import terminal from './Terminal.jsx' with { type: 'text' }
+import settings from './Settings.jsx' with { type: 'text' }
 import paint from './Paint.jsx' with { type: 'text' }
 import viewer from './Viewer.jsx' with { type: 'text' }
 import music from './Music.jsx' with { type: 'text' }
@@ -44,6 +46,27 @@ publish(app("local.viewer").title("Image Viewer")
   .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["open"]})
   .react("main", {entry:"Viewer.jsx",files:{
     "Viewer.jsx":String.raw\`${viewer}\`
+  }}).build())`,
+  Terminal: `const { app } = PatchSDK
+publish(app("local.terminal").title("Terminal")
+  .window("main", {title:"Terminal",width:830,height:570})
+  .require("registry",{iface:"registry/1",source:"builtin:registry",rights:["programs"]})
+  .require("workflow",{iface:"workflow/1",source:"builtin:workflow",rights:["run","cancel"]})
+  .require("files",{iface:"directory/1",source:"builtin:files",
+    rights:["list","resolve","readText","mkdir"]})
+  .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
+  .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["open","download"]})
+  .react("main",{entry:"Terminal.jsx",files:{
+    "Terminal.jsx":String.raw\`${terminal}\`
+  }}).build())`,
+  Settings: `const { app } = PatchSDK
+publish(app("local.settings").title("Settings")
+  .window("main",{title:"Settings",width:650,height:455})
+  .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore"]})
+  .require("files",{iface:"directory/1",source:"builtin:files",rights:["watch","list"]})
+  .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
+  .react("main",{entry:"Settings.jsx",files:{
+    "Settings.jsx":String.raw\`${settings}\`
   }}).build())`,
   Files: `const { app } = PatchSDK
 publish(app("local.files").title("Files")

@@ -5,7 +5,7 @@ import { source } from '../os/host'
 let sources: Promise<any> | undefined
 import { filter } from '../os/score'
 import { summarize } from './workflow'
-import { archive, unpack } from './archive'
+import { registerWorkspace } from './archive'
 import { installed, persist, durable } from './files'
 function preference() {
   try {
@@ -125,17 +125,21 @@ function apps() {
     })),
   ]
 }
-service('workspace', {
-  export: () => archive(store.getState().theme),
-  async restore({ file }) {
-    if ([...active.values()].some((x) => x.ctx.canClose?.() === false))
-      throw Error('Restore cancelled')
-    const { theme } = await unpack(file)
-    return { theme }
-  },
-  theme: () => {
-    dispatch('theme')
-    return { theme: store.getState().theme }
+registerWorkspace({
+  theme: () => store.getState().theme,
+  toggle: () => dispatch('theme'),
+  canClose: () =>
+    ![...active.values()].some((x) => x.ctx.canClose?.() === false),
+  async restart(theme) {
+    remember(theme)
+    for (const x of active.values()) x.api.close()
+    if (durable()) return location.reload()
+    for (const id of active.keys()) dispatch('remove', id)
+    active.clear()
+    bundles.clear()
+    await loadPackages()
+    if (store.getState().theme !== theme) dispatch('theme')
+    else dispatch('focus', -1)
   },
 })
 service('builder', {
@@ -300,26 +304,6 @@ function allocate(app, input, directory) {
         directory,
         filter,
         summarize,
-        ...(app.rights?.workspace
-          ? {
-              theme: () => api.send('workspace', 'theme', {}).catch(problem),
-              archive: () => api.send('workspace', 'export', {}),
-              restore: async (file) => {
-                const m = await api.send('workspace', 'restore', { file })
-                remember(m.theme)
-                for (const x of active.values()) x.api.close()
-                if (durable()) location.reload()
-                else {
-                  for (const id of active.keys()) dispatch('remove', id)
-                  active.clear()
-                  bundles.clear()
-                  await loadPackages()
-                  if (store.getState().theme !== m.theme) dispatch('theme')
-                  else dispatch('focus', -1)
-                }
-              },
-            }
-          : {}),
         changes,
         ...(app.rights?.telemetry
           ? { sources: () => api.send('telemetry', 'sources', {}) }
@@ -425,6 +409,22 @@ function Permission({ app, finish }) {
           {r.rights.join(' · ')}
         </p>
       ))}
+      {app.bundle.manifest.requires.some(
+        (r) => r.source === 'builtin:workspace',
+      ) && (
+        <p>
+          <b>Whole workspace</b> · Archive operations include all folders,
+          installed packages and recovery drafts.
+        </p>
+      )}
+      {app.bundle.manifest.requires.some(
+        (r) => r.source === 'builtin:ui' && r.rights.includes('inspect'),
+      ) && (
+        <p>
+          <b>Window inspection</b> · Can read other applications' source and
+          live state.
+        </p>
+      )}
       {need && (
         <label>
           Allow access inside

@@ -187,6 +187,7 @@ export function desktop({
     },
   })
   expose('registry', 'programs')
+  expose('ui', 'list', 'inspect')
   function key(a) {
     return a.bundle?.manifest.id ?? 'native:' + a.title
   }

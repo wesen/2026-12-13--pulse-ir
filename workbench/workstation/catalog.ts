@@ -1,7 +1,5 @@
 import { IR } from './apps/IR'
 import { Inspector } from './apps/Inspect'
-import { Terminal } from './apps/Tools'
-import { Settings } from './apps/Settings'
 import { Builder } from './apps/Builder'
 export const catalog: any[] = [
   {
@@ -10,16 +8,6 @@ export const catalog: any[] = [
     description: 'Build an application',
     component: Builder,
     rights: { builder: ['verify', 'build'] },
-  },
-  {
-    title: 'Terminal',
-    component: Terminal,
-    rights: {
-      registry: ['programs'],
-      workflow: ['run', 'cancel'],
-      ui: ['list', 'inspect'],
-      files: ['list', 'resolve', 'readText', 'mkdir'],
-    },
   },
   {
     title: 'IR Studio',
@@ -38,15 +26,5 @@ export const catalog: any[] = [
       ui: ['list', 'inspect'],
       process: ['terminate', 'revoke'],
     },
-  },
-  {
-    title: 'Settings',
-    component: Settings,
-    rights: {
-      workspace: ['export', 'restore', 'theme'],
-      files: ['list', 'watch'],
-    },
-    width: 650,
-    height: 455,
   },
 ]

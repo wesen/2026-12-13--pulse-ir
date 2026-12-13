@@ -1,28 +1,23 @@
 import { useState } from 'react'
-import { useFiles } from './Widgets'
-export function Settings({ ctx }) {
-  const nodes = useFiles(ctx),
+import { useFiles } from 'patchos/ui'
+export default function Settings({ os }) {
+  const nodes = useFiles(os),
     [msg, say] = useState('')
   async function save() {
     try {
       say('Hashing files…')
-      ctx.download('PatchOS.workspace', await ctx.archive())
+      const data = await os.call('workspace', 'export')
+      await os.call('launcher', 'download', { name: 'PatchOS.workspace', data })
       say('Exported workspace')
     } catch (e) {
       say(String(e))
     }
   }
   async function load(file) {
-    if (
-      !file ||
-      !confirm(
-        'Replace the workspace and close all windows? Export first to keep your current files.',
-      )
-    )
-      return
+    if (!file) return
     try {
       say('Checking archive…')
-      await ctx.restore(file)
+      await os.call('workspace', 'restore', { file })
     } catch (e) {
       say(String(e))
     }
@@ -33,7 +28,13 @@ export function Settings({ ctx }) {
         <small>DESKTOP / PREFERENCES</small>
         <h1>Workspace settings</h1>
         <div className="line">
-          <button onClick={ctx.theme}>Switch theme</button>{' '}
+          <button
+            onClick={() =>
+              os.call('workspace', 'theme').catch((e) => say(String(e)))
+            }
+          >
+            Switch theme
+          </button>{' '}
           <span>Alt + W closes the active window</span>
         </div>
         <hr />

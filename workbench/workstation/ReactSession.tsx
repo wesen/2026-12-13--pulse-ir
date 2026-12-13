@@ -11,6 +11,7 @@ import { decode, decodeModules } from '../bytecode'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
 import { attachCanvas } from './graphics'
+import { Code } from './apps/Data'
 import { useFiles, association, Preview, TextEditor } from './apps/Widgets'
 
 type Activity = Omit<AsyncEvent, 'phase'> & {
@@ -92,7 +93,7 @@ export function startReact({
       globals,
       libraries: {
         react: { ...React, default: React },
-        'patchos/ui': { useFiles, association, Preview, TextEditor },
+        'patchos/ui': { Code, useFiles, association, Preview, TextEditor },
       },
     })
     runtime = modules.runtime

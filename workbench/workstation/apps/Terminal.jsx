@@ -1,40 +1,41 @@
-import { Code } from './Data'
+import { Code, association } from 'patchos/ui'
 import { useEffect, useState, useRef } from 'react'
-import { association } from './Widgets'
-export function Terminal({ ctx }) {
-  const [programs, list] = useState<any[]>([])
+export default function Terminal({ os }) {
+  const [programs, list] = useState([])
   useEffect(() => {
-    ctx
-      .call('registry', 'programs', { dialect: 'pipe/1' })
+    os.call('registry', 'programs', { dialect: 'pipe/1' })
       .then(list)
-      .catch(ctx.error)
+      .catch((e) => say(String(e)))
   }, [])
   const [text, edit] = useState('ls | name "Welcome"'),
-    [data, set] = useState<any>({ rows: [] }),
+    [data, set] = useState({ rows: [] }),
     [status, say] = useState('Type help for commands'),
     [wire, toggle] = useState(false)
-  const running = useRef<AbortController | null>(null)
-  const [history, save] = useState<string[]>([]),
+  const running = useRef(0)
+  const [history, save] = useState([]),
     index = useRef(0)
-  useEffect(() => () => running.current?.abort(), [])
   async function run(input) {
-    running.current?.abort()
-    const a = (running.current = new AbortController())
+    const generation = ++running.current
     if (typeof input === 'string') {
       save([...history, input])
       index.current = history.length + 1
     }
     say('Running')
     try {
-      const result = await ctx.call('workflow', 'run', { input })
-      if (!a.signal.aborted) {
-        if (result.open) ctx.open(association(result.open), result.open)
+      const result = await os.call('workflow', 'run', { input })
+      if (generation === running.current) {
+        if (result.open)
+          await os.call('launcher', 'open', {
+            title: association(result.open),
+            id: result.open.id,
+          })
+        if (generation !== running.current) return
         set(result)
-        say(result.rows.length + ' records')
+        say(result.rows.length + (result.rows.length === 1 ? ' record' : ' records'))
         toggle(false)
       }
     } catch (e) {
-      if (!a.signal.aborted) say(String(e))
+      if (generation === running.current) say(String(e))
     }
   }
   return (
@@ -48,7 +49,7 @@ export function Terminal({ ctx }) {
       >
         <strong>❯</strong>
         <input
-          style={{ flex: 1, fontFamily: 'monospace' }}
+          style={{ flex: 1, maxWidth: 'none', fontFamily: 'monospace' }}
           aria-label="Command"
           value={text}
           onChange={(e) => edit(e.target.value)}
@@ -69,8 +70,8 @@ export function Terminal({ ctx }) {
         <button
           type="button"
           onClick={() => {
-            running.current?.abort()
-            ctx.call('workflow', 'cancel', {}).catch(ctx.error)
+            running.current++
+            os.call('workflow', 'cancel', {}).catch((e) => say(String(e)))
             say('Cancelled')
           }}
         >
@@ -100,7 +101,12 @@ export function Terminal({ ctx }) {
         </button>
         <button
           onClick={() =>
-            ctx.download('results.json', JSON.stringify(data.rows))
+            os
+              .call('launcher', 'download', {
+                name: 'results.json',
+                data: JSON.stringify(data.rows),
+              })
+              .catch((e) => say(String(e)))
           }
         >
           Export
