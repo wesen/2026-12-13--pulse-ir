@@ -47,7 +47,7 @@ pnpm check
 pnpm build
 ```
 
-The build uses [toolkit.mjs](toolkit.mjs) to apply [wasm-origins.patch](wasm-origins.patch) to temporary copies of the pinned compiler sources. [CTK #86](https://github.com/go-go-golems/compiler-toolkit/pull/86) added this capability upstream. The [integration plan](../ROADMAP.md#delivery-plan) covers the pin update and removal of the build hooks.
+The build uses the compiler's browser entry directly. The Pulse compiler requests `keepOrigins: true` from the upstream Wasm backend so the inspector can trace instructions back to Mid values.
 
 To update the existing mounts after building, run this from `workbench/`.
 
