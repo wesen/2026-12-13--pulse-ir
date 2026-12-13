@@ -7,9 +7,19 @@ Topics:
 DocType: log
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/apps/Paint.jsx
+      Note: Pointer callbacks and save
+    - Path: repo://workbench/workstation/apps/Settings.jsx
+      Note: Archive controls
+    - Path: repo://workbench/workstation/apps/Terminal.jsx
+      Note: Pipelines and launches
+    - Path: repo://workbench/workstation/apps/Viewer.jsx
+      Note: Image handoff
+    - Path: repo://workbench/workstation/runtime.ts
+      Note: Method grants
 ExternalSources: []
-Summary: "Investigation, decisions and evidence for PATCHOS-025"
+Summary: Investigation, decisions and evidence for PATCHOS-025
 LastUpdated: 2026-12-12T21:44:19.630403687-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -144,3 +154,63 @@ From compiler-toolkit/apps/js with its dependencies installed, run NO_COLOR=1 no
 ### Technical details
 
 remarquee reported OK: uploaded for each ticket's PDF under /ai/2026/12/12/PATCHOS-025, PATCHOS-026 and PATCHOS-027. Exact paths are retained in the respective changelogs.
+
+## Step 3. Compile the four tools and verify the handoffs
+
+All four application entry points now run through the same CTK-JS module loader as Browser. The host continues to own pixels, files and the archive transaction. I verified effects in a fresh browser context as well as the inspector's account of each program.
+
+### Prompt Context
+
+**User prompt (verbatim)** — See Step 1. Subsequent user request follows.
+
+> ok, so then let's first wrap up all the apps and tickets we have, to call patchos a day
+
+**Assistant interpretation** — Finish 025 and then advance through the remaining two tickets.
+
+**Inferred user intent** — Complete the desktop without starting another compiler optimization project.
+
+**Commit (code)** — `1d7e14c` — graphics and grants. `25e4ca7` — Terminal, Settings and restore.
+
+### What I did
+
+- Replaced endpoint-wide importability with expose(name, ...methods). Kept registry installation and UI mounting private. Added negative checks in check.ts.
+- Converted Paint and Viewer to executable JSX with owner-bound os.Canvas, frame cancellation, revisioned PNG persistence and image handoff.
+- Moved workflow routing and presentation into Terminal.jsx and kept the parser and delegated operations in workflow.ts.
+- Gave Settings its declared workspace methods and moved confirmation, close checks and restart ordering into the host.
+- Ran pnpm check:workstation, pnpm typecheck and pnpm workstation in workbench and the three Chrome scripts in this ticket.
+
+### Why
+
+DOM elements cannot cross the structured clone boundary. Layer state and frame ownership belong to the graphics service. The package should decide what to draw, how to commit an edit and which window gets a file.
+
+### What worked
+
+For the six baseline launches, mounts increased from one to five. Chrome recorded 33 Paint functions, 15 Viewer functions, 19 Terminal functions and 9 Settings functions. A cancelled stroke and undo left the center transparent. Redo restored [40,91,205,255]. The edited image in the 13,755-byte archive decoded to [222,73,60,255] at its center in a fresh profile. The theme and cancelled-restore prompt worked too.
+
+### What didn't work
+
+The first git diff --cached --check on the next diary entry found the same trailing space before a multiline quotation. Fixed the entry helper. A screenshot showed 1 records. Corrected the singular and updated the scripted assertion before repeating the round trip.
+
+### What I learned
+
+A real image handoff exercises separate reads under three owners. Testing just the PNG download does not cover the viewer, granted directory or archive metadata.
+
+### What was tricky to build
+
+Lost pointer capture follows normal pointer release. Clearing the active pointer first avoids a second finish. Restore schedules the shell restart after the request completes so destroying the owner cannot reject its own reply.
+
+### What warrants a second pair of eyes
+
+Inspect the new public method sets in desktop.ts and the workspace confirmation in archive.ts. Check how navigation resolves a directory and uses a new launch for Files.
+
+### What should be done in the future
+
+Follow the compiled apps into the Studio and supervision tickets. No independent SSR tier was added.
+
+### Code review instructions
+
+From the ticket run scripts/02-graphics.cjs and scripts/03-roundtrip.cjs with the Playwright module path and desktop URL. Review the screenshots under sources/screenshots.
+
+### Technical details
+
+These checks used two disposable profiles and an in-memory download. The exported workspace was restored inside the test profile only.

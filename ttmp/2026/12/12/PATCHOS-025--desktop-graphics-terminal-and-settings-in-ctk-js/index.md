@@ -1,7 +1,7 @@
 ---
 Title: Desktop graphics terminal and settings in CTK JS
 Ticket: PATCHOS-025
-Status: active
+Status: complete
 Topics:
     - patchos
 DocType: index
@@ -16,7 +16,7 @@ RelatedFiles:
       Note: Brush surface and undo
 ExternalSources: []
 Summary: Move Paint, Image Viewer, Terminal and Settings into executable CTK-JS packages. Keep native resources with their owners and verify the complete drawing and restore workflow.
-LastUpdated: 2026-12-12T21:44:19.341692754-05:00
+LastUpdated: 2026-12-12T22:02:57.659056474-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -33,3 +33,7 @@ Move Paint, Image Viewer, Terminal and Settings into executable CTK-JS packages.
 - [Tasks](tasks.md)
 - [Implementation diary](log/01-implementation-diary.md)
 - [Changelog](changelog.md)
+
+## Chrome evidence
+
+[Paint](sources/screenshots/paint.png) · [Terminal](sources/screenshots/terminal.png) · [Settings](sources/screenshots/settings.png)
