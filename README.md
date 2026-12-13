@@ -34,6 +34,29 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 3. Open **System Inspector** and enable **Capture bodies** before launching **Inventory**. Save the inventory, load it again and inspect the storage requests. Body capture can reveal application data.
 4. Open **App Studio**, select **Counter**, edit the button text and choose **Build & verify**. Compare **Package IR** with the source. **Install** registers the result. The separate **Counter · View IR** example shows the declarative UI path.
 
+## Trace an asynchronous application
+
+Launch [Text Lens](workbench/workstation/apps/text-lens.ts), grant **Documents** access and search for `Paint` in Welcome.md. Refresh to request another directory listing. Under **System Inspector → Live UI → Text Lens → Activity**, click the root beside `storage.readText`. The filtered events include `storage.list` in the imported async generator. A line button opens the correct source file, a byte offset selects a bytecode instruction and a function opens its ign listing.
+
+![Text Lens service activity](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/activity.png)
+
+The SDK accepts one JSX string or a package. Named files are relative to the package root. Static and dynamic imports resolve within the supplied files. The UI server supplies React and a window-specific `os`. The package entry can export a default component.
+
+```js
+const { app } = PatchSDK
+publish(app("local.greeting").title("Greeting")
+  .window("main", {title:"Greeting", width:380, height:240})
+  .react("main", {
+    entry: "main.jsx",
+    files: {
+      "main.jsx": 'import {name} from "./user.js"; export default function Greeting(){ return <h1>Hello {name}</h1> }',
+      "user.js": 'export const name = "PatchOS"'
+    }
+  }).build())
+```
+
+Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The current local Git pin depends on CTK branch `ctk-js-async-001/async-await` at `5a93168`. A fresh remote checkout requires that commit to be published first. The built HTML runs independently.
+
 ## Who does the work?
 
 ```text
@@ -58,6 +81,6 @@ The [broker](workbench/os/kernel.ts) checks service permissions and records requ
 
 ## Working on the project
 
-- Start with [the roadmap](ROADMAP.md) for current capabilities, missing JavaScript features and the next application milestones.
+- Start with [the roadmap](ROADMAP.md) for current capabilities and the next application milestones.
 - Read [the desktop service](workbench/workstation/desktop.ts) for launch and mounting, [package handling](workbench/workstation/runtime.ts) for compilation and verification, and [the live inspector](workbench/workstation/apps/Live.tsx) for the running program.
 - From `workbench/` run `pnpm check:workstation` for the package and runtime examples. Use `pnpm check:os` for the earlier desktop and `pnpm check` for Pulse.

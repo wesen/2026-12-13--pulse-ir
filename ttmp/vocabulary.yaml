@@ -7,6 +7,8 @@ topics:
       description: WebSocket lifecycle & events
     - slug: pulse
       description: Pulse IR and browser audio
+    - slug: patchos
+      description: PatchOS workstation, desktop services and applications
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
