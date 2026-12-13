@@ -23,7 +23,7 @@ The desktop supplies windows, storage, graphics, audio and the service broker. A
 
 ## Current integration
 
-The workstation pins [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87) at `67d4027`. The browser entry and Wasm backend supply the functionality previously added by source rewrites. Pulse asks for `keepOrigins: true` during emission.
+The workstation pins CTK main at `d15191e` including [PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The browser entry and Wasm backend supply the functionality previously added by source rewrites. Pulse asks for `keepOrigins: true` during emission.
 
 Inventory's Load calls `storage.resolve` and `storage.readText`. The [observed trace](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/inventory-load.png) contains separate request IDs and one action root with the same window owner. Text Lens demonstrates nested calls across module boundaries.
 
