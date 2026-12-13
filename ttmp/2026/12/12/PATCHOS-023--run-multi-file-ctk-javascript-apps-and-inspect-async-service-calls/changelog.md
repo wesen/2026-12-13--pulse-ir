@@ -15,3 +15,7 @@ Verified localhost and direct file launch in Chrome. Inventory emitted requests 
 ## 2026-12-12
 
 Published the walkthrough, screenshots and project report in go-go-parc main at 96f1158.
+
+## 2026-12-12
+
+b977c62 adopts the PR 87 review fixes. 605aa14 adds function links, binding names, constant pools and clickable bytecode and ign origins. Chrome verified Counter, Package IR and Text Lens.

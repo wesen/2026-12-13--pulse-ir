@@ -30,9 +30,13 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 ## Follow one program
 
 1. Launch **Counter** twice. Increment one window and check the other. Each mount has its own component state.
-2. Choose **View source and IR** in the first window's title bar. In **Bytecode**, expand an instruction to find the JSX line. In **Calls**, choose a function to inspect its `ign` intermediate representation (IR). The call count records invocations.
+2. Choose **View source and IR** in the first window's title bar. In **Bytecode**, select `onClick#2`. The JSX strip shows the Increment handler. Follow **→ @f0** to its updater and **← @onClick#2** back to the instruction that creates it.
 3. Open **System Inspector** and enable **Capture bodies** before launching **Inventory**. Save the inventory, load it again and inspect the storage requests. Body capture can reveal application data.
 4. Open **App Studio**, select **Counter**, edit the button text and choose **Build & verify**. Compare **Package IR** with the source. **Install** registers the result. The separate **Counter · View IR** example shows the declarative UI path.
+
+In the [bytecode listing](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-bytecode.png), click **L9** for the original JSX or the blue **@10** to see the translated operations. Gray offsets have no corresponding ign operation. In [ign IR](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-ign.png), select `%6 = call`. Its inputs include the state setter, the receiver and the updater. The return instruction uses the result. The count in the heading records function invocations in the selected window.
+
+In **Package IR** and captured program bodies, use the same closure links. Line buttons display source inline. Expand **Constant pool** for the literal records, or select **YAML** for the complete envelope.
 
 ## Trace an asynchronous application
 

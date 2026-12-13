@@ -27,6 +27,7 @@ Open Text Lens, grant Documents access and refresh. In System Inspector choose L
 
 - [Implementation diary](log/01-implementation-diary.md)
 - [Browser walkthrough](scripts/01-text-lens.cjs)
+- [Callback walkthrough](scripts/02-counter-ir.cjs) with [bytecode](sources/screenshots/counter-bytecode.png) and [ign](sources/screenshots/counter-ign.png)
 - [Screenshots](sources/screenshots/)
 
 ## Status

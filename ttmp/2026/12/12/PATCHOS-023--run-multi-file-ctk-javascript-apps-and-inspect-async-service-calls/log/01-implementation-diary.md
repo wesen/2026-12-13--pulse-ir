@@ -188,3 +188,67 @@ Compare the [Text Lens result](../sources/screenshots/text-lens.png), [activity]
 ### Technical details
 
 The verified vault commit is 96f115807a0ccd042f8e0f48d198c0e2c7cd376e. The local parent and compiler implementation commits were not pushed as part of the vault publication.
+
+## Step 4. Follow a callback through its lexical binding, closure and updater
+
+Counter displayed two functions named onClick in the constant pool. The Increment handler also displayed a bare at sign for the anonymous arrow it passes to React. I traced the compiled program and found that the address already identifies the correct function. The listing now resolves that address and the live inspector can follow the same function across bytecode, ign and JSX.
+
+### Prompt Context
+
+**User prompt (verbatim)**
+
+```text
+ok, improve the views for IRs
+```
+
+**Assistant interpretation** — Make the relationship between the button, its captured setter and the increment expression visible directly in the inspector. Reuse it for program listings in App Studio and requests.
+
+**Inferred user intent** — Follow how a specific user action executes without manually matching constants or losing the function when switching representations.
+
+**Commit (code)** — `b977c62` pins [CTK PR 87](https://github.com/go-go-golems/compiler-toolkit/pull/87) at `67d4027` after review. `605aa14` implements the inspector changes.
+
+### What I did
+
+- Probed the actual Counter example through the existing esbuild and CTK browser entry. The two event handlers had addresses `src@336` and `src@437`. The nested arrow had address `src@452` with zero instruction positions.
+- In `workbench/bytecode.ts`, resolved function constants through the address table. Saved the declaration line during encoding, when the transformed source is still available. Printed compact literals in a folded pool.
+- Used the guard on the loaded accumulator for bytecode binding labels. In `ReactSession.tsx`, used the ign value's own uses for the same evidence and kept the actual SSA identifiers and arguments.
+- In the shared viewer, scoped function navigation by envelope path and dialect. Added a link back to the instruction that creates the closure. Package inspection can preview JSX without mounting the app.
+- In Live UI, linked only offsets with real translations. The selected function's source preview and invocation count survive switching between bytecode and ign.
+
+### Why
+
+A closure can have an anonymous body or share an inferred name with another closure. The function address and CTK's unique ID remove both ambiguities. A lexical slot can belong to different bindings in different scopes, so the viewer uses only names substantiated by a guard.
+
+### What worked
+
+From `workbench`, `pnpm typecheck`, `pnpm check:workstation` and `pnpm workstation` passed with the reviewed compiler. Counter contained five functions and its serialized executable was 7,439 bytes. The final standalone page was 2,153,497 bytes.
+
+The [Chrome walkthrough](../scripts/02-counter-ir.cjs) clicked Increment once and saw 1. It followed the handler into the updater, verified the highlighted JSX, returned to the creation site and selected the call at offset 10. The viewer traced two operations at that offset. Selecting the call linked its three inputs and its return use. The walkthrough verified the reverse jump from the ign addition, YAML switching, inline JSX and a constant-pool jump in App Studio. Text Lens also loaded its dynamically imported preview and highlighted Paint. The page reported no console errors or exceptions.
+
+### What didn't work
+
+The initial sandboxed `tmux list-sessions` printed `error connecting to /tmp/tmux-1000/default (Operation not permitted)`. The sandboxed `curl -sSI http://127.0.0.1:8231/patchos.html` also failed to connect. The approved local preview returned HTTP 200 and Chrome ran against it. The compiler review diary in CTK-JS-ASYNC-001 step 6 records the two evaluation order regressions and the separate coverage failure.
+
+### What I learned
+
+A bytecode register move may have no corresponding ign operation. One instruction can also produce several operations. At byte 10 the receiver is constructed as an undefined constant and the call consumes it.
+
+### What was tricky to build
+
+The updater has no exact instruction source position. The declaration uses CTK's source address while the transformed code is available, before the JSON round trip. This gives the precise declaration line without claiming that every instruction has an independent source coordinate.
+
+### What warrants a second pair of eyes
+
+A module package may contain the same local name in several files, and a captured message may contain multiple executables. Verify the file-qualified ID and enclosing path together. Binding hints deliberately omit unguarded loads.
+
+### What should be done in the future
+
+If CTK emits full lexical debug names, the viewer can label unguarded loads and stores from the same compiler data.
+
+### Code review instructions
+
+Compare the [bytecode screenshot](../sources/screenshots/counter-bytecode.png) and [ign screenshot](../sources/screenshots/counter-ign.png). Start with `bytecodeListing`, then `presentations`, `Listing` and `ComponentProgram`. Run `node scripts/02-counter-ir.cjs /path/to/playwright` from this ticket with the workstation served on port 8231.
+
+### Technical details
+
+The closure chain is Counter → onClick#2 → f0. In ign, %3 reads the captured setter, %4 creates f0, %5 supplies the undefined receiver and %6 is the call. This interaction uses React state in the local UI session.
