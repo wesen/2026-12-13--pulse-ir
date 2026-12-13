@@ -1,7 +1,7 @@
 ---
 Title: Self hosting multi file App Studio
 Ticket: PATCHOS-026
-Status: active
+Status: complete
 Topics:
     - patchos
 DocType: index
@@ -16,7 +16,7 @@ RelatedFiles:
       Note: Worker compilation and verification
 ExternalSources: []
 Summary: Build an editable multi-file application project around the existing module compiler. Use that editor to rebuild App Studio and export an instrument for another desktop.
-LastUpdated: 2026-12-12T21:44:20.60793497-05:00
+LastUpdated: 2026-12-12T22:10:57.654297354-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "d5572ef591281e32c6f82c4f829be8f388cc80c27c10829a18c793666c8c124a",
+  "request": {
+    "ticket": "PATCHOS-026",
+    "status": "complete",
+    "intent": "",
+    "entry": "Implemented compiled App Studio and verified a self rebuild, parallel preview and offline synth import in Chrome. See 1641031 and the Step 2 diary."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-69deb577c4aed1a26da1bfbfdd9064d0",
+    "state": "committed",
+    "created_at": "2026-12-13T03:10:57.654393234Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "838f313086d5e8e9c7df9027b60ac8050670b530f8f8a40f41012d92400fb98e",
+      "index.md": "cadd2846deed307766038fab871c10bc25208b3a3674debdc275ec19b9c1b996"
+    },
+    "after": {
+      "changelog.md": "e07f1bb0899a3b5ecfcdc04651e3839c4a2611bf89ac2cb959e57f33e73f1325",
+      "index.md": "3ab8fa7c00c2798a61ec57fb5f1a20b801c67e6838f795d54993b914e81f6881"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "838f313086d5e8e9c7df9027b60ac8050670b530f8f8a40f41012d92400fb98e",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMTIKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0xMgoKVHJhY2VkIHRoZSBleGlzdGluZyBjb2RlIGF0IDM4OTI4ZDEsIHJlY29yZGVkIGEgbWluaW1hbCBwcm9iZSBhbmQgd3JvdGUgdGhlIGludGVybiBpbXBsZW1lbnRhdGlvbiBndWlkZS4gT25seSB0aGUgZGVzaWduIG1pbGVzdG9uZSBpcyBjb21wbGV0ZS4KCiMjIDIwMjYtMTItMTIKCnJlbWFycXVlZSB1cGxvYWQgYnVuZGxlIGNvbXBsZXRlZC4gT0s6IHVwbG9hZGVkIFBBVENIT1MtMDI2IFNlbGYgSG9zdGluZyBBcHAgU3R1ZGlvLnBkZiAtPiAvYWkvMjAyNi8xMi8xMi9QQVRDSE9TLTAyNgoKIyMgMjAyNi0xMi0xMgoKSW1wbGVtZW50ZWQgY29tcGlsZWQgQXBwIFN0dWRpbyBhbmQgdmVyaWZpZWQgYSBzZWxmIHJlYnVpbGQsIHBhcmFsbGVsIHByZXZpZXcgYW5kIG9mZmxpbmUgc3ludGggaW1wb3J0IGluIENocm9tZS4gU2VlIDE2NDEwMzEgYW5kIHRoZSBTdGVwIDIgZGlhcnkuCg=="
+    },
+    {
+      "path": "index.md",
+      "before": "cadd2846deed307766038fab871c10bc25208b3a3674debdc275ec19b9c1b996",
+      "after": "LS0tClRpdGxlOiBTZWxmIGhvc3RpbmcgbXVsdGkgZmlsZSBBcHAgU3R1ZGlvClRpY2tldDogUEFUQ0hPUy0wMjYKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHBhdGNob3MKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6CiAgICAtIFBhdGg6IHJlcG86Ly90dG1wLzIwMjYvMTIvMTIvUEFUQ0hPUy0wMjYtLXNlbGYtaG9zdGluZy1tdWx0aS1maWxlLWFwcC1zdHVkaW8vc2NyaXB0cy8wMS1wcm9iZS5janMKICAgICAgTm90ZTogUmVwcm9kdWNpYmxlIGJhc2VsaW5lCiAgICAtIFBhdGg6IHJlcG86Ly93b3JrYmVuY2gvd29ya3N0YXRpb24vYXBwcy9CdWlsZGVyLnRzeAogICAgICBOb3RlOiBFeGlzdGluZyBTdHVkaW8gY29udHJvbHMKICAgIC0gUGF0aDogcmVwbzovL3dvcmtiZW5jaC93b3Jrc3RhdGlvbi9ydW50aW1lLnRzCiAgICAgIE5vdGU6IFdvcmtlciBjb21waWxhdGlvbiBhbmQgdmVyaWZpY2F0aW9uCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogQnVpbGQgYW4gZWRpdGFibGUgbXVsdGktZmlsZSBhcHBsaWNhdGlvbiBwcm9qZWN0IGFyb3VuZCB0aGUgZXhpc3RpbmcgbW9kdWxlIGNvbXBpbGVyLiBVc2UgdGhhdCBlZGl0b3IgdG8gcmVidWlsZCBBcHAgU3R1ZGlvIGFuZCBleHBvcnQgYW4gaW5zdHJ1bWVudCBmb3IgYW5vdGhlciBkZXNrdG9wLgpMYXN0VXBkYXRlZDogMjAyNi0xMi0xMlQyMjoxMDo1Ny42NTQyOTczNTQtMDU6MDAKV2hhdEZvcjogIiIKV2hlblRvVXNlOiAiIgotLS0KCiMgU2VsZiBob3N0aW5nIG11bHRpIGZpbGUgQXBwIFN0dWRpbwoKIyMgT3ZlcnZpZXcKCkJ1aWxkIGFuIGVkaXRhYmxlIG11bHRpLWZpbGUgYXBwbGljYXRpb24gcHJvamVjdCBhcm91bmQgdGhlIGV4aXN0aW5nIG1vZHVsZSBjb21waWxlci4gVXNlIHRoYXQgZWRpdG9yIHRvIHJlYnVpbGQgQXBwIFN0dWRpbyBhbmQgZXhwb3J0IGFuIGluc3RydW1lbnQgZm9yIGFub3RoZXIgZGVza3RvcC4KCiMjIFJlYWRpbmcgb3JkZXIKCi0gW0FuYWx5c2lzLCBkZXNpZ24gYW5kIGltcGxlbWVudGF0aW9uIGd1aWRlXShkZXNpZ24tZG9jLzAxLWJ1aWxkaW5nLWEtbXVsdGktZmlsZS1hcHAtc3R1ZGlvLXRoYXQtY2FuLXJlYnVpbGQtaXRzZWxmLm1kKQotIFtUYXNrc10odGFza3MubWQpCi0gW0ltcGxlbWVudGF0aW9uIGRpYXJ5XShsb2cvMDEtaW1wbGVtZW50YXRpb24tZGlhcnkubWQpCi0gW0NoYW5nZWxvZ10oY2hhbmdlbG9nLm1kKQo="
+    }
+  ]
+}
