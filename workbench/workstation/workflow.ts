@@ -8,6 +8,7 @@ import {
   valid,
   limit,
   services,
+  verifyPipeline,
 } from './runtime'
 import { policy, requireThat as check } from '../os/kernel'
 import { integer } from '../os/language'
@@ -68,6 +69,7 @@ const help = [
   'mkdir name',
   'ui     (list windows) · ui 1     (inspect window 1)',
   'services',
+  'pictures     (background image summary)',
   'help',
 ]
 function parse(line) {
@@ -166,17 +168,10 @@ async function workflow(ctx, input, signal) {
       .limits({ maxRows: 10000, maxRequests: 100, maxBytes: limit })
       .build()
   }
-  const { source, imports, limits, stages, max } = plan.wire
-  const allowed = (method) =>
-    imports.some((r) => r.name === source.alias && r.rights.includes(method))
-  check(
-    plan.dialect === 'pipe/1' && source.method === 'list' && allowed('list'),
-    'Expected directory pages',
-  )
-  const maxRows = integer(limits.maxRows, 1, 10000),
-    maxCalls = integer(limits.maxRequests, 1, 100)
+  const { source, limits, stages, max } = plan.wire
+  const { maxRows, maxCalls } = verifyPipeline(plan)
   const rows: any[] = [],
-    taken = stages.map((s) => (s.op === 'take' ? integer(s.n, 0, maxRows) : 0))
+    taken = stages.map((s) => s.n)
   let cursor = null,
     calls = 0,
     count = 0,
@@ -185,21 +180,11 @@ async function workflow(ctx, input, signal) {
     signal.throwIfAborted()
     check(++calls <= maxCalls, 'Request budget exhausted')
   }
-  for (const s of stages)
-    check(
-      ['filter', 'map', 'take'].includes(s.op) ||
-        (s.op === 'call' &&
-          s.alias === source.alias &&
-          s.method === 'readText' &&
-          allowed(s.method)),
-      'Unsupported pipeline stage',
-    )
-  integer(max, 1, maxRows)
   pages: do {
     charge()
     const page = await fs('list', {
       ...source.args,
-      limit: integer(source.args.limit, 1, 100),
+
       cursor,
     })
     cursor = page.cursor

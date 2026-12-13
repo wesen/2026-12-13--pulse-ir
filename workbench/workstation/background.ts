@@ -1,4 +1,4 @@
-import { broker } from './runtime'
+import { broker, service, services } from './runtime'
 import { startProgram } from './ReactSession'
 import { requireThat as check } from '../os/kernel'
 
@@ -41,23 +41,20 @@ export function startService(app, api, directory) {
       input: null,
     })
     const task = { app, api, session, endpoint, pending: 0 }
-    broker.endpoint(
+    service(
       endpoint,
       Object.fromEntries(
         methods.map((method) => [
           method,
-          {
-            check: (x) => x !== undefined,
-            async run(args, context) {
-              task.pending++
-              try {
-                return structuredClone(
-                  await session.invoke(method, args, context),
-                )
-              } finally {
-                task.pending--
-              }
-            },
+          async (args, context) => {
+            task.pending++
+            try {
+              return structuredClone(
+                await session.invoke(method, args, context),
+              )
+            } finally {
+              task.pending--
+            }
           },
         ]),
       ),
@@ -65,6 +62,7 @@ export function startService(app, api, directory) {
     tasks.set(api.owner.id, task)
     api.cleanup.add(() => {
       broker.retire(endpoint)
+      services.delete(endpoint)
       tasks.delete(api.owner.id)
     })
     return { api }

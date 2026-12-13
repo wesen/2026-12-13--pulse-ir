@@ -32,7 +32,7 @@ export default function Terminal({ os }) {
               summary.serial +
               ' · ' +
               summary.count +
-              ' images · ' +
+              (summary.count === 1 ? ' image · ' : ' images · ') +
               summary.bytes +
               ' B',
           )
@@ -112,7 +112,7 @@ export default function Terminal({ os }) {
         ))}
         {programs.map((p, i) => (
           <button key={i} onClick={() => run(p)}>
-            {p.name}
+            {p.name} · pipe
           </button>
         ))}
         <i />

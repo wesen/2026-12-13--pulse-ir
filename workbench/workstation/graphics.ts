@@ -82,13 +82,50 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
     g.clearRect(0, 0, w, h)
     for (const l of layers) g.drawImage(l.canvas, 0, 0)
   }
-  const snapshot = (i) => ({ i, data: layers[i].getImageData(0, 0, w, h) })
+  // A tile side is the supported maximum brush radius. Read each touched
+  // region once, even if the interpolated stroke crosses it in both directions.
+  const tile = presets[0].wire.footprint.maxRadius
+  let historyBytes = 0
+  function remember(x: number, y: number) {
+    const { r, layer, before } = gesture
+    for (
+      let top = Math.max(0, Math.floor((y - r) / tile) * tile);
+      top <= Math.min(h - 1, y + r);
+      top += tile
+    ) {
+      for (
+        let left = Math.max(0, Math.floor((x - r) / tile) * tile);
+        left <= Math.min(w - 1, x + r);
+        left += tile
+      ) {
+        const key = top * w + left
+        if (before.tiles.has(key)) continue
+        const data = layer.getImageData(
+          left,
+          top,
+          Math.min(tile, w - left),
+          Math.min(tile, h - top),
+        )
+        before.tiles.set(key, { left, top, data })
+        before.bytes += data.data.byteLength
+      }
+    }
+  }
+  function restore(entry, exchange = false) {
+    const layer = layers[entry.i]
+    for (const part of entry.tiles.values()) {
+      const { left, top, data } = part
+      if (exchange)
+        part.data = layer.getImageData(left, top, data.width, data.height)
+      layer.putImageData(data, left, top)
+    }
+    present()
+  }
   function swap(from, to) {
     if (!from.length || gesture) return
-    const { i, data } = from.pop()
-    to.push(snapshot(i))
-    layers[i].putImageData(data, 0, 0)
-    present()
+    const entry = from.pop()
+    restore(entry, true)
+    to.push(entry)
   }
   function point({ x, y, pressure }) {
     check(
@@ -105,12 +142,12 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
     )
     layer.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
     layer.globalAlpha = pressure || 1
-    for (let i = 1; i <= n; i++)
-      layer.drawImage(
-        cached.bitmap,
-        Math.round(last.x + ((x - last.x) * i) / n) - r,
-        Math.round(last.y + ((y - last.y) * i) / n) - r,
-      )
+    for (let i = 1; i <= n; i++) {
+      const cx = Math.round(last.x + ((x - last.x) * i) / n)
+      const cy = Math.round(last.y + ((y - last.y) * i) / n)
+      remember(cx, cy)
+      layer.drawImage(cached.bitmap, cx - r, cy - r)
+    }
     gesture.last = { x, y }
     present()
   }
@@ -148,23 +185,27 @@ async function surface(target: HTMLCanvasElement, extra, signal) {
         cached = stamp(kernels[brush], r, color)
         key = id
       }
-      gesture = { before: snapshot(i), last: pos, r, layer: layers[i], erase }
+      gesture = {
+        before: { i, tiles: new Map(), bytes: 0 },
+        last: pos,
+        r,
+        layer: layers[i],
+        erase,
+      }
       point(pos)
       return cached.ms
     },
     point,
     finish(cancel) {
       if (!gesture) return
-      const { before, layer } = gesture
+      const { before } = gesture
       gesture = null
-      if (cancel) {
-        layer.putImageData(before.data, 0, 0)
-        present()
-        return
-      }
+      if (cancel) return restore(before)
+      for (const entry of redo) historyBytes -= entry.bytes
       redo.length = 0
       undo.push(before)
-      if (undo.length * w * h * 4 > 64 * 1024 * 1024) undo.shift()
+      historyBytes += before.bytes
+      while (historyBytes > 64 * 1024 * 1024) historyBytes -= undo.shift().bytes
     },
     png: () =>
       new Promise<Blob>((resolve, reject) =>

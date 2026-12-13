@@ -1,6 +1,6 @@
 import { analyze } from './analysis'
 import { presentations } from './apps/listings'
-import './instrument'
+import { renderScore } from './instrument'
 import './files'
 import { PatchSDK } from './sdk'
 import {
@@ -151,6 +151,29 @@ for (const [name, code] of Object.entries(viewExamples)) {
   )
   if (name === 'Synth Studio') {
     const score = bundle.programs.find((p) => p.dialect === 'score/1')
+    // 3840 ticks at 480 ticks per beat and 120 bpm lasts four seconds. MIDI 69 is A4.
+    const notes = Array.from({ length: 16 }, (_, i) => ({
+      id: i,
+      midi: 69,
+      on: i === 4,
+    }))
+    const audio = renderScore(score, { notes, wave: 'sine' }, 120)
+    assert(
+      audio.seconds === 4 &&
+        audio.events.length === 1 &&
+        audio.events[0].hz === 440 &&
+        audio.events[0].start * audio.seconds === 1,
+      'Independent A4 fixture mismatch',
+    )
+    const invalid = structuredClone(bundle)
+    invalid.programs.find((p) => p.dialect === 'score/1').wire.code[0][2] = 17
+    let refused = false
+    try {
+      verify(invalid)
+    } catch (e) {
+      refused = String(e).includes('Unproven score index')
+    }
+    assert(refused, 'Expected the repeat over 16 notes to fail its proof')
     const input = presentations({ score, bpm: 120 })
     assert(
       input.some(

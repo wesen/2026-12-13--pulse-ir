@@ -9,6 +9,10 @@ export const help = [
     'app',
     'Create a PatchSDK application. Chain window, require, react and build.',
   ],
+  [
+    'service',
+    'app(id).service(name, {entry, files, methods}) exposes named module functions. Declare client rights on service:name.',
+  ],
   ['files', 'Project modules for .react("main", {entry, files}).'],
   ['call', 'os.call(alias, method, payload) returns a promise.'],
   ['watch', 'os.watch(alias, method, notify) returns a disposer.'],

@@ -4,8 +4,21 @@ import { filter } from '../os/score'
 import { between, integer } from '../os/language'
 import { policy, requireThat as check } from '../os/kernel'
 import { call, source, spawn } from '../os/host'
-import { service, expose, dispose, evaluate } from './runtime'
+import {
+  service,
+  expose,
+  dispose,
+  evaluate,
+  valid,
+  verifyScoreIndices,
+} from './runtime'
 export function renderScore(program, params, bpm) {
+  verifyScoreIndices(program)
+  for (const param of program.params ?? [])
+    check(
+      valid(param.type, params[param.key]),
+      'Invalid score parameter ' + param.key,
+    )
   const { limits, ticksPerBeat, code } = program.wire
   const events: any[] = []
   between(bpm, 40, 240)

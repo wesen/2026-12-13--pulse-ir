@@ -2,6 +2,7 @@ import { examples, exampleFiles } from './apps/examples'
 import { viewExamples } from './apps/views'
 import {
   author,
+  broker,
   checkPackage,
   expose,
   projectFiles,
@@ -42,6 +43,12 @@ export function validProject(p) {
 export function registerBuilder(review) {
   async function candidate(bundle, install) {
     const checked = await checkPackage(bundle)
+    const server = checked.manifest.service
+    if (!install && server)
+      check(
+        !broker.available('service:' + server.name),
+        'Stop the running service in Processes before previewing it',
+      )
     review(checked, install)
     return { review: true }
   }

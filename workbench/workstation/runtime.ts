@@ -1,3 +1,4 @@
+import { integer } from '../os/language'
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
 import { widgets, packageBytes } from './sdk'
@@ -391,6 +392,131 @@ const stateOK = (s, v) =>
     valid({ kind: 'record', args: [s.fields] }, v) && size(v) <= limit,
     'State schema mismatch',
   )
+// Only assign a concrete result kind when it follows from the operation.
+// Inputs read from a message or an arbitrary record still need runtime checks.
+export function expressionKind(op: string) {
+  if (
+    [
+      'eq',
+      'gt',
+      'lt',
+      'lte',
+      'gte',
+      'not',
+      'contains',
+      'startsWith',
+      'endsWith',
+    ].includes(op)
+  )
+    return 'boolean'
+  if (['formatInt', 'lower', 'trimEnd', 'json', 'join'].includes(op))
+    return 'string'
+  if (
+    [
+      'length',
+      'abs',
+      'sqrt',
+      'clamp',
+      'toF32',
+      'satAdd',
+      'max',
+      'min',
+      'sub',
+      'mul',
+      'div',
+      'mod',
+    ].includes(op)
+  )
+    return 'number'
+  return 'dynamic'
+}
+export function verifyPipeline(plan) {
+  const { source, imports, limits, stages, max } = plan.wire
+  const directory = imports.find((r) => r.name === source.alias)
+  check(
+    plan.dialect === 'pipe/1' &&
+      directory?.schema.kind === 'cap' &&
+      directory.schema.args[0] === 'directory/1' &&
+      source.method === 'list' &&
+      directory.rights.includes('list'),
+    'Expected directory pages',
+  )
+  const maxRows = integer(limits.maxRows, 1, 10000)
+  const maxCalls = integer(limits.maxRequests, 1, 100)
+  integer(source.args.limit, 1, 100)
+  integer(max, 1, maxRows)
+  integer(limits.maxBytes, 1, limit)
+  function visit(expr) {
+    if (!expr || typeof expr !== 'object') return typeof expr
+    if (!expr.$) {
+      Object.values(expr).forEach(visit)
+      return 'record'
+    }
+    if (expr.$ === 'item' && expr.args[0] === 0) return 'dynamic'
+    check(
+      Object.hasOwn(functions, expr.$) || expr.$ === 'choose',
+      'Unknown pipeline expression',
+    )
+    expr.args.forEach(visit)
+    return expressionKind(expr.$)
+  }
+  for (const stage of stages) {
+    if (stage.op === 'take') {
+      integer(stage.n, 0, maxRows)
+      continue
+    }
+    check(
+      ['filter', 'map'].includes(stage.op) ||
+        (stage.op === 'call' &&
+          stage.alias === source.alias &&
+          stage.method === 'readText' &&
+          directory.rights.includes(stage.method)),
+      'Unsupported pipeline stage',
+    )
+    const kind = visit(stage.expr)
+    if (stage.op === 'filter')
+      check(['boolean', 'dynamic'].includes(kind), 'Expected predicate')
+  }
+  return { maxRows, maxCalls }
+}
+
+// Prove a direct atProven read against the declared fixed-size array and
+// the enclosing repeat's maximum. Computed indices use checked at instead.
+export function verifyScoreIndices(program) {
+  const input = new Map<string, any>(
+    (program.params ?? []).map((p) => [p.key, p.type]),
+  )
+  function walk(v, bounds: Map<number, number>) {
+    if (!v || typeof v !== 'object') return
+    if (v.$ === 'atProven') {
+      const [source, index] = v.args
+      const schema = source?.$ === 'param' && input.get(source.args[0])
+      const bound =
+        index?.$ === 'index'
+          ? bounds.get(index.args[0])
+          : Number.isInteger(index) && index >= 0
+            ? index + 1
+            : undefined
+      check(
+        schema?.kind === 'array' &&
+          bound !== undefined &&
+          bound <= schema.args[1],
+        'Unproven score index',
+      )
+    }
+    if (Array.isArray(v) && v[0] === 'repeat') {
+      const [, n, max, body, id] = v
+      check(
+        Number.isInteger(max) && max >= 0 && max <= policy.work,
+        'Invalid score repeat',
+      )
+      walk(n, bounds)
+      walk(body, new Map(bounds).set(id, max))
+    } else for (const child of Object.values(v)) walk(child, bounds)
+  }
+  walk(program.wire.code, new Map())
+}
+
 export function verify(bundle) {
   check(
     bundle?.format === 'patchos.app/1' && size(bundle) <= packageBytes,
@@ -467,6 +593,8 @@ export function verify(bundle) {
         (p.dialect === 'ctk-js/1' || size(p.wire) <= policy.wire),
       'Unknown or oversized program',
     )
+  for (const p of programs) if (p.dialect === 'score/1') verifyScoreIndices(p)
+  for (const p of programs) if (p.dialect === 'pipe/1') verifyPipeline(p)
   if (m.service) {
     const { name, methods, program } = m.service
     const p = byName.get(program)
