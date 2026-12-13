@@ -55,7 +55,7 @@ publish(app("local.greeting").title("Greeting")
   }).build())
 ```
 
-Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The current local Git pin depends on CTK branch `ctk-js-async-001/async-await` at `5a93168`. A fresh remote checkout requires that commit to be published first. The built HTML runs independently.
+Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins `67d4027` from [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
 
 ## Who does the work?
 
