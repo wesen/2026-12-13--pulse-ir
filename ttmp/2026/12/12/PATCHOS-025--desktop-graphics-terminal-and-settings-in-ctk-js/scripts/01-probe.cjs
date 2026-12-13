@@ -1,0 +1,21 @@
+require('../../PATCHOS-024--migrate-workstation-applications-to-ctk-js/scripts/workstation.cjs')(async({page,launch,click,close})=>{
+ const inspector=await launch('System Inspector')
+ await click(inspector,'Requests')
+ await inspector.getByLabel('Filter requests').fill('ui.mount')
+ await click(inspector,'Capture bodies')
+ await page.locator('header .recording').waitFor()
+ const browser=await launch('Browser')
+ await inspector.getByRole('button',{name:'Executable',exact:true}).waitFor()
+ console.log((await inspector.locator('.exchange').innerText()).slice(0,380))
+ await close(browser)
+ for(const name of ['Paint','Image Viewer','Terminal','Settings']){
+   const w=await launch(name)
+   if(name==='Paint') await w.getByText('Ink',{exact:true}).waitFor()
+   await close(w)
+ }
+ await inspector.getByLabel('Filter requests').fill('desktop.openWindow')
+ await inspector.locator('button.request').nth(5).waitFor()
+ console.log('opens',await inspector.locator('button.request').count())
+ await inspector.getByLabel('Filter requests').fill('ui.mount')
+ console.log('mounts',await inspector.locator('button.request').count())
+})

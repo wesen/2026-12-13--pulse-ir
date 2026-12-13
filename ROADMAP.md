@@ -27,17 +27,17 @@ The workstation pins [CTK PR #87](https://github.com/go-go-golems/compiler-toolk
 
 Inventory's Load calls `storage.resolve` and `storage.readText`. The [observed trace](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/inventory-load.png) contains separate request IDs and one action root with the same window owner. Text Lens demonstrates nested calls across module boundaries.
 
-## Next three proposed tickets
+## Three implementation tickets
 
 These milestones cover the seven applications still in the [native catalog](workbench/workstation/catalog.ts). They target trusted CTK-JS packages on the current browser desktop. Each milestone pairs service work with the applications that exercise it. A single migration ticket would tie everyday file and graphics workflows to the completion of the debugger.
 
-### PATCHOS-025 · Paint, Image Viewer, Terminal and Settings
+### [PATCHOS-025](ttmp/2026/12/12/PATCHOS-025--desktop-graphics-terminal-and-settings-in-ctk-js/design-doc/01-from-pointer-events-to-workspace-restore-in-ctk-js.md) · Paint, Image Viewer, Terminal and Settings
 
 Move the four applications into [desktop packages](workbench/workstation/apps/desktop-apps.ts). Start with [Paint and Image Viewer](workbench/workstation/apps/Paint.tsx). Expose canvas attachment through a window-owned widget, run pointer handlers in CTK-JS and reuse the graphics service for strokes, undo and PNG export. Give Terminal and Settings explicit grants for their existing workflow, file and workspace operations. Keep restore and process inspection restricted to authorized callers.
 
 **Walkthrough.** Draw and save a PNG, open it from Terminal in Image Viewer, then return to Paint through **Edit in Paint**. Export the workspace in Settings and restore it on a fresh desktop. Check each application's `ui.mount` and service calls in System Inspector.
 
-### PATCHOS-026 · Multi-file App Studio that can rebuild itself
+### [PATCHOS-026](ttmp/2026/12/12/PATCHOS-026--self-hosting-multi-file-app-studio/design-doc/01-building-a-multi-file-app-studio-that-can-rebuild-itself.md) · Multi-file App Studio that can rebuild itself
 
 Move [App Studio](workbench/workstation/apps/Builder.tsx) into a CTK-JS package and use its own source as the first multi-file editing project. The existing compiler accepts named files. Add a file tree, autocomplete, file-specific diagnostics and live rebuilds to the editor. Route build and verification through the builder service and keep installation approval in the shell.
 
@@ -45,7 +45,7 @@ Document the shared widgets and service APIs in App Studio. Start with the form 
 
 **Walkthrough.** Edit an imported module in App Studio's own package. Verify that a failed build identifies the file and leaves the running editor usable. Fix the error, launch the rebuilt editor and use it to export an edited instrument for a fresh offline desktop.
 
-### PATCHOS-027 · System Inspector, IR Studio and process supervision
+### [PATCHOS-027](ttmp/2026/12/12/PATCHOS-027--inspection-debugging-and-process-supervision/design-doc/01-tracing-requests-and-supervising-applications-from-ctk-js.md) · System Inspector, IR Studio and process supervision
 
 Move [System Inspector](workbench/workstation/apps/Inspect.tsx) and [IR Studio](workbench/workstation/apps/IR.tsx) into CTK-JS packages. Extend the existing broker, telemetry and process services for application messaging, background services and restart. Use the same request IDs and owner information for supervision and debugging so an operator can trace a failing call before restarting its owner.
 
