@@ -1,5 +1,7 @@
 # Pulse audio workbench
 
+For the programmable desktop and its three builds, start at the [project overview](../README.md) and [roadmap](../ROADMAP.md).
+
 [Open on Slop](https://apps.slop.yolo.scapegoat.dev/pulse) or [use the local server](http://apps.localhost:18300/pulse). Guests can edit, compile and listen. For the offline version open `dist/pulse.html` directly in Chrome after building.
 
 ## Try a feedback loop
@@ -45,7 +47,7 @@ pnpm check
 pnpm build
 ```
 
-The build uses [toolkit.mjs](toolkit.mjs) to apply [wasm-origins.patch](wasm-origins.patch) to temporary copies of the pinned compiler sources. This keeps the checkout reproducible while the backend change is local.
+The build uses [toolkit.mjs](toolkit.mjs) to apply [wasm-origins.patch](wasm-origins.patch) to temporary copies of the pinned compiler sources. [CTK #86](https://github.com/go-go-golems/compiler-toolkit/pull/86) added this capability upstream. The [integration plan](../ROADMAP.md#delivery-plan) covers the pin update and removal of the build hooks.
 
 To update the existing mounts after building, run this from `workbench/`.
 
