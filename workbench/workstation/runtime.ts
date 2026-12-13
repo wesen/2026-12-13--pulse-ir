@@ -233,7 +233,10 @@ async function compileWindows(bundle, compare = false) {
   const compiler = await spawn('jsx')
   try {
     for (const p of components) {
-      const wire = await call(compiler, componentSource(p.wire))
+      const wire = await call(compiler, {
+        source: componentSource(p.wire),
+        debug: bundle.manifest.debug === true,
+      })
       if (wire.diagnostic)
         throw Object.assign(
           Error(wire.diagnostic.file + ' · ' + wire.diagnostic.message),

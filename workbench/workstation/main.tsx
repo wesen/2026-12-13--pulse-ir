@@ -1,5 +1,5 @@
 import { capture } from './capture'
-import { startService, stopAll } from './background'
+import { backgroundRows, taskFor, startService, stopAll } from './background'
 import { supervision } from './supervision'
 import { streamCount } from './runtime'
 import './workflow'
@@ -101,6 +101,7 @@ function windows() {
       subscriptions: streamCount(w.api.owner.id),
       renderer: w.renderer,
       calls: w.session?.count?.(),
+      debug: w.app.bundle.manifest.debug === true,
       asyncRevision: w.session?.version?.(),
       revision: w.revision ?? 0,
     }
@@ -274,7 +275,18 @@ async function savePackage(b) {
   const checked = await checkPackage(b)
   if (checked.manifest.id.startsWith('native:'))
     throw Error('Reserved application ID')
+  const prior = backgroundRows().find((b) => b.app === checked.manifest.id)
+  const next = checked.manifest.service
+  if (
+    next &&
+    backgroundRows().some(
+      (b) =>
+        b.endpoint === 'service:' + next.name && b.app !== checked.manifest.id,
+    )
+  )
+    throw Error('Service name in use')
   await persist(checked)
+  if (prior) taskFor(prior.owner)?.api.close()
   return register(checked)
 }
 function register(b) {
@@ -299,6 +311,12 @@ function Permission({ app, finish }) {
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
       {app.preview && <p>Temporary preview · No installation</p>}
+      {app.bundle.manifest.service && (
+        <p>
+          Background service · Runs until stopped in System Inspector →
+          Processes. Restarting invalidates existing clients.
+        </p>
+      )}
       {app.bundle.manifest.requires.some((r) =>
         ['builtin:process', 'builtin:telemetry', 'builtin:debug'].includes(
           r.source,

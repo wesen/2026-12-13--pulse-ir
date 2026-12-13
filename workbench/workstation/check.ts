@@ -66,7 +66,10 @@ for (const [name, code] of Object.entries(examples)) {
   )
   const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
   if (!component) continue
-  component.wire = compileComponent(componentSource(component.wire))
+  component.wire = compileComponent(
+    componentSource(component.wire),
+    bundle.manifest.debug === true,
+  )
   const pkg = verify(JSON.parse(JSON.stringify(bundle)))
   const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
   if (name === 'Terminal') {

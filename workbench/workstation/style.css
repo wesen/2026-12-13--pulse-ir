@@ -1192,7 +1192,7 @@ header b {
   overflow-wrap: anywhere;
 }
 
-.programs .cm-line.trace-line,
+.cm-line.trace-line,
 .expression-listing .program-section [data-traced]:not(.selected):not(.linked) {
   background: color-mix(in srgb, var(--blue) 10%, var(--bg));
   box-shadow: inset 3px 0 var(--blue);
@@ -1375,4 +1375,41 @@ header b {
 }
 .studio .diagnostic {
   color: var(--red, #c34a32);
+}
+.debug-state {
+  color: var(--rust);
+}
+.debug-panel {
+  border-left: 1px solid var(--line);
+  width: 36%;
+  min-width: 300px;
+}
+.debug-panel > .editor,
+.debug-panel > .ir {
+  flex: 1;
+  min-height: 0;
+}
+.debug-panel .bar {
+  background: var(--soft);
+}
+.debug-log button {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  font: 12px var(--font-code);
+  width: 100%;
+  border-width: 0 0 1px;
+  text-align: left;
+  gap: 6px;
+}
+.debug-panel > .code-view {
+  flex: 1.5;
+}
+.debug-log span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.debug-log b {
+  font-weight: 500;
 }

@@ -1,5 +1,6 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import debugSource from './Debug.jsx' with { type: 'text' }
 import inspector from './Inspect.jsx' with { type: 'text' }
 // @ts-expect-error Text loader supplies the module source.
 import live from './Live.jsx' with { type: 'text' }
@@ -31,7 +32,11 @@ publish(app("${id}").title("${title}")
 }
 
 export const desktopFiles = {
-  'System Inspector': { 'Inspect.jsx': inspector, 'Live.jsx': live },
+  'System Inspector': {
+    'Inspect.jsx': inspector,
+    'Debug.jsx': debugSource,
+    'Live.jsx': live,
+  },
   'IR Studio': { 'IR.jsx': ir },
   'App Studio': { 'Studio.jsx': studio, 'labels.js': labels },
   Paint: { 'Paint.jsx': paint },
@@ -49,6 +54,7 @@ export const desktopApps = {
 publish(app("local.inspector").title("System Inspector")
   .window("main",{title:"System Inspector",width:1080,height:680})
   .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle"]})
+  .require("debug",{iface:"debug/1",source:"builtin:debug",rights:["attach","step","resume","pause","detach"]})
   .require("process",{iface:"process/1",source:"builtin:process",rights:["start","stop","restart","revoke","list"]})
   .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
   .require("dialogs",{iface:"dialogs/1",source:"builtin:dialogs",rights:["confirm"]})
@@ -84,7 +90,7 @@ publish(app("local.viewer").title("Image Viewer")
   .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["open"]})
   .react("main", {entry:"Viewer.jsx",files}).build())`,
   Terminal: `const { app } = PatchSDK
-publish(app("local.terminal").title("Terminal")
+publish(app("local.terminal").debug().title("Terminal")
   .window("main", {title:"Terminal",width:830,height:570})
   .require("registry",{iface:"registry/1",source:"builtin:registry",rights:["programs"]})
   .require("pictures",{iface:"pictures/1",source:"service:pictures",rights:["summarize"]})

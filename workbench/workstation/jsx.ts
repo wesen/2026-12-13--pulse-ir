@@ -1,3 +1,4 @@
+import { checkpoints } from './checkpoints'
 import { transform } from 'sucrase'
 import {
   compileModules,
@@ -15,6 +16,7 @@ function transformJSX(jsx: string) {
 
 export function compileComponent(
   source: string | { entry: string; files: Record<string, string> },
+  debug = false,
 ) {
   if (typeof source !== 'string') {
     const { entry, files } = source
@@ -28,7 +30,8 @@ export function compileComponent(
         )
           throw Error('Expected a package-relative JavaScript or JSX file')
         try {
-          return [file, transformJSX(text)]
+          const js = transformJSX(text)
+          return [file, debug ? checkpoints(js, file, true) : js]
         } catch (error) {
           const loc = (error as any).loc
           throw Object.assign(Error(file + ' · ' + error), {
@@ -44,7 +47,8 @@ export function compileComponent(
     )
     return encodeModules(files, compileModules(entry, code), code)
   }
-  const code = transformJSX(source)
+  const js = transformJSX(source)
+  const code = debug ? checkpoints(js, 'main.jsx', false) : js
   const { program, refused } = compileSource(code)
   if (refused.length) {
     const { fn, error } = refused[0]

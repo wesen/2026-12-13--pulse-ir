@@ -1,3 +1,4 @@
+import { debuggerFor } from './debug'
 import React from 'react'
 import { Listing, Graph, linkedRows, Why } from '../Trace'
 import { Editor } from '../Editor'
@@ -28,6 +29,8 @@ type Activity = Omit<AsyncEvent, 'phase'> & {
   service?: string
   method?: string
   request?: number
+  activeMs?: number
+  waitingMs?: number
 }
 
 export type ActivationEvent = Activity & {
@@ -50,6 +53,16 @@ export function startProgram({
   let Component: React.ComponentType<any> | undefined
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const globals = {
+    __patchTrace: {
+      get enabled() {
+        return live() && !!debuggerFor(api.owner.id)
+      },
+      hit(info, values) {
+        const active = runtime.currentAsync()
+        const turn = (active && running.get(active.id)) ?? inbound
+        return debuggerFor(api.owner.id)?.hit(info, values, turn, active)
+      },
+    },
     React,
     JSON,
     Math,
@@ -155,6 +168,7 @@ export function startProgram({
       sequence: ++sequence,
       ms: performance.now() - started,
     }
+    debuggerFor(api.owner.id)?.event(row)
     history.push(row)
     // Charge the row and its separator against one program's diagnostic budget.
     bytes += size(row) + 1
@@ -174,6 +188,10 @@ export function startProgram({
   let inbound: Turn | undefined
   const running = new Map<number, Turn>()
   let paused = new WeakMap<Activation, Turn>()
+  const spans = new WeakMap<
+    Activation,
+    { at: number; activeMs: number; waitingMs: number }
+  >()
   runtime.onAsync = (event) => {
     if (!live()) return
     const { id, parent, phase } = event
@@ -192,7 +210,27 @@ export function startProgram({
       if (phase === 'suspend' && current) paused.set(current, turn)
       if (phase === 'leave' && current) paused.delete(current)
     }
-    record(event, turn.root.id)
+    // Per activation, inclusive of nested calls. Suspension includes scheduling
+    // and time paused in a debugger. This is wall time, not CPU utilization.
+    const now = performance.now()
+    const span = (current && spans.get(current)) || {
+      at: now,
+      activeMs: 0,
+      waitingMs: 0,
+    }
+    if (phase === 'resume') span.waitingMs += now - span.at
+    if (phase === 'suspend' || phase === 'leave') span.activeMs += now - span.at
+    span.at = now
+    if (current) spans.set(current, span)
+    record(
+      {
+        ...event,
+        activeMs: span.activeMs,
+        waitingMs: span.waitingMs,
+        request: turn.request || undefined,
+      },
+      turn.root.id,
+    )
   }
   const close = () => {
     if (signal.aborted) return

@@ -349,6 +349,12 @@ function Activity({ wire, events, root, filter, open, trace }) {
                     <tr key={event.sequence}>
                       <td>
                         <time>{event.ms.toFixed(1)}</time>
+                        {event.phase === 'leave' && (
+                          <small title="Inclusive wall time, including debugger suspension">
+                            {event.activeMs.toFixed(2)} active ·{' '}
+                            {event.waitingMs.toFixed(2)} waiting
+                          </small>
+                        )}
                       </td>
                       <td>
                         <button

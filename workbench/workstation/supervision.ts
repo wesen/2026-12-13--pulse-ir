@@ -1,14 +1,20 @@
 import { service, stream, expose, broker } from './runtime'
 import { backgroundRows, taskFor } from './background'
+import { registerDebug, debugView } from './debug'
 import { capture } from './capture'
 import { source } from '../os/host'
 import { instruments, releaseAudio } from './instrument'
 
 export function supervision({ windows, active, bundles, release, launch }) {
+  registerDebug(
+    (owner) =>
+      taskFor(owner) ??
+      [...active.values()].find((w) => w.api.owner.id === owner),
+  )
   let sources: Promise<any> | undefined
   service('telemetry', {
     sources: () => (sources ??= source('sources').then(JSON.parse)),
-    watch: stream('telemetry', 'watch', (_, notify) => {
+    watch: stream('telemetry', 'watch', (observer, notify) => {
       let last, packages, programs
       const sample = () => {
         const current = [...bundles.values()]
@@ -24,6 +30,7 @@ export function supervision({ windows, active, bundles, release, launch }) {
         notify({
           ...structuredClone({
             enabled: capture.enabled,
+            debug: debugView(observer.id),
             windows: windows(),
             background: backgroundRows(),
             messages: capture.items(),

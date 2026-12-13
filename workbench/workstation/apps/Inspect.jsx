@@ -1,3 +1,4 @@
+import Debug from './Debug.jsx'
 import { Live } from './Live.jsx'
 import { isProgram, changes, summarize } from 'patchos/ui'
 import { useState, useEffect, useRef } from 'react'
@@ -7,6 +8,17 @@ function Processes({ snapshot, ctx, refresh }) {
   const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
   const [error, note] = useState('')
   const headless = snapshot.packages.filter((b) => b.manifest.service)
+  snapshot.background.forEach((bg) => {
+    if (!headless.some((b) => b.manifest.id === bg.app))
+      headless.push({
+        manifest: {
+          id: bg.app,
+          title: bg.title,
+          service: { name: bg.endpoint.slice(8) },
+          requires: bg.requires,
+        },
+      })
+  })
   const count = owners.length + snapshot.background.length
   async function control(method, data, title) {
     if (
@@ -166,7 +178,15 @@ function Programs({ ctx, snapshot, initial }) {
   }, [])
   const pkg = snapshot.packages.find((b) => b.manifest.id === target)
   const program = pkg?.programs.find((p) => p.name === index)
-  const source = pkg ? pkg.source : sources[target]
+  const files = Object.assign(
+    {},
+    ...(pkg?.programs ?? []).map((p) => p.wire.files ?? {}),
+  )
+  const source = index.startsWith('file:')
+    ? files[index.slice(5)]
+    : pkg
+      ? pkg.source
+      : sources[target]
   return (
     <div className="programs fill">
       <div className="program-list">
@@ -208,7 +228,12 @@ function Programs({ ctx, snapshot, initial }) {
                 value={index}
                 onChange={(e) => select(e.target.value)}
               >
-                <option value="source">JavaScript source</option>
+                <option value="source">JavaScript builder</option>
+                {Object.keys(files).map((file) => (
+                  <option key={file} value={'file:' + file}>
+                    {file}
+                  </option>
+                ))}
                 <option value="bundle">Package IR</option>
                 {pkg.programs.map((p) => (
                   <option key={p.name} value={p.name}>
@@ -237,7 +262,7 @@ function Programs({ ctx, snapshot, initial }) {
             <strong>{target}</strong>
           )}
         </div>
-        {index === 'source' ? (
+        {index === 'source' || index.startsWith('file:') ? (
           <Code
             value={
               source ??
@@ -577,6 +602,7 @@ function Requests({ ctx, snapshot, go, request }) {
 }
 export default function Inspector({ os: ctx, input }) {
   const [request, focus] = useState()
+  const [session, save] = useState(null)
   function trace(id) {
     focus(id)
     select('Requests')
@@ -615,20 +641,25 @@ export default function Inspector({ os: ctx, input }) {
           'Requests',
           'Processes',
           'Live UI',
+          'Debug',
           'Programs',
           'Permissions',
           'Audio',
         ].map((k) => (
           <button
             key={k}
-            onClick={() => select(k)}
+            onClick={() => {
+              focus(undefined)
+              select(k)
+              if (k === 'Debug') pause(false)
+            }}
             className={tab === k ? 'primary' : ''}
           >
             {k}
           </button>
         ))}
         <i />
-        <button onClick={() => pause(!paused)}>
+        <button disabled={tab === 'Debug'} onClick={() => pause(!paused)}>
           {paused ? 'Resume' : 'Pause'}
         </button>
         <button
@@ -648,7 +679,15 @@ export default function Inspector({ os: ctx, input }) {
         </button>
       </div>
       <div className="fill monitor">
-        {tab === 'Processes' ? (
+        {tab === 'Debug' ? (
+          <Debug
+            ctx={ctx}
+            session={session}
+            save={save}
+            trace={trace}
+            snapshot={snapshot}
+          />
+        ) : tab === 'Processes' ? (
           <Processes snapshot={snapshot} ctx={ctx} refresh={refresh} />
         ) : tab === 'Live UI' ? (
           <Live

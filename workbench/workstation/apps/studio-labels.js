@@ -2,6 +2,10 @@ export const caption = 'Project files'
 export const builder = 'app.js'
 export const help = [
   [
+    'debug',
+    'Chain .debug() on app(...) to record function statements and step async handlers in Inspector.',
+  ],
+  [
     'app',
     'Create a PatchSDK application. Chain window, require, react and build.',
   ],

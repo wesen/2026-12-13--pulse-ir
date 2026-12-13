@@ -237,6 +237,10 @@ export function app(id) {
       bundle.programs.push({ ...(p.build ? p.build() : p), name })
       return api
     },
+    debug() {
+      bundle.manifest.debug = true
+      return api
+    },
     service(name, { entry, files, methods }) {
       const program = '@' + name + '/service'
       bundle.manifest.service = { name, methods, program }

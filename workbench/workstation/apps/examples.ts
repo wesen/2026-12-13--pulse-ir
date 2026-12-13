@@ -11,7 +11,7 @@ export const exampleFiles: Record<string, Record<string, string>> = {
 export const examples = {
   ...desktopApps,
   'Picture Summary': `const { app } = PatchSDK
-publish(app("local.pictures").title("Picture Summary")
+publish(app("local.pictures").debug().title("Picture Summary")
  .require("files",{iface:"directory/1",source:"builtin:files",rights:["list"]})
  .service("pictures",{entry:"Pictures.js",files,methods:["summarize"]}).build())`,
   'Art Tools': viewExamples['Art Tools'],

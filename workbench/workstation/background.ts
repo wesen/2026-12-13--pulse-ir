@@ -19,7 +19,9 @@ export function backgroundRows() {
       generation: app.generation,
       endpoint,
       pending,
+      debug: app.bundle.manifest.debug === true,
       calls: session.count(),
+      requires: app.bundle.manifest.requires,
       methods: app.bundle.manifest.service.methods,
     }),
   )
