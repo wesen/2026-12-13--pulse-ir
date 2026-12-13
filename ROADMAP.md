@@ -21,25 +21,39 @@ The desktop supplies windows, storage, graphics, audio and the service broker. A
 | Inspector | Activity links a suspension to source, bytecode and ign. Root IDs group related service calls. | Link the call row directly to broker request and reply details. |
 | Language | Text Lens uses async functions, modules, a private field, an async generator and for await. | Expose a package editor for the existing named files. |
 
-## Delivery plan
-
-### 1. Use upstream CTK and make a whole action traceable
+## Current integration
 
 The workstation pins [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87) at `67d4027`. The browser entry and Wasm backend supply the functionality previously added by source rewrites. Pulse asks for `keepOrigins: true` during emission.
 
 Inventory's Load calls `storage.resolve` and `storage.readText`. The [observed trace](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/inventory-load.png) contains separate request IDs and one action root with the same window owner. Text Lens demonstrates nested calls across module boundaries.
 
-### 2. Make ordinary applications easy to build
+## Next three proposed tickets
 
-Ship shared form controls, dialogs, menus, theme tokens and service API documentation with the desktop. Start with the controls that Inventory and Synth Studio both need. Keep native React elements and hooks available. Apply the existing timer and subscription cleanup pattern to additional host resources.
+These milestones cover the seven applications still in the [native catalog](workbench/workstation/catalog.ts). They target trusted CTK-JS packages on the current browser desktop. Each milestone pairs service work with the applications that exercise it. A single migration ticket would tie everyday file and graphics workflows to the completion of the debugger.
 
-Let App Studio edit a package of named source files. Resolve imports against the packaged files and declared libraries. Show compiler diagnostics in the offending file. Rebuilding a draft should leave the last working installation available until the new package passes verification. Demonstrate this by exporting an edited instrument and opening it on a fresh offline desktop.
+### PATCHOS-025 · Paint, Image Viewer, Terminal and Settings
 
-### 3. Debug and supervise running applications
+Move the four applications into [desktop packages](workbench/workstation/apps/desktop-apps.ts). Start with [Paint and Image Viewer](workbench/workstation/apps/Paint.tsx). Expose canvas attachment through a window-owned widget, run pointer handlers in CTK-JS and reuse the graphics service for strokes, undo and PNG export. Give Terminal and Settings explicit grants for their existing workflow, file and workspace operations. Keep restore and process inspection restricted to authorized callers.
 
-Extend activation history with source-level stepping, selected local values and measured timings. Keep invocation counts distinct from time spent executing and time waiting for services. Show cleanup, faults and restart controls per application. Test an audio reply arriving after Stop, a revoked grant and a rejected file write.
+**Walkthrough.** Draw and save a PNG, open it from Terminal in Image Viewer, then return to Paint through **Edit in Paint**. Export the workspace in Settings and restore it on a fresh desktop. Check each application's `ui.mount` and service calls in System Inspector.
 
-Before accepting untrusted JavaScript, isolate execution from the desktop realm and enforce resource limits there. Current service permissions control broker access. They cannot isolate arbitrary code running alongside React. Keep this distinction explicit in installation and sharing flows.
+### PATCHOS-026 · Multi-file App Studio that can rebuild itself
+
+Move [App Studio](workbench/workstation/apps/Builder.tsx) into a CTK-JS package and use its own source as the first multi-file editing project. The existing compiler accepts named files. Add a file tree, autocomplete, file-specific diagnostics and live rebuilds to the editor. Route build and verification through the builder service and keep installation approval in the shell.
+
+Document the shared widgets and service APIs in App Studio. Start with the form controls, dialogs, menus and theme tokens that Inventory and Synth Studio both need. Keep native React elements and hooks available.
+
+**Walkthrough.** Edit an imported module in App Studio's own package. Verify that a failed build identifies the file and leaves the running editor usable. Fix the error, launch the rebuilt editor and use it to export an edited instrument for a fresh offline desktop.
+
+### PATCHOS-027 · System Inspector, IR Studio and process supervision
+
+Move [System Inspector](workbench/workstation/apps/Inspect.tsx) and [IR Studio](workbench/workstation/apps/IR.tsx) into CTK-JS packages. Extend the existing broker, telemetry and process services for application messaging, background services and restart. Use the same request IDs and owner information for supervision and debugging so an operator can trace a failing call before restarting its owner.
+
+**Walkthrough.** Trace a request from an application to a background service, open a captured compiler input in IR Studio and step through its caller with selected local values visible. Separate execution time from service wait time. Revoke a grant, inspect the fault, restart the owner and confirm that old subscriptions have stopped. Check a rejected file write and an audio reply arriving after Stop.
+
+### Later
+
+- Isolate untrusted JavaScript from the desktop realm before accepting it. Broker permissions alone cannot isolate arbitrary code running alongside React.
 
 ## JavaScript support
 
