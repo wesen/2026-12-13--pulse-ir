@@ -4,7 +4,7 @@ import { filter } from '../os/score'
 import { between, integer } from '../os/language'
 import { policy, requireThat as check } from '../os/kernel'
 import { call, source, spawn } from '../os/host'
-import { service, guestServices, dispose, evaluate } from './runtime'
+import { service, expose, dispose, evaluate } from './runtime'
 export function renderScore(program, params, bpm) {
   const { limits, ticksPerBeat, code } = program.wire
   const events: any[] = []
@@ -207,7 +207,7 @@ service('synth', {
   scope: scopeStream('synth'),
   play: (x, c) => play(x, c),
 })
-guestServices.add('synth')
+expose('synth')
 service('player', {
   ...controls,
   scope: scopeStream('player'),
@@ -218,7 +218,7 @@ service('player', {
     return play(x, c, x.file)
   },
 })
-guestServices.add('player')
+expose('player')
 export const instruments = () =>
   Array.from(voices, ([owner, v]) => ({
     owner,

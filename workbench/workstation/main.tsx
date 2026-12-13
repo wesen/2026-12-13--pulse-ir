@@ -22,7 +22,6 @@ function remember(theme) {
 import { registerNavigation } from './navigation'
 import { desktopApps } from './apps/desktop-apps'
 import { unlock, instruments, releaseAudio } from './instrument'
-import { attachCanvas } from './graphics'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -320,9 +319,6 @@ function allocate(app, input, directory) {
                 }
               },
             }
-          : {}),
-        ...(app.rights?.graphics
-          ? { attachCanvas: (canvas) => attachCanvas(api.owner.id, canvas) }
           : {}),
         changes,
         ...(app.rights?.telemetry

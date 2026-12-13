@@ -1,4 +1,4 @@
-import { broker, service } from './runtime'
+import { broker, service, expose } from './runtime'
 import { startReact } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
@@ -29,10 +29,15 @@ export function desktop({
       const generation = await install(bundle)
       return { id: bundle.manifest.id, generation }
     },
-    programs: ({ dialect }) =>
-      apps().flatMap(
+    programs: ({ dialect }) => {
+      check(
+        dialect === 'brush/1' || dialect === 'pipe/1',
+        'Expected a brush or pipeline',
+      )
+      return apps().flatMap(
         (a) => a.bundle?.programs.filter((p) => p.dialect === dialect) ?? [],
-      ),
+      )
+    },
     list: () => apps().map((a) => ({ id: key(a), title: a.title })),
     async launch({ appId, input, directory, generation }, c) {
       const app = resolve(appId)
@@ -181,6 +186,7 @@ export function desktop({
       }
     },
   })
+  expose('registry', 'programs')
   function key(a) {
     return a.bundle?.manifest.id ?? 'native:' + a.title
   }

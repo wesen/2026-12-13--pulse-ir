@@ -1,4 +1,4 @@
-import { service, guestServices, delegate } from './runtime'
+import { service, expose, delegate } from './runtime'
 import { record, records } from './files'
 
 export function registerNavigation(apps, open, download) {
@@ -96,6 +96,15 @@ export function registerNavigation(apps, open, download) {
       }
       return { title }
     },
+    download({ name, data }) {
+      if (
+        typeof name !== 'string' ||
+        !(data instanceof Blob || typeof data === 'string')
+      )
+        throw Error('Expected a filename and data')
+      download(name, data)
+      return { name }
+    },
     async export({ id }, c) {
       const file = await delegate(c)('files', 'read', { id })
       if (file.kind !== 'file') throw Error('Select a file')
@@ -103,6 +112,5 @@ export function registerNavigation(apps, open, download) {
       return { name: file.name }
     },
   })
-  for (const service of ['hypertext', 'journal', 'launcher'])
-    guestServices.add(service)
+  for (const service of ['hypertext', 'journal', 'launcher']) expose(service)
 }

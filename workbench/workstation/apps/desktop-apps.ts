@@ -1,5 +1,7 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import paint from './Paint.jsx' with { type: 'text' }
+import viewer from './Viewer.jsx' with { type: 'text' }
 import music from './Music.jsx' with { type: 'text' }
 import browser from './Browser.jsx' with { type: 'text' }
 import files from './Files.jsx' with { type: 'text' }
@@ -23,6 +25,26 @@ ${documentSource}\`
 }
 
 export const desktopApps = {
+  Paint: `const { app } = PatchSDK
+publish(app("local.paint").title("Paint")
+  .window("main", {title:"Paint",width:940,height:675})
+  .require("registry", {iface:"registry/1",source:"builtin:registry",rights:["programs"]})
+  .require("graphics", {iface:"graphics/1", source:"builtin:graphics",
+    rights:["open","start","points","finish","undo","redo","png"]})
+  .require("files", {iface:"directory/1",source:"builtin:files",rights:["read","write","createFile"]})
+  .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
+  .react("main", {entry:"Paint.jsx",files:{
+    "Paint.jsx":String.raw\`${paint}\`
+  }}).build())`,
+  'Image Viewer': `const { app } = PatchSDK
+publish(app("local.viewer").title("Image Viewer")
+  .window("main", {title:"Image Viewer",width:830,height:570})
+  .require("files", {iface:"directory/1",source:"builtin:files",
+    rights:["watch","list","read","resolve"]})
+  .require("launcher", {iface:"launcher/1",source:"builtin:launcher",rights:["open"]})
+  .react("main", {entry:"Viewer.jsx",files:{
+    "Viewer.jsx":String.raw\`${viewer}\`
+  }}).build())`,
   Files: `const { app } = PatchSDK
 publish(app("local.files").title("Files")
   .window("main", { title:"Files", width:760, height:505 })

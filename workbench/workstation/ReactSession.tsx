@@ -10,6 +10,7 @@ import { policy, requireThat as check } from '../os/kernel'
 import { decode, decodeModules } from '../bytecode'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
+import { attachCanvas } from './graphics'
 import { useFiles, association, Preview, TextEditor } from './apps/Widgets'
 
 type Activity = Omit<AsyncEvent, 'phase'> & {
@@ -42,6 +43,7 @@ export function startReact({
     JSON,
     Math,
     Date,
+    URL,
     encodeURIComponent,
     crypto: { randomUUID: () => crypto.randomUUID() },
     setTimeout(callback, delay, ...args) {
@@ -234,11 +236,35 @@ export function startReact({
   }
   const os = {
     directory,
+    Canvas(props: React.CanvasHTMLAttributes<HTMLCanvasElement>) {
+      const target = React.useRef<HTMLCanvasElement>(null)
+      React.useLayoutEffect(() => {
+        check(
+          api.grant('graphics', 'open').to === 'graphics',
+          'Expected a graphics grant',
+        )
+        return attachCanvas(api.owner.id, target.current!)
+      }, [])
+      return <canvas {...props} ref={target} width={960} height={600} />
+    },
+    onFrame(fn) {
+      check(live(), 'Window closed')
+      const cancel = () => {
+        cancelAnimationFrame(id)
+        subscriptions.delete(cancel)
+      }
+      const id = requestAnimationFrame((time) => {
+        subscriptions.delete(cancel)
+        if (live()) fn(time)
+      })
+      subscriptions.add(cancel)
+      return cancel
+    },
     useCloseGuard({ dirty, saving, discard }) {
       React.useLayoutEffect(() => {
         lifecycle.canClose = () =>
           !saving && (!dirty || confirm('Discard unsaved edits?'))
-        lifecycle.discard = () => discard()
+        if (discard) lifecycle.discard = () => discard()
         return () => {
           delete lifecycle.canClose
           delete lifecycle.discard

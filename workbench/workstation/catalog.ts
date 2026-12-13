@@ -2,25 +2,8 @@ import { IR } from './apps/IR'
 import { Inspector } from './apps/Inspect'
 import { Terminal } from './apps/Tools'
 import { Settings } from './apps/Settings'
-import { Paint, Viewer } from './apps/Paint'
 import { Builder } from './apps/Builder'
 export const catalog: any[] = [
-  {
-    title: 'Paint',
-    component: Paint,
-    rights: {
-      registry: ['programs'],
-      graphics: ['open', 'start', 'points', 'finish', 'undo', 'redo', 'png'],
-      files: ['read', 'createFile', 'write'],
-    },
-    width: 940,
-    height: 675,
-  },
-  {
-    title: 'Image Viewer',
-    component: Viewer,
-    rights: { files: ['watch', 'list', 'read'] },
-  },
   {
     title: 'App Studio',
     icon: '{ }',

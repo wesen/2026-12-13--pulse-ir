@@ -17,6 +17,23 @@ import { startReact } from './ReactSession'
 import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
 import { registerNavigation } from './navigation'
+import { desktop } from './desktop'
+// Register the real service contracts, without mounting a DOM in this check.
+const unused = () => {
+  throw Error('Unexpected window operation')
+}
+desktop({
+  active: new Map(),
+  apps: () => [],
+  windows: () => [],
+  resolve: unused,
+  install: unused,
+  allocate: unused,
+  dispatch: unused,
+  release: unused,
+  inspect: unused,
+  focusId: unused,
+})
 registerNavigation(
   () => [],
   () => {},

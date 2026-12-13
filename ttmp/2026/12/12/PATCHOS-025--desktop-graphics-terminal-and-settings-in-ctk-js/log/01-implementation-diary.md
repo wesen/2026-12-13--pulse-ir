@@ -82,3 +82,65 @@ From workbench/workstation start with desktop.ts openWindow and ui.mount, ReactS
 ### Technical details
 
 Standalone artifact size 2,162,739 bytes. The source measurements and requested deployment precede the implementation. The hosted application uses the existing static Slop store, with no actor.
+
+## Step 2. Rebase the language work on React SSR optimizations
+
+The user requested a rebase during implementation. Upstream had merged #88 while #87 remained open. I moved the twelve language commits onto the new base, checked the resulting programs and published the rebased PR with an explicit lease. After the user merged it I pinned the actual main merge.
+
+### Prompt Context
+
+**User prompt (verbatim)** —
+
+> We merged a whole lot of react-ssr related optimizations in compiler-toolkit, do you know what that is about and if you can use the same approach for compiling the react apps here?
+>
+> rebase
+>
+> Update PR #87 with force-with-lease
+>
+> merged #87 too
+
+**Assistant interpretation** — Use upstream compiler changes while keeping PatchOS's host language support.
+
+**Inferred user intent** — Resolve integration before migrating more windows.
+
+**Commit (code)** — `c6d52f7` — pin merged CTK main. Ticket guides and probes were committed in `887a04f`.
+
+### What I did
+
+Compared the two histories. Ran git rebase origin/main in the js-async-await worktree, checked git range-diff, pushed 85be7d0 with an exact lease on 67d4027 and verified the merge d15191e. Reviewed CTK-JS-048 and the compiler entry points.
+
+### Why
+
+PR #88 improves the closed renderToString workload. ReactSession uses the host interpreter, without the native heap, so the SSR timing improvement does not predict PatchOS callback speed.
+
+### What worked
+
+The final plain-output run passed all 25 tests across language, construction, retype and SSR enumeration. The workstation package check, typecheck and build also passed. d15191e contains the rebased head and its tree diff was empty.
+
+### What didn't work
+
+git diff --cached --check first flagged trailing whitespace in the diary. Removed it before the design commit. The local submodule origin referenced an older checkout, so I fetched the URL from .gitmodules. git rebase origin/main reported CONFLICT (content): Merge conflict in apps/js/src/whole.ts. The sandboxed node --conditions=ctk-source --trace-exit test/construction.test.ts reported Error: spawnSync /tmp/ctk-js-native-6338a0b88418/ctkc-wasi EPERM. Running under tmux outside the sandbox then gave four string comparison failures. Expected strings included ANSI color escapes around numbers. NO_COLOR=1 removed the differences.
+
+### What I learned
+
+The existing native optimizer and resumed host functions meet in the wholeFunction entry. Whole-program compilation must still refuse resumable functions before looking for packed initializers.
+
+### What was tricky to build
+
+Kept the resumeKind refusal first, then packedInitializers(f). The other eleven commits were unchanged in range-diff.
+
+### What warrants a second pair of eyes
+
+Check the pin against upstream, and review the evidence in compiler-toolkit/ttmp/2026/12/12/CTK-JS-048. Avoid extrapolating native timings to live React.
+
+### What should be done in the future
+
+The user subsequently asked to wrap up all applications, so 026 and 027 now follow 025. Defer performance experiments.
+
+### Code review instructions
+
+From compiler-toolkit/apps/js with its dependencies installed, run NO_COLOR=1 node --conditions=ctk-source --test test/language.test.ts test/construction.test.ts test/retype.test.ts test/ssr-enumeration.test.ts.
+
+### Technical details
+
+remarquee reported OK: uploaded for each ticket's PDF under /ai/2026/12/12/PATCHOS-025, PATCHOS-026 and PATCHOS-027. Exact paths are retained in the respective changelogs.

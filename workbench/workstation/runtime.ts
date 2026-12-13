@@ -68,7 +68,19 @@ export function observeStream(owner, service, method, notify, report) {
     stop?.()
   }
 }
-export const guestServices = new Set(['dialogs', 'echo'])
+// Only the methods exposed here may be requested by an application manifest.
+const publicMethods = new Map<string, Set<string>>()
+export function expose(name: string, ...methods: string[]) {
+  const registered = services.get(name)
+  check(
+    registered && methods.every((m) => Object.hasOwn(registered, m)),
+    'Unknown service method',
+  )
+  publicMethods.set(
+    name,
+    new Set(methods.length ? methods : Object.keys(registered)),
+  )
+}
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
 export function service(name: string, methods: Record<string, Function>) {
@@ -97,6 +109,8 @@ service('echo', {
 service('dialogs', {
   confirm: (x) => ({ confirmed: confirm(String(x.message)) }),
 })
+expose('echo')
+expose('dialogs')
 const clients = new Map<number, any>()
 export function delegate(c) {
   const send = clients.get(c.owner.id)
@@ -374,13 +388,12 @@ export function verify(bundle) {
   unique(models.map((x) => x.window))
   for (const r of m.requires) {
     const key = r.source.replace('builtin:', '')
-    check(guestServices.has(key), 'No public import for ' + key)
-    const svc = services.get(key)
+    const allowed = publicMethods.get(key)
+    check(allowed, 'No public import for ' + key)
     check(
       r.source.startsWith('builtin:') &&
-        svc &&
         Array.isArray(r.rights) &&
-        r.rights.every((k) => Object.hasOwn(svc, k)),
+        r.rights.every((k) => allowed.has(k)),
       'Unknown service rights',
     )
   }
@@ -674,4 +687,4 @@ service('clipboard', {
     return {}
   },
 })
-guestServices.add('clipboard')
+expose('clipboard')

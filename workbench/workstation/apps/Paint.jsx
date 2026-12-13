@@ -1,29 +1,30 @@
 import { useState, useEffect, useRef } from 'react'
-import { useFiles } from './Widgets'
-export function Paint({ ctx }) {
-  const ref = useRef<HTMLCanvasElement>(null),
-    dirty = useRef(false)
-  const [s, bind] = useState<any>(),
+
+export default function Paint({ os, input }) {
+  const [dirty, mark] = useState(false),
+    [saving, busy] = useState(false)
+  const pointer = useRef(null)
+  const [s, bind] = useState(null),
     [color, pick] = useState('#285bcd'),
     [radius, size] = useState(12),
     [brush, choose] = useState(0),
     [erase, toggle] = useState(false),
     [layer, select] = useState(1)
-  const [file, saved] = useState(ctx.input),
-    [name, rename] = useState(ctx.input?.name ?? 'Study.png'),
+  const [file, saved] = useState(input),
+    [name, rename] = useState(input?.name ?? 'Study.png'),
     [status, say] = useState('Drag to draw · Esc cancels a stroke')
+  os.useCloseGuard({ dirty, saving })
   useEffect(() => {
     let live = true
-    ctx.canClose = () => !dirty.current || confirm('Discard unsaved strokes?')
+
     async function init() {
-      ctx.attachCanvas(ref.current!)
       const image = file
-        ? (await ctx.call('files', 'read', { id: file.id })).blob
+        ? (await os.call('files', 'read', { id: file.id })).blob
         : null
       if (!live) return
-      const info = await ctx.call('graphics', 'open', {
+      const info = await os.call('graphics', 'open', {
         image,
-        extra: await ctx.call('registry', 'programs', { dialect: 'brush/1' }),
+        extra: await os.call('registry', 'programs', { dialect: 'brush/1' }),
       })
       if (!live) return
       say('CTK / Wasm · Drag to draw · Esc cancels a stroke')
@@ -32,26 +33,33 @@ export function Paint({ ctx }) {
     init().catch((e) => say(e.message))
     return () => {
       live = false
-      cancelAnimationFrame(frame.current)
+      frame.current?.()
     }
   }, [])
-  const frame = useRef(0),
-    points = useRef<any[]>([])
+  const frame = useRef(null),
+    points = useRef([])
   const command = (method, input = {}) =>
-    ctx.call('graphics', method, input).catch((e) => say(String(e)))
+    os.call('graphics', method, input).catch((e) => say(String(e)))
   function flush() {
-    cancelAnimationFrame(frame.current)
-    frame.current = 0
+    frame.current?.()
+    frame.current = null
     if (points.current.length)
       command('points', { points: points.current.splice(0) })
   }
   function finish(cancel) {
+    if (pointer.current === null) return
+    pointer.current = null
+    if (!cancel) {
+      mark(true)
+    } else {
+      points.current = []
+    }
     flush()
     command('finish', { cancel })
   }
   function pos(e) {
     const b = e.currentTarget.getBoundingClientRect(),
-      c = ref.current!
+      c = e.currentTarget
     return {
       x: ((e.clientX - b.left) * c.width) / b.width,
       y: ((e.clientY - b.top) * c.height) / b.height,
@@ -59,26 +67,34 @@ export function Paint({ ctx }) {
     }
   }
   async function save(download = false) {
+    if (saving || pointer.current !== null) return
+    busy(true)
     try {
-      const blob = await ctx.call('graphics', 'png', {}),
+      const blob = await os.call('graphics', 'png', {}),
         filename = name.endsWith('.png') ? name : name + '.png'
-      if (download) return ctx.download(filename, blob)
+      if (download)
+        return await os.call('launcher', 'download', {
+          name: filename,
+          data: blob,
+        })
       const n = await (file?.name === filename
-        ? ctx.call('files', 'write', {
+        ? os.call('files', 'write', {
             id: file.id,
             expectedRev: file.contentRev,
             blob,
           })
-        : ctx.call('files', 'createFile', {
-            parent: 'Pictures',
+        : os.call('files', 'createFile', {
+            parent: os.directory === 'root' ? 'Pictures' : os.directory,
             name: filename,
             blob,
           }))
       saved(n)
-      dirty.current = false
+      mark(false)
       say('Saved · r' + n.contentRev + ' · ' + blob.size + ' B')
-    } catch (e: any) {
+    } catch (e) {
       say(e.message)
+    } finally {
+      busy(false)
     }
   }
   return (
@@ -92,20 +108,24 @@ export function Paint({ ctx }) {
         {['undo', 'redo'].map((k) => (
           <button
             key={k}
-            disabled={!s}
+            disabled={!s || saving}
             onClick={() => {
               command(k)
-              dirty.current = true
+              mark(true)
             }}
           >
             {k}
           </button>
         ))}
         <i />
-        <button disabled={!s} onClick={() => save(true)}>
+        <button disabled={!s || saving} onClick={() => save(true)}>
           Export
         </button>
-        <button disabled={!s} className="primary" onClick={() => save()}>
+        <button
+          disabled={!s || saving}
+          className="primary"
+          onClick={() => save()}
+        >
           Save PNG
         </button>
       </div>
@@ -176,16 +196,16 @@ export function Paint({ ctx }) {
           ))}
         </div>
         <div className="board">
-          <canvas
-            width="960"
-            height="600"
+          <os.Canvas
             tabIndex={0}
-            ref={ref}
+            aria-label="Drawing"
             onKeyDown={(e) => {
               if (e.key === 'Escape') s && finish(true)
             }}
             onPointerDown={(e) => {
-              if (!s || !e.isPrimary) return
+              if (!s || saving || !e.isPrimary || pointer.current !== null)
+                return
+              pointer.current = e.pointerId
               e.currentTarget.focus()
               e.currentTarget.setPointerCapture(e.pointerId)
               command('start', {
@@ -201,79 +221,24 @@ export function Paint({ ctx }) {
               })
             }}
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              if (pointer.current === e.pointerId) {
                 points.current.push(pos(e))
-                if (!frame.current) frame.current = requestAnimationFrame(flush)
+                if (!frame.current) frame.current = os.onFrame(flush)
               }
             }}
             onPointerUp={(e) => {
-              if (e.isPrimary && s) {
-                finish(false)
-                dirty.current = true
-              }
+              if (e.pointerId === pointer.current) finish(false)
             }}
-            onLostPointerCapture={() => s && finish(true)}
+            onLostPointerCapture={(e) => {
+              if (e.pointerId === pointer.current) finish(true)
+            }}
           />
         </div>
       </div>
-      <output>{status}</output>
-    </div>
-  )
-}
-export function Viewer({ ctx }) {
-  const nodes = useFiles(ctx).filter((n) => n.mime.startsWith('image/'))
-  const [id, set] = useState(ctx.input?.id),
-    [url, show] = useState(''),
-    [zoom, scale] = useState(0)
-  const file = nodes.find((x) => x.id === id) ?? nodes[0]
-  useEffect(() => {
-    let live = true
-    let u = ''
-    show('')
-    if (file)
-      ctx
-        .call('files', 'read', { id: file.id })
-        .then((n) => {
-          if (live) show((u = URL.createObjectURL(n.blob)))
-        })
-        .catch(ctx.error)
-    return () => {
-      live = false
-      URL.revokeObjectURL(u)
-    }
-  }, [file?.id, file?.contentRev])
-  return (
-    <div className="page">
-      <div className="bar">
-        <select value={file?.id} onChange={(e) => set(e.target.value)}>
-          {nodes.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.name}
-            </option>
-          ))}
-        </select>
-        {[0, 1, 2].map((z) => (
-          <button key={z} onClick={() => scale(z)}>
-            {z ? z * 100 + '%' : 'Fit'}
-          </button>
-        ))}
-        <i />
-        <button disabled={!file} onClick={() => ctx.open('Paint', file)}>
-          Edit in Paint
-        </button>
-      </div>
-      <div className="fill board">
-        {url ? (
-          <img
-            style={
-              zoom ? { maxWidth: 'none', maxHeight: 'none', zoom } : undefined
-            }
-            src={url}
-          />
-        ) : (
-          'Save a drawing in Paint or import an image in Files.'
-        )}
-      </div>
+      <output>
+        {status}
+        {dirty ? ' · Unsaved' : ''}
+      </output>
     </div>
   )
 }
