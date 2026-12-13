@@ -121,12 +121,20 @@ export function connect(label: string, imports: any[]) {
   const owner = broker.owner(label)
   const cleanup = new Set<() => void>()
   dispose.set(owner.id, cleanup)
-  const grants = new Map(
-    imports.map(({ name, source, rights }) => [
-      name,
-      broker.grant(owner, label, source.replace('builtin:', ''), rights),
-    ]),
-  )
+  const grants = new Map<string, ReturnType<typeof broker.grant>>()
+  try {
+    for (const { name, source, rights } of imports) {
+      if (source.startsWith('service:') && !broker.available(source)) continue
+      grants.set(
+        name,
+        broker.grant(owner, label, source.replace(/^builtin:/, ''), rights),
+      )
+    }
+  } catch (e) {
+    broker.destroy(owner)
+    dispose.delete(owner.id)
+    throw e
+  }
   const close = () => {
     if (!owner.live) return
     broker.destroy(owner)
@@ -401,7 +409,7 @@ export function verify(bundle) {
       Array.isArray(programs) &&
       typeof m.title === 'string' &&
       Array.isArray(models) &&
-      models.length &&
+      (m.service ? !models.length && m.background === true : models.length) &&
       models.length === m.windows.length,
     'Invalid manifest',
   )
@@ -416,6 +424,14 @@ export function verify(bundle) {
   unique(programs.map((x) => x.name))
   unique(models.map((x) => x.window))
   for (const r of m.requires) {
+    if (r.source.startsWith('service:')) {
+      check(
+        safe(r.source.slice(8)) && Array.isArray(r.rights) && r.rights.length,
+        'Invalid service import',
+      )
+      unique(r.rights)
+      continue
+    }
     const key = r.source.replace('builtin:', '')
     const allowed = publicMethods.get(key)
     check(allowed, 'No public import for ' + key)
@@ -448,6 +464,20 @@ export function verify(bundle) {
         (p.dialect === 'ctk-js/1' || size(p.wire) <= policy.wire),
       'Unknown or oversized program',
     )
+  if (m.service) {
+    const { name, methods, program } = m.service
+    const p = byName.get(program)
+    check(
+      safe(name) &&
+        Array.isArray(methods) &&
+        methods.length &&
+        p?.dialect === 'ctk-js/1' &&
+        p.wire.entry &&
+        p.wire.files[p.wire.entry],
+      'Invalid service entry',
+    )
+    unique(methods)
+  }
   for (const model of models) {
     check(
       m.windows.some((w) => w.name === model.window),

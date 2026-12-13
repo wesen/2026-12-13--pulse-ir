@@ -237,6 +237,15 @@ export function app(id) {
       bundle.programs.push({ ...(p.build ? p.build() : p), name })
       return api
     },
+    service(name, { entry, files, methods }) {
+      const program = '@' + name + '/service'
+      bundle.manifest.service = { name, methods, program }
+      bundle.manifest.background = true
+      return api.program(program, {
+        dialect: 'ctk-js/1',
+        wire: { entry, files },
+      })
+    },
     react(window, source) {
       const view = '@' + window + '/react'
       const wire =

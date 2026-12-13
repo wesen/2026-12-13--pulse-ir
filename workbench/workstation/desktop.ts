@@ -1,5 +1,5 @@
 import { broker, service, expose } from './runtime'
-import { startReact } from './ReactSession'
+import { startProgram } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
 import { requireThat as check } from '../os/kernel'
@@ -149,7 +149,7 @@ export function desktop({
           JSON.stringify(executable) === JSON.stringify(bound),
           'Executable differs from bound window',
         )
-        w.session = startReact({
+        w.session = startProgram({
           executable,
           bundle,
           input: w.ctx.input,

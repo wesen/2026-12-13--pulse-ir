@@ -6,11 +6,31 @@ function Processes({ snapshot, ctx, refresh }) {
   const workers = snapshot.windows.filter((w) => w.realm === 'Worker').length
   const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
   const [error, note] = useState('')
+  const headless = snapshot.packages.filter((b) => b.manifest.service)
+  const count = owners.length + snapshot.background.length
+  async function control(method, data, title) {
+    if (
+      title &&
+      !(
+        await ctx.call('dialogs', 'confirm', {
+          message: method + ' ' + title + '? Unsaved changes may be lost.',
+        })
+      ).confirmed
+    )
+      return
+    try {
+      await ctx.call('process', method, data)
+      note('')
+      refresh()
+    } catch (e) {
+      note(String(e))
+    }
+  }
   return (
     <div className="process-table">
       <div className="bar">
         <strong>
-          {owners.length} {owners.length === 1 ? 'process' : 'processes'}
+          {count} {count === 1 ? 'process' : 'processes'}
         </strong>
         <i />
         <small>
@@ -31,6 +51,46 @@ function Processes({ snapshot, ctx, refresh }) {
           </tr>
         </thead>
         <tbody>
+          {headless.map(({ manifest: m }) => {
+            const bg = snapshot.background.find((b) => b.app === m.id)
+            return (
+              <tr key={m.id}>
+                <td>{bg ? '#' + bg.owner : '—'}</td>
+                <td>
+                  <strong>{m.title}</strong>
+                  <br />
+                  <small>service:{m.service.name}</small>
+                </td>
+                <td>CTK · background</td>
+                <td>
+                  {bg
+                    ? bg.pending + ' pending · ' + bg.calls + ' calls'
+                    : 'Stopped'}
+                </td>
+                <td>{m.requires.map((r) => r.name).join(', ')}</td>
+                <td>
+                  {bg ? (
+                    <>
+                      <button
+                        onClick={() => control('restart', { owner: bg.owner })}
+                      >
+                        Restart
+                      </button>
+                      <button
+                        onClick={() => control('stop', { owner: bg.owner })}
+                      >
+                        Stop
+                      </button>
+                    </>
+                  ) : (
+                    <button onClick={() => control('start', { id: m.id })}>
+                      Start
+                    </button>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
           {owners.map((id) => {
             const rows = snapshot.windows.filter((w) => w.owner === id)
             const grants = snapshot.grants.filter(
@@ -65,27 +125,24 @@ function Processes({ snapshot, ctx, refresh }) {
                   {ctx.owner === id ? (
                     <small>SELF</small>
                   ) : (
-                    <button
-                      aria-label={'Terminate ' + rows[0].title}
-                      onClick={async () => {
-                        if (
-                          (
-                            await ctx.call('dialogs', 'confirm', {
-                              message:
-                                'Terminate ' +
-                                rows[0].title +
-                                ' and all its windows? Unsaved changes may be lost.',
-                            })
-                          ).confirmed
-                        )
-                          ctx
-                            .call('process', 'terminate', { owner: id })
-                            .then(refresh)
-                            .catch((e) => note(String(e)))
-                      }}
-                    >
-                      Terminate
-                    </button>
+                    <>
+                      <button
+                        aria-label={'Restart ' + rows[0].title}
+                        onClick={() =>
+                          control('restart', { owner: id }, rows[0].title)
+                        }
+                      >
+                        Restart
+                      </button>
+                      <button
+                        aria-label={'Terminate ' + rows[0].title}
+                        onClick={() =>
+                          control('stop', { owner: id }, rows[0].title)
+                        }
+                      >
+                        Terminate
+                      </button>
+                    </>
                   )}
                 </td>
               </tr>
@@ -243,13 +300,13 @@ function MountedProgram({ ctx, windowId, captured }) {
     />
   )
 }
-function Requests({ ctx, snapshot, go }) {
-  const [id, choose] = useState(),
+function Requests({ ctx, snapshot, go, request }) {
+  const [id, choose] = useState(request),
     [tab, select] = useState('Input'),
     [search, find] = useState(''),
     [root, filter] = useState()
   const groups = new Map()
-  snapshot.events.forEach(row=>{
+  snapshot.events.forEach((row) => {
     if (root !== void 0 && row.root !== root) return
     if (
       ![
@@ -519,6 +576,11 @@ function Requests({ ctx, snapshot, go }) {
   )
 }
 export default function Inspector({ os: ctx, input }) {
+  const [request, focus] = useState()
+  function trace(id) {
+    focus(id)
+    select('Requests')
+  }
   const [tab, select] = useState(
       input?.component ? 'Live UI' : input?.title ? 'Programs' : 'Requests',
     ),
@@ -589,9 +651,15 @@ export default function Inspector({ os: ctx, input }) {
         {tab === 'Processes' ? (
           <Processes snapshot={snapshot} ctx={ctx} refresh={refresh} />
         ) : tab === 'Live UI' ? (
-          <Live input={input} ctx={ctx} windows={snapshot.windows} />
+          <Live
+            trace={trace}
+            input={input}
+            ctx={ctx}
+            windows={snapshot.windows}
+          />
         ) : tab === 'Requests' ? (
           <Requests
+            request={request}
             ctx={ctx}
             snapshot={snapshot}
             go={(r) => {

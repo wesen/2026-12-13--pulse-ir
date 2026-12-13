@@ -1,15 +1,10 @@
 import { service, stream, expose, broker } from './runtime'
+import { backgroundRows, taskFor } from './background'
 import { capture } from './capture'
 import { source } from '../os/host'
 import { instruments, releaseAudio } from './instrument'
 
-export function supervision({
-  windows,
-  active,
-  bundles,
-  release,
-  openByTitle,
-}) {
+export function supervision({ windows, active, bundles, release, launch }) {
   let sources: Promise<any> | undefined
   service('telemetry', {
     sources: () => (sources ??= source('sources').then(JSON.parse)),
@@ -30,6 +25,7 @@ export function supervision({
           ...structuredClone({
             enabled: capture.enabled,
             windows: windows(),
+            background: backgroundRows(),
             messages: capture.items(),
             events: broker.events.filter(
               (row) =>
@@ -63,13 +59,32 @@ export function supervision({
       return { enabled: capture.enabled }
     },
   })
+  function stop(owner, caller) {
+    const task = taskFor(owner)
+    const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
+    if ((!task && !targets.length) || owner === caller)
+      throw Error('Select another running process')
+    const record = task ?? targets[0][1]
+    task?.api.close()
+    for (const [id] of targets) release(id, true)
+    return { id: record.app.bundle.manifest.id, input: record.ctx?.input }
+  }
   service('process', {
-    terminate: ({ owner }, c) => {
-      const targets = [...active].filter(([, w]) => w.api.owner.id === owner)
-      if (!targets.length || owner === c.owner.id)
-        throw Error('Select another running process')
-      for (const [id] of targets) release(id, true)
-      return { owner, closed: targets.length }
+    list: () => ({ windows: windows(), background: backgroundRows() }),
+    start: async ({ id }) => {
+      if (!bundles.get(id)?.manifest.service)
+        throw Error('Select a background service')
+      await launch(id)
+      return { id }
+    },
+    stop: ({ owner }, c) => {
+      stop(owner, c.owner.id)
+      return { owner }
+    },
+    restart: async ({ owner }, c) => {
+      const { id, input } = stop(owner, c.owner.id)
+      await launch(id, input)
+      return { id }
     },
     revoke: ({ id }) => {
       const g = broker.grants.find((g) => g.id === id)

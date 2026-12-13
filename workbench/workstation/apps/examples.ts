@@ -1,12 +1,19 @@
 import { instrumentPrograms, viewExamples } from './views'
 import { textLens, lensFiles } from './text-lens'
 import { desktopApps, desktopFiles } from './desktop-apps'
+// @ts-expect-error esbuild loads this named entry as text.
+import pictures from './Pictures.js' with { type: 'text' }
 export const exampleFiles: Record<string, Record<string, string>> = {
   ...desktopFiles,
+  'Picture Summary': { 'Pictures.js': pictures },
   'Text Lens': lensFiles,
 }
 export const examples = {
   ...desktopApps,
+  'Picture Summary': `const { app } = PatchSDK
+publish(app("local.pictures").title("Picture Summary")
+ .require("files",{iface:"directory/1",source:"builtin:files",rights:["list"]})
+ .service("pictures",{entry:"Pictures.js",files,methods:["summarize"]}).build())`,
   'Art Tools': viewExamples['Art Tools'],
   'Text Lens': textLens,
   Counter: `const { app } = PatchSDK

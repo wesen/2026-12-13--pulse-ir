@@ -27,6 +27,7 @@ type Activity = Omit<AsyncEvent, 'phase'> & {
   phase: AsyncEvent['phase'] | 'call'
   service?: string
   method?: string
+  request?: number
 }
 
 export type ActivationEvent = Activity & {
@@ -37,7 +38,7 @@ export type ActivationEvent = Activity & {
 
 // This is trusted code in the desktop's React realm. The host globals do
 // not sandbox JavaScript. No package receives the broker or a grant object.
-export function startReact({
+export function startProgram({
   executable,
   bundle,
   input,
@@ -112,7 +113,8 @@ export function startReact({
           Why,
           Editor,
           dump,
-          yamlMode, originsOf,
+          yamlMode,
+          originsOf,
           isProgram,
           parse,
           changes,
@@ -169,6 +171,7 @@ export function startReact({
   // the parent's body can leave. A discarded suspended iterator must not keep
   // an entry alive in the window for the rest of the session.
   type Turn = ReturnType<typeof newTurn>
+  let inbound: Turn | undefined
   const running = new Map<number, Turn>()
   let paused = new WeakMap<Activation, Turn>()
   runtime.onAsync = (event) => {
@@ -182,7 +185,7 @@ export function startReact({
           ? paused.get(current)
           : running.get(id)
     // Linked module roots first appear at resume, after declaration setup.
-    const turn = inherited ?? newTurn(api.owner, signal)
+    const turn = inherited ?? inbound ?? newTurn(api.owner, signal)
     if (phase === 'enter' || phase === 'resume') running.set(id, turn)
     else {
       running.delete(id)
@@ -205,13 +208,21 @@ export function startReact({
     api.cleanup.delete(close)
   }
 
+  const provided = bundle.manifest.service
+  let entry
   try {
     if (modules) {
-      const entry = modules.run()
-      if (!Component && entry.default !== undefined)
+      entry = modules.run()
+      if (provided)
+        for (const method of provided.methods)
+          check(
+            Object.hasOwn(entry, method) && typeof entry[method] === 'function',
+            'Missing service export ' + method,
+          )
+      if (!provided && !Component && entry.default !== undefined)
         globals.publish(entry.default)
     } else runtime.main()
-    if (!Component)
+    if (!provided && !Component)
       throw Error('Publish a React component or export it as default')
   } catch (error) {
     close()
@@ -226,17 +237,24 @@ export function startReact({
     )
     const current = runtime.currentAsync()
     const turn =
-      (current && running.get(current.id)) ?? newTurn(api.owner, signal)
-    record(
-      {
-        ...(current ?? { id: 0, fn: executable.name }),
-        phase: 'call',
-        service: alias,
-        method,
-      },
-      turn.root.id,
-    )
-    return api.send(alias, method, args, { ...turn, handler: executable.name })
+      (current && running.get(current.id)) ??
+      inbound ??
+      newTurn(api.owner, signal)
+    return api.send(alias, method, args, {
+      ...turn,
+      handler: current?.fn ?? executable.name,
+      onRequest: (request) =>
+        record(
+          {
+            ...(current ?? { id: 0, fn: executable.name }),
+            phase: 'call',
+            service: alias,
+            method,
+            request,
+          },
+          turn.root.id,
+        ),
+    })
   }
   function watch(alias, method, notify) {
     check(live(), 'Window closed')
@@ -317,12 +335,27 @@ export function startReact({
       return <Scope owner={api.owner.id} service={endpoint} program={frame} />
     },
   }
-  const element = React.createElement(Component, { os, input })
+  const element = Component
+    ? React.createElement(Component, { os, input })
+    : null
   api.cleanup.add(close)
   // Create listings lazily. The IR and live closures stay in the session.
   let ir
   return {
     element,
+    invoke(method, args, context) {
+      check(
+        live() && provided?.methods.includes(method),
+        'Unknown service export',
+      )
+      // Charge the new owner, preserving caller cancellation, parent and causal budget.
+      inbound = { ...context, owner: api.owner }
+      try {
+        return entry[method](args, { call })
+      } finally {
+        inbound = undefined
+      }
+    },
     close,
     version: () => sequence,
     count: () => Array.from(runtime.calls.values()).reduce((a, b) => a + b, 0),

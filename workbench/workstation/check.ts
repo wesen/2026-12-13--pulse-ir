@@ -13,7 +13,7 @@ import {
 } from './runtime'
 import { examples, exampleFiles } from './apps/examples'
 import { compileComponent } from './jsx'
-import { startReact } from './ReactSession'
+import { startProgram } from './ReactSession'
 import { viewExamples } from './apps/views'
 import { requireThat as assert } from '../os/kernel'
 import { registerNavigation } from './navigation'
@@ -31,7 +31,7 @@ supervision({
   active: new Map(),
   bundles: new Map(),
   release: unused,
-  openByTitle: unused,
+  launch: unused,
 })
 registerBuilder(unused)
 registerWorkspace({
@@ -86,7 +86,7 @@ for (const [name, code] of Object.entries(examples)) {
     }
   }
   const api = connect(name, pkg.manifest.requires)
-  const session = startReact({ executable, bundle: pkg, input: null, api })
+  const session = startProgram({ executable, bundle: pkg, input: null, api })
   const compiled = session.inspect()
   assert(
     compiled.calls.length === component.wire.functions.length,

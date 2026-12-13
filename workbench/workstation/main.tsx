@@ -1,4 +1,5 @@
 import { capture } from './capture'
+import { startService, stopAll } from './background'
 import { supervision } from './supervision'
 import { streamCount } from './runtime'
 import './workflow'
@@ -123,6 +124,7 @@ registerWorkspace({
     ![...active.values()].some((x) => x.ctx.canClose?.() === false),
   async restart(theme) {
     remember(theme)
+    stopAll()
     for (const x of active.values()) x.api.close()
     if (durable()) return location.reload()
     for (const id of active.keys()) dispatch('remove', id)
@@ -137,7 +139,18 @@ registerBuilder((bundle, install) =>
   request({ bundle, title: bundle.manifest.title, preview: !install }, install),
 )
 registerNavigation(apps, openByTitle, download)
-supervision({ windows, active, bundles, release, openByTitle })
+supervision({
+  windows,
+  active,
+  bundles,
+  release,
+  launch: (id, input) => {
+    const target = apps().find((a) => a.bundle.manifest.id === id)
+    if (!target) throw Error('Application unavailable')
+    if (requiresApproval(target.bundle)) request(target, false, input)
+    else return manager.open(target, input)
+  },
+})
 const manager = desktop({
   install: savePackage,
   active,
@@ -225,6 +238,7 @@ function allocate(app, input, directory) {
       throw e
     }
   }
+  if (m.service) return startService(app, api, directory)
   return {
     app,
     api,
@@ -464,7 +478,7 @@ function Desktop() {
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
   warnUser = warn
-  const listed = apps()
+  const listed = apps().filter((a) => !a.bundle.manifest.service)
   const launch = (a, input?) => {
     try {
       if (requiresApproval(a.bundle)) request(a, false, input)
@@ -603,7 +617,8 @@ async function loadPackages() {
     Object.entries(examples).map(async ([title, code]) => {
       const bundle = await author(code, exampleFiles[title])
       if (title === 'App Studio') shippedStudio = bundle
-      if (Object.hasOwn(desktopApps, title)) desktopTools.add(bundle)
+      if (Object.hasOwn(desktopApps, title) || title === 'Picture Summary')
+        desktopTools.add(bundle)
       return bundle
     }),
   )
@@ -620,4 +635,13 @@ async function loadPackages() {
     }
   }
 }
-mount().then(loadPackages).catch(console.error).finally(start)
+mount()
+  .then(loadPackages)
+  .then(() => {
+    const pictures = apps().find(
+      (a) => a.bundle.manifest.id === 'local.pictures',
+    )
+    if (pictures && shipped.has(pictures.bundle)) return open(pictures)
+  })
+  .catch(console.error)
+  .finally(start)

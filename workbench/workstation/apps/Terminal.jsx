@@ -22,6 +22,23 @@ export default function Terminal({ os }) {
     }
     say('Running')
     try {
+      if (input === 'pictures') {
+        const summary = await os.call('pictures', 'summarize')
+        if (generation === running.current) {
+          toggle(false)
+          set({ rows: [summary] })
+          say(
+            'Picture Summary · request ' +
+              summary.serial +
+              ' · ' +
+              summary.count +
+              ' images · ' +
+              summary.bytes +
+              ' B',
+          )
+        }
+        return
+      }
       const result = await os.call('workflow', 'run', { input })
       if (generation === running.current) {
         if (result.open)
@@ -31,7 +48,10 @@ export default function Terminal({ os }) {
           })
         if (generation !== running.current) return
         set(result)
-        say(result.rows.length + (result.rows.length === 1 ? ' record' : ' records'))
+        say(
+          result.rows.length +
+            (result.rows.length === 1 ? ' record' : ' records'),
+        )
         toggle(false)
       }
     } catch (e) {
@@ -79,7 +99,7 @@ export default function Terminal({ os }) {
         </button>
       </form>
       <div className="bar">
-        {['help', 'ls', 'services'].map((k) => (
+        {['help', 'ls', 'services', 'pictures'].map((k) => (
           <button
             key={k}
             onClick={() => {

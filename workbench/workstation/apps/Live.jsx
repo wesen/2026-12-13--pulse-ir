@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Code, originsOf } from 'patchos/ui'
-export function Live({ ctx, windows, input }) {
+export function Live({ ctx, windows, input, trace }) {
   const [chosen, pick] = useState(input?.window),
     [tab, select] = useState('State'),
     [data, set] = useState(),
@@ -61,6 +61,7 @@ export function Live({ ctx, windows, input }) {
           <p>{error}</p>
         ) : data?.id === current?.id && data?.ign ? (
           <ComponentProgram
+            trace={trace}
             key={data.id}
             data={data}
             source={input?.window === data.id}
@@ -148,7 +149,7 @@ function locate(wire, target) {
         : fn?.positions.find(([offset]) => offset === target.offset)?.[2]),
   }
 }
-function ComponentProgram({ data, source }) {
+function ComponentProgram({ data, source, trace }) {
   const wire = data.view.wire
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
   const [file, chooseFile] = useState(wire.entry)
@@ -161,7 +162,10 @@ function ComponentProgram({ data, source }) {
     chooseFile(locate(wire, location).file)
     select(tab2)
   }
-  const origins = useMemo(() => tab === 'Bytecode' ? originsOf(data.ign) : null,[tab,data.ign])
+  const origins = useMemo(
+    () => (tab === 'Bytecode' ? originsOf(data.ign) : null),
+    [tab, data.ign],
+  )
   const showLocation = tab === 'JSX' && (wire.files || target)
   const declaration = target && locate(wire, { fn: target.fn })
   const jsx = file ? wire.files?.[file] : wire.jsx
@@ -227,6 +231,7 @@ function ComponentProgram({ data, source }) {
       )}
       {tab === 'Activity' ? (
         <Activity
+          trace={trace}
           wire={wire}
           events={activations}
           root={root}
@@ -300,7 +305,7 @@ function ComponentProgram({ data, source }) {
     </>
   )
 }
-function Activity({ wire, events, root, filter, open }) {
+function Activity({ wire, events, root, filter, open, trace }) {
   const rows = root === void 0 ? events : events.filter((e) => e.root === root)
   return (
     <div className="live-activity page fill">
@@ -372,7 +377,15 @@ function Activity({ wire, events, root, filter, open }) {
                         )}
                         {phase === 'call' && (
                           <b>
-                            {event.service}.{event.method}
+                            {event.service}.{event.method}{' '}
+                            {event.request && (
+                              <button
+                                title="Open request"
+                                onClick={() => trace(event.request)}
+                              >
+                                #{event.request}
+                              </button>
+                            )}
                           </b>
                         )}
                         {hasFunction ? (

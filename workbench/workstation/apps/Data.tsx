@@ -79,11 +79,11 @@ export function PackageData({ bundle }) {
 
 export type CodeLocation = { fn: string; offset?: number; line?: number }
 export function originsOf(ign) {
- const origins=new Set<string>()
- for(const fn of ign.functions)
-   for(const block of fn.blocks)
-     for(const op of block.lines) if(op.origin)origins.add(op.origin.where)
- return origins
+  const origins = new Set<string>()
+  for (const fn of ign.functions)
+    for (const block of fn.blocks)
+      for (const op of block.lines) if (op.origin) origins.add(op.origin.where)
+  return origins
 }
 type LiveListing = {
   target?: CodeLocation
@@ -417,29 +417,35 @@ function Presented({
         <Source value={value} />
       ) : (
         <div className="rows fill" key={current ? id(current) : ''}>
-          {(current ? [current] : sections).map((s) => !current && sections.length>1 && s.fn ? (
-            <div key={id(s)} className="program-section">
-              <button className="blockLabel" style={{width:'100%'}} onClick={()=>jump(s)}>
-                ▸ <Heading section={s} calls={live?.calls.get(s.fn)} />
-              </button>
-            </div>
-          ):(
-            <Listing
-              section={s}
-              key={id(s)}
-              grouped={sections.length > 1}
-              functions={groups.get(scope(s))!}
-              jump={jump}
-              live={live}
-              offset={
-                current === s
-                  ? live
-                    ? live.target?.offset
-                    : cursor?.offset
-                  : undefined
-              }
-            />
-          ))}
+          {(current ? [current] : sections).map((s) =>
+            !current && sections.length > 1 && s.fn ? (
+              <div key={id(s)} className="program-section">
+                <button
+                  className="blockLabel"
+                  style={{ width: '100%' }}
+                  onClick={() => jump(s)}
+                >
+                  ▸ <Heading section={s} calls={live?.calls.get(s.fn)} />
+                </button>
+              </div>
+            ) : (
+              <Listing
+                section={s}
+                key={id(s)}
+                grouped={sections.length > 1}
+                functions={groups.get(scope(s))!}
+                jump={jump}
+                live={live}
+                offset={
+                  current === s
+                    ? live
+                      ? live.target?.offset
+                      : cursor?.offset
+                    : undefined
+                }
+              />
+            ),
+          )}
         </div>
       )}
     </div>
