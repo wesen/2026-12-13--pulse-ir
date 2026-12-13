@@ -2,8 +2,38 @@
 // The JSX files are input to the compiler worker, never native React imports.
 import music from './Music.jsx' with { type: 'text' }
 import browser from './Browser.jsx' with { type: 'text' }
+import files from './Files.jsx' with { type: 'text' }
+import documentSource from './Document.jsx' with { type: 'text' }
+
+function documentApp(id: string, title: string, mode: 'md' | 'code') {
+  return `const { app } = PatchSDK
+publish(app("${id}").title("${title}")
+  .window("main", { title:"${title}", width:940, height:570 })
+  .require("files", { iface:"directory/1", source:"builtin:files",
+    rights:["watch","list","read","resolve","createFile","write"] })
+  .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["open"] })
+  .require("journal", { iface:"journal/1", source:"builtin:journal", rights:["draft"] })
+  .require("documents", { iface:"documents/1", source:"builtin:documents", rights:["transform"] })
+  .require("clipboard", { iface:"clipboard/1", source:"builtin:clipboard", rights:["readText","writeText"] })
+  .require("dialogs", { iface:"dialogs/1", source:"builtin:dialogs", rights:["confirm"] })
+  .react("main", { entry:"Document.jsx", files:{
+    "Document.jsx":String.raw\`const mode = "${mode}"
+${documentSource}\`
+  }}).build())`
+}
 
 export const desktopApps = {
+  Files: `const { app } = PatchSDK
+publish(app("local.files").title("Files")
+  .window("main", { title:"Files", width:760, height:505 })
+  .require("files", { iface:"directory/1", source:"builtin:files",
+    rights:["watch","list","read","resolve","mkdir","createFile","rename","move","trash","restore"] })
+  .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["open","export"] })
+  .react("main", { entry:"Files.jsx", files:{
+    "Files.jsx":String.raw\`${files}\`
+  }}).build())`,
+  Markdown: documentApp('local.markdown', 'Markdown', 'md'),
+  'Code Editor': documentApp('local.code', 'Code Editor', 'code'),
   'Music Player': `const { app } = PatchSDK
 publish(app("local.music").title("Music Player")
   .window("main", { title:"Music Player", width:830, height:355 })

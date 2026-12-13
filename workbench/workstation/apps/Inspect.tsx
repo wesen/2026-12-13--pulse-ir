@@ -3,9 +3,6 @@ import { isProgram } from './listings'
 import { useState, useEffect, useRef } from 'react'
 import { Code, PackageData } from './Data'
 const files = {
-  Files: 'apps/Files.tsx',
-  Markdown: 'apps/Files.tsx',
-  'Code Editor': 'apps/Files.tsx',
   Paint: 'apps/Paint.tsx',
   'Image Viewer': 'apps/Paint.tsx',
   'System Inspector': 'apps/Inspect.tsx',

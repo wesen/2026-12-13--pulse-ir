@@ -4,30 +4,7 @@ import { Terminal } from './apps/Tools'
 import { Settings } from './apps/Settings'
 import { Paint, Viewer } from './apps/Paint'
 import { Builder } from './apps/Builder'
-import { Files, Document } from './apps/Files'
-import { fileRights } from './files'
 export const catalog: any[] = [
-  {
-    title: 'Files',
-    icon: '▤',
-    description: 'Workspace files',
-    component: Files,
-    rights: { files: fileRights },
-    width: 760,
-    height: 505,
-  },
-  ...['Markdown', 'Code Editor'].map((title, i) => ({
-    title,
-    icon: i ? '<>' : 'M↓',
-    component: Document,
-    mode: i ? 'code' : 'md',
-    rights: {
-      files: ['watch', 'list', 'read', 'createFile', 'resolve', 'write'],
-      journal: ['draft'],
-      documents: ['transform'],
-      clipboard: ['writeText', 'readText'],
-    },
-  })),
   {
     title: 'Paint',
     component: Paint,

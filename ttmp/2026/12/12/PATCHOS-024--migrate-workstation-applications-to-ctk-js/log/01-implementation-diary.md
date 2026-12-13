@@ -70,3 +70,61 @@ Read the design in design-doc/01, then main.tsx, desktop.ts, runtime.ts and Reac
 ### Technical details
 
 Baseline 1f51bfc, compiler 67d4027. The existing bytecode wire limit is 131072 bytes and the package limit is 2097152 bytes.
+
+## Step 2. Run the player and browser as CTK modules
+
+Both applications now use the package registry, compiler worker and UI server. The launcher and App Studio consume the same source. The old native catalog entries and inspector fallbacks are gone.
+
+### Prompt Context
+
+**User prompt (verbatim)** — See Step 1.
+
+**Assistant interpretation** — Use actual component execution and service calls as the criterion for starting Files and Markdown.
+
+**Inferred user intent** — Open an app and follow its behavior in source, bytecode and call counts, without losing the desktop workflows.
+
+**Commit (code)** — `967360f`
+
+### What I did
+
+- Moved music and browser interaction code to Music.jsx and Browser.jsx. Bundled the modules as editable source with PatchSDK manifests.
+- Added patchos/ui to the session libraries. Reused file subscriptions, Markdown rendering and the scope display. The player service owns Web Audio and releases it on owner close.
+- Gave the exact shipped desktop packages the original one-click launch. An edited or restored replacement goes through normal approval with the caller's input preserved.
+- Registered the journal, hypertext and launcher services from navigation.ts. Delegated file calls keep the requester's grants.
+- Recorded screenshots and the Chrome script in this ticket.
+
+### Why
+
+The compiler should own event handlers, state and navigation. React and the existing Web Audio path already implement rendering and audio scheduling.
+
+### What worked
+
+`pnpm check:workstation`, `pnpm typecheck` and `pnpm workstation` passed in workbench. The Chrome check reported 15 functions and 39 calls for Music, 25 functions and 55 calls for Browser. The generated A4 WAV played through the AudioWorklet. The scope changed, tone responded, Stop worked and a bookmark survived relaunch.
+
+### What didn't work
+
+The inherited input width clipped the workspace address. The track selector was empty on a clean workspace. Removed the address width cap and added the no-tracks option, rebuilt and repeated the walkthrough.
+
+### What I learned
+
+The serialized programs measured 33,134 and 57,342 bytes respectively during the initial check. The existing module loader already supports named host library imports.
+
+### What was tricky to build
+
+Maintaining the same identity check for desktop launch and cross-app launch. Granting by manifest ID would give installed replacements silent access.
+
+### What warrants a second pair of eyes
+
+Review the trust boundary in main.tsx and the delegated file requests in navigation.ts. Check the trusted React warning remains visible on edited packages.
+
+### What should be done in the future
+
+Proceed with Files and the shared document editor. Both first-stage applications met the decision criteria.
+
+### Code review instructions
+
+Read apps/desktop-apps.ts alongside the two JSX files. Run scripts/01-player-browser.cjs with the Playwright package path and workstation URL. See ../sources/screenshots/music.png and browser.png.
+
+### Technical details
+
+The test synthesizes one second of signed 16-bit mono PCM at 48 kHz. Chrome decodes the WAV from an actual file input. The inspector check selects the source file, named bytecode block and function row.

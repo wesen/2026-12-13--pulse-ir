@@ -234,6 +234,7 @@ input[type='checkbox'] {
   overflow: auto;
 }
 .bar {
+  min-height: min-content;
   border-bottom: 1px solid var(--line);
   padding: 8px;
   flex-wrap: wrap;

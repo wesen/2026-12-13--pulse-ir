@@ -10,7 +10,7 @@ import { policy, requireThat as check } from '../os/kernel'
 import { decode, decodeModules } from '../bytecode'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
-import { useFiles, Preview } from './apps/Files'
+import { useFiles, association, Preview, TextEditor } from './apps/Widgets'
 
 type Activity = Omit<AsyncEvent, 'phase'> & {
   phase: AsyncEvent['phase'] | 'call'
@@ -30,15 +30,34 @@ export function startReact({
   executable,
   bundle,
   input,
+  directory = 'root',
+  lifecycle = {} as { canClose?: () => boolean; discard?: () => Promise<void> },
   api,
   changed = undefined as ((revision: number) => void) | undefined,
 }) {
   let Component: React.ComponentType<any> | undefined
+  const timers = new Set<ReturnType<typeof setTimeout>>()
   const globals = {
     React,
     JSON,
     Math,
     Date,
+    encodeURIComponent,
+    crypto: { randomUUID: () => crypto.randomUUID() },
+    setTimeout(callback, delay, ...args) {
+      check(live(), 'Window closed')
+      check(typeof callback === 'function', 'Expected timer callback')
+      check(timers.size < policy.pending, 'Too many pending timers')
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        if (live()) callback(...args)
+      }, delay)
+      timers.add(timer)
+      return timer
+    },
+    clearTimeout(timer) {
+      if (timers.delete(timer)) clearTimeout(timer)
+    },
     Number,
     String,
     Boolean,
@@ -71,7 +90,7 @@ export function startReact({
       globals,
       libraries: {
         react: { ...React, default: React },
-        'patchos/ui': { useFiles, Preview },
+        'patchos/ui': { useFiles, association, Preview, TextEditor },
       },
     })
     runtime = modules.runtime
@@ -142,6 +161,8 @@ export function startReact({
     if (signal.aborted) return
     runtime.onAsync = undefined
     if (frame !== undefined) cancelAnimationFrame(frame)
+    for (const timer of timers) clearTimeout(timer)
+    timers.clear()
     running.clear()
     paused = new WeakMap()
     history.length = 0
@@ -212,6 +233,18 @@ export function startReact({
     return structuredClone(resource)
   }
   const os = {
+    directory,
+    useCloseGuard({ dirty, saving, discard }) {
+      React.useLayoutEffect(() => {
+        lifecycle.canClose = () =>
+          !saving && (!dirty || confirm('Discard unsaved edits?'))
+        lifecycle.discard = () => discard()
+        return () => {
+          delete lifecycle.canClose
+          delete lifecycle.discard
+        }
+      }, [dirty, saving, discard])
+    },
     call,
     watch,
     program,

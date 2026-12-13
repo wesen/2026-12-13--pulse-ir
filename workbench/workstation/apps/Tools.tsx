@@ -1,6 +1,6 @@
 import { Code } from './Data'
 import { useEffect, useState, useRef } from 'react'
-import { association } from './Files'
+import { association } from './Widgets'
 export function Terminal({ ctx }) {
   const [programs, list] = useState<any[]>([])
   useEffect(() => {

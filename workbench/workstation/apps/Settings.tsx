@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useFiles } from './Files'
+import { useFiles } from './Widgets'
 export function Settings({ ctx }) {
   const nodes = useFiles(ctx),
     [msg, say] = useState('')

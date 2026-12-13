@@ -20,6 +20,7 @@ import { registerNavigation } from './navigation'
 registerNavigation(
   () => [],
   () => {},
+  () => {},
 )
 for (const [name, code] of Object.entries(examples)) {
   let bundle

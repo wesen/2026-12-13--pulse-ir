@@ -147,6 +147,8 @@ export function desktop({
           executable,
           bundle,
           input: w.ctx.input,
+          directory: w.ctx.directory,
+          lifecycle: w.ctx,
           api: w.api,
           changed: (asyncRevision) => {
             if (w.visible) dispatch('change', { id, asyncRevision })

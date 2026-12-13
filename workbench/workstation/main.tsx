@@ -6,7 +6,7 @@ let sources: Promise<any> | undefined
 import { filter } from '../os/score'
 import { summarize } from './workflow'
 import { archive, unpack } from './archive'
-import { installed, persist, record, records, durable } from './files'
+import { installed, persist, durable } from './files'
 function preference() {
   try {
     return localStorage.getItem('patchos.theme') === 'dark' ? 'dark' : 'light'
@@ -143,7 +143,7 @@ service('builder', {
   build: ({ code }) => author(code),
   verify: ({ bundle }) => checkPackage(bundle),
 })
-registerNavigation(apps, openByTitle)
+registerNavigation(apps, openByTitle, download)
 service('telemetry', {
   sources: () => (sources ??= source('sources').then(JSON.parse)),
   watch: stream('telemetry', 'watch', (_, notify) => {
@@ -298,12 +298,7 @@ function allocate(app, input, directory) {
       const ctx: any = {
         watch: (service, method, notify) =>
           observeStream(api.owner.id, service, method, notify, problem),
-        ...(app.mode
-          ? {
-              record: (key, value) =>
-                api.send('journal', 'draft', { key, value }),
-            }
-          : {}),
+        directory,
         filter,
         summarize,
         ...(app.rights?.workspace
@@ -335,7 +330,6 @@ function allocate(app, input, directory) {
           : {}),
         compile: (wire, signal, trial) =>
           api.send('compiler', 'compile', { wire, trial }),
-        mode: app.mode,
         error: console.error,
         id,
         owner: api.owner.id,

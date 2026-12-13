@@ -71,6 +71,7 @@ module.exports = async function run(check) {
       .filter({ hasText: fn })
       .first()
       .waitFor()
+    if (file === 'Files.jsx') await snap('files-bytecode')
     await click(inspector, 'Calls')
     await inspector.locator('tr').filter({ hasText: fn }).first().waitFor()
     console.log(

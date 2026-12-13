@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useFiles } from './Files'
+import { useFiles } from './Widgets'
 export function Paint({ ctx }) {
   const ref = useRef<HTMLCanvasElement>(null),
     dirty = useRef(false)

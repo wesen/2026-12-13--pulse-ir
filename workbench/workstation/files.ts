@@ -460,7 +460,6 @@ const fs = {
 }
 service('files', fs)
 guestServices.add('files')
-export const fileRights = Object.keys(fs)
 export function transformText({ text, program }) {
   const { prefix = '', suffix = '', upper = false } = program.wire
   check(

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { snapshot, watch, records } from './files'
-import { association } from './apps/Files'
+import { association } from './apps/Widgets'
 const symbols = {
   'Text Lens':
     'M3 4h16M3 9h8M3 14h4m13 1a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-1 4 3 3',
@@ -119,7 +119,10 @@ export function Home({ apps, launch }) {
               <Icon name="Text Lens" /> Text Lens
             </button>
           )}
-          <button className="plain" onClick={() => launch(apps[0])}>
+          <button
+            className="plain"
+            onClick={() => launch(apps.find((a) => a.title === 'Files'))}
+          >
             Browse files →
           </button>
         </div>
@@ -129,7 +132,7 @@ export function Home({ apps, launch }) {
             onClick={() =>
               launch(
                 apps.find((a) => a.title === association(n)),
-                n,
+                { id: n.id },
               )
             }
           >

@@ -1,15 +1,31 @@
 import { service, guestServices, delegate } from './runtime'
 import { record, records } from './files'
 
-export function registerNavigation(apps, open) {
+export function registerNavigation(apps, open, download) {
   service('journal', {
-    bookmarks: ({ items }) =>
-      items
-        ? record('bookmarks', { items })
-        : (records().find((r) => r.key === 'bookmarks')?.items ?? []),
+    bookmarks: ({ items }) => {
+      if (!items)
+        return records().find((r) => r.key === 'bookmarks')?.items ?? []
+      if (
+        !Array.isArray(items) ||
+        items.some(
+          (m) => typeof m?.path !== 'string' || typeof m.base !== 'string',
+        )
+      )
+        throw Error('Invalid bookmarks')
+      return record('bookmarks', { items })
+    },
     draft: ({ key, value }) => {
       if (!key.startsWith('draft/')) throw Error('Invalid draft')
-      return record(key, value)
+      if (value === undefined) return record(key)
+      const { name, text, mode } = value
+      if (
+        typeof name !== 'string' ||
+        typeof text !== 'string' ||
+        !['md', 'code'].includes(mode)
+      )
+        throw Error('Invalid draft')
+      return record(key, { name, text, mode })
     },
   })
   service('hypertext', {
@@ -44,12 +60,47 @@ export function registerNavigation(apps, open) {
   })
 
   service('launcher', {
-    async open({ title, id }, c) {
-      if (title !== 'Image Viewer') throw Error('Unknown viewer')
-      const file = await delegate(c)('files', 'resolve', { base: id, path: '' })
-      if (!file.mime.startsWith('image/')) throw Error('Select an image')
-      await open(title, file)
+    async open({ title, id, path, base }, c) {
+      const call = delegate(c)
+      if (title === 'Browser' && typeof path === 'string') {
+        const folder = await call('files', 'resolve', { base, path: '' })
+        if (folder.kind !== 'directory') throw Error('Select a directory')
+        await open(title, { path, base: folder.id })
+      } else {
+        if (
+          ![
+            'Markdown',
+            'Code Editor',
+            'Image Viewer',
+            'Paint',
+            'Music Player',
+            'Browser',
+          ].includes(title)
+        )
+          throw Error('Unknown viewer')
+        const file = await call('files', 'resolve', { base: id, path: '' })
+        if (file.kind !== 'file') throw Error('Select a file')
+        if (
+          ['Image Viewer', 'Paint'].includes(title) &&
+          !file.mime.startsWith('image/')
+        )
+          throw Error('Select an image')
+        if (title === 'Music Player' && !file.mime.startsWith('audio/'))
+          throw Error('Select an audio file')
+        await open(
+          title,
+          title === 'Browser'
+            ? { path: encodeURIComponent(file.name), base: file.parent }
+            : file,
+        )
+      }
       return { title }
+    },
+    async export({ id }, c) {
+      const file = await delegate(c)('files', 'read', { id })
+      if (file.kind !== 'file') throw Error('Select a file')
+      download(file.name, file.blob)
+      return { name: file.name }
     },
   })
   for (const service of ['hypertext', 'journal', 'launcher'])
