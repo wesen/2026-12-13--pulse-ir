@@ -233,7 +233,18 @@ export function startReact({
           params: fn.params.map((v) => v.ref),
           blocks: fn.blocks.map((b) => ({
             name: b.name,
-            lines: b.values().map((v) => ({ text: String(v), origin: v.loc })),
+            lines: b.values().map((v) => ({
+              text: String(v),
+              origin: v.loc,
+              id: v.id,
+              inputs: v.args.map((arg) => arg.id),
+              closure: v.kind === 'closure' ? v.attrs.target : undefined,
+              binding:
+                v.kind === 'ctx_get'
+                  ? v.uses.find((use) => use.kind === 'throw_if_hole')?.attrs
+                      .key
+                  : undefined,
+            })),
           })),
         })),
       }

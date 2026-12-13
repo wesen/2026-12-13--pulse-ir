@@ -31,16 +31,39 @@ for (const [name, code] of Object.entries(examples)) {
     compiled.calls.length === component.wire.functions.length,
     'Missing translated function',
   )
+  const bytecode = presentations(executable)
+  const ign = presentations(compiled.ign)
   assert(
-    presentations(executable)[0].lines.some((l) =>
-      l.text.includes('CreateClosure'),
-    ),
+    bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
     'Missing JS listing',
   )
-  assert(
-    presentations(compiled.ign).length === compiled.calls.length,
-    'Missing ign listing',
-  )
+  assert(ign.length === compiled.calls.length, 'Missing ign listing')
+  for (const sections of [bytecode, ign]) {
+    const ids = new Set(sections.map((s) => s.fn))
+    for (const s of sections)
+      for (const line of s.lines)
+        if (line.closure)
+          assert(ids.has(line.closure), 'Missing target ' + line.closure)
+    if (name === 'Counter') {
+      const handler = sections.find((s) => s.fn === 'onClick#2')!
+      assert(
+        handler.lines.some((l) => l.binding === 'setCount'),
+        'Unnamed state setter',
+      )
+      const updater = handler.lines.find(
+        (l) => !l.constant && l.closure,
+      )?.closure
+      assert(
+        !!updater &&
+          sections.some(
+            (s) =>
+              s.fn === updater &&
+              s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+          ),
+        'Wrong updater reference',
+      )
+    }
+  }
   console.log(
     name,
     compiled.calls.length,

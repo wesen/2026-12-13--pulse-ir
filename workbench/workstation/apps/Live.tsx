@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { ActivationEvent } from '../ReactSession'
 import type { Executable } from '../../bytecode'
-import { Code } from './Data'
+import { Code, type CodeLocation } from './Data'
 
 export function Live({ ctx, windows }) {
   const [chosen, pick] = useState<number>(ctx.input?.window),
@@ -136,16 +136,18 @@ export function Live({ ctx, windows }) {
   )
 }
 
-type Location = { fn: string; offset?: number }
-
 // The byte offset only has meaning inside a function. Module function IDs
 // are already qualified by CTK, including when two files declare the same name.
-function locate(wire: Executable, target?: Location) {
+function locate(wire: Executable, target?: CodeLocation) {
   const fn = wire.functions.find((f) => f.id === target?.fn)
   return {
     hasFunction: !!fn,
     file: fn?.file ?? wire.entry,
-    line: fn?.positions.find(([offset]) => offset === target?.offset)?.[2],
+    line:
+      target?.line ??
+      (target?.offset === undefined
+        ? fn?.declarationLine
+        : fn?.positions.find(([offset]) => offset === target.offset)?.[2]),
   }
 }
 
@@ -153,24 +155,28 @@ function ComponentProgram({ data, source }) {
   const wire: Executable = data.view.wire
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
   const [file, chooseFile] = useState(wire.entry)
-  const [target, focus] = useState<Location>()
+  const [target, focus] = useState<CodeLocation>()
   const [root, filterRoot] = useState<number>()
   const { line } = locate(wire, target)
   const activations: ActivationEvent[] = data.activations ?? []
-  function open(tab: string, location: Location) {
+  function open(tab: string, location?: CodeLocation) {
     focus(location)
     chooseFile(locate(wire, location).file)
     select(tab)
   }
-  const section =
-    target && tab === 'Bytecode'
-      ? (data.view.name ?? 'ctk-js') + ' / ' + target.fn
-      : target?.fn
-  const showLocation =
-    (tab === 'JSX' && wire.files) ||
-    (target && ['JSX', 'Bytecode', 'ign IR'].includes(tab))
+  // Some bytecodes only move values between registers. Only offer an ign
+  // destination if the translator actually emitted an operation for that PC.
+  const origins = new Set<string>()
+  if (tab === 'Bytecode')
+    for (const fn of data.ign.functions)
+      for (const block of fn.blocks)
+        for (const op of block.lines)
+          if (op.origin) origins.add(op.origin.where)
+  const showLocation = tab === 'JSX' && (wire.files || target)
+  const declaration = target && locate(wire, { fn: target.fn })
+  const jsx = file ? wire.files?.[file] : wire.jsx
   const values = {
-    JSX: file ? wire.files?.[file] : wire.jsx,
+    JSX: jsx,
     Bytecode: data.view,
     'ign IR': data.ign,
     Calls: data.calls,
@@ -193,7 +199,7 @@ function ComponentProgram({ data, source }) {
       </div>
       {showLocation && (
         <div className="bar live-location">
-          {tab === 'JSX' && wire.files && (
+          {wire.files && (
             <select
               aria-label="Source file"
               value={file}
@@ -213,10 +219,14 @@ function ComponentProgram({ data, source }) {
           {target && (
             <>
               <small title={target.fn}>{target.fn}</small>
-              {target.offset !== undefined && (
+              {(target.offset !== undefined || line) && (
                 <code>
-                  @{target.offset}
-                  {line && ' · L' + line}
+                  {[
+                    target.offset !== undefined && '@' + target.offset,
+                    line && 'L' + line,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </code>
               )}
               <i />
@@ -268,10 +278,27 @@ function ComponentProgram({ data, source }) {
         </div>
       ) : (
         <Code
-          key={tab + '/' + file + '/' + section}
-          initialSection={section}
+          key={tab}
+          live={
+            tab === 'Bytecode' || tab === 'ign IR'
+              ? {
+                  target,
+                  open,
+                  origins,
+                  calls: new Map(data.calls.map((f) => [f.name, f.calls])),
+                  declaration:
+                    declaration?.line && jsx
+                      ? {
+                          file: file ?? 'JSX',
+                          line: declaration.line,
+                          text:
+                            jsx.split('\n')[declaration.line - 1]?.trim() ?? '',
+                        }
+                      : undefined,
+                }
+              : undefined
+          }
           sourceLine={tab === 'JSX' ? line : undefined}
-          offset={target?.offset}
           value={values[tab] ?? 'No source included'}
           js={tab === 'JSX' || tab === 'Package'}
         />
@@ -295,7 +322,7 @@ function Activity({
   events: ActivationEvent[]
   root?: number
   filter: (root?: number) => void
-  open: (tab: string, location: Location) => void
+  open: (tab: string, location: CodeLocation) => void
 }) {
   const rows =
     root === undefined ? events : events.filter((e) => e.root === root)

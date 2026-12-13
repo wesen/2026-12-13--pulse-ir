@@ -22,6 +22,7 @@ type Instruction = [
 type Fn = Omit<BytecodeFunction, 'instrs' | 'positions'> & {
   code: Instruction[]
   positions: [number, number, number][]
+  declarationLine?: number
 }
 type RecordOfFile =
   ModulePackage['files'] extends Map<string, infer Record> ? Record : never
@@ -64,6 +65,12 @@ export function encode(
       )
     return tables.get(file)![pos]
   }
+  // CTK addressOf records the function's start even for an expression-bodied
+  // arrow with no instruction positions. Synthetic module bindings have none.
+  function declaration(fn: Pick<Fn, 'address' | 'file'>) {
+    const start = /(?:^|:)src@(\d+)$/.exec(fn.address)
+    if (start) return line(fn.file ?? '', Number(start[1]))
+  }
   return {
     jsx,
     strict: program.strict,
@@ -72,6 +79,7 @@ export function encode(
       program.functions.values(),
       ({ instrs, positions, ...fn }) => ({
         ...fn,
+        declarationLine: declaration(fn),
         positions: Array.from(positions, ([offset, pos]) => [
           offset,
           pos,
@@ -166,68 +174,95 @@ export function decode(wire: Executable): Program {
   return { strict: wire.strict, root, functions }
 }
 
+export type BytecodeDetail = {
+  section?: string
+  offset?: number
+  origin?: { where: string; text: string; line?: number }
+  closure?: string
+  binding?: string
+  constant?: boolean
+}
+
+type Constant = Fn['constants'][number]
+type Literal = Extract<Constant, { kind: 'array-literal' }>['elements'][number]
+
+// Keep boilerplates readable. Computed properties are filled by later stores.
+function literal(c: Constant | Literal): string {
+  switch (c.kind) {
+    case 'object':
+    case 'object-literal':
+      return (
+        '{ ' +
+        c.properties
+          .map(([key, v]) => JSON.stringify(key) + ': ' + literal(v))
+          .join(', ') +
+        ' }'
+      )
+    case 'array':
+    case 'array-literal':
+      return '[' + c.elements.map(literal).join(', ') + ']'
+    case 'scope':
+      return c.scope
+    case 'computed':
+    case 'hole':
+      return '<' + c.kind + '>'
+    default:
+      return JSON.stringify('value' in c ? c.value : c)
+  }
+}
+
 export function bytecodeListing(
   wire: Executable,
-  out: (
-    line: string,
-    indent?: number,
-    detail?: {
-      offset?: number
-      section?: string
-      origin?: { where: string; text: string }
-    },
-  ) => void,
+  out: (line: string, indent?: number, detail?: BytecodeDetail) => void,
 ) {
+  // Duplicate inferred names and anonymous functions are common in JSX.
+  // Only a constant's address identifies the function within this executable.
+  const functions = new Map(wire.functions.map((f) => [f.address, f]))
+  const target = (c?: Constant) =>
+    c?.kind === 'function' ? functions.get(c.address) : undefined
   for (const fn of wire.functions) {
     const source = (fn.file ? wire.files![fn.file] : wire.jsx).split('\n')
+    const origin = (line?: number) =>
+      line
+        ? {
+            line,
+            where: (fn.file ?? 'JSX') + ' L' + line,
+            text: source[line - 1]?.trim() ?? '',
+          }
+        : undefined
     out('fn @' + fn.id + '  ·  ' + fn.registerCount + ' registers', 0, {
       section: fn.id,
+      origin: origin(fn.declarationLine),
     })
     const lines = new Map(
       fn.positions.map(([offset, , line]) => [offset, line]),
     )
-    for (const entry of fn.code) {
-      const ins = instruction(entry)
-      const line = lines.get(ins.offset)
+    const code = fn.code.map(instruction)
+    for (const [index, ins] of code.entries()) {
       const c = fn.constants[ins.operands[CONSTANT_OPERAND[ins.name]]]
-      const hint =
-        c?.kind === 'string'
-          ? JSON.stringify(c.value)
-          : c?.kind === 'function'
-            ? '@' + c.name
-            : ''
-      out(
-        (line ? 'L' + line : '').padEnd(6) +
-          String(ins.offset).padStart(5) +
-          '  ' +
-          printInstr(ins) +
-          (hint ? '  // ' + hint : ''),
-        1,
-        {
-          offset: ins.offset,
-          origin: line
-            ? {
-                where: (fn.file ?? 'JSX') + ' L' + line,
-                text: source[line - 1]?.trim() ?? '',
-              }
-            : undefined,
-        },
-      )
+      const callee = target(c)
+      // loadIdentifier emits this guard directly on the loaded accumulator.
+      // A slot number alone cannot identify a variable across nested scopes.
+      const next = code[index + 1]
+      const guard =
+        /^Lda(Immutable)?(Current)?ContextSlot$/.test(ins.name) &&
+        next?.name === 'ThrowReferenceErrorIfHole'
+          ? fn.constants[next.operands[0]]
+          : undefined
+      const hint = c?.kind === 'string' ? '  // ' + literal(c) : ''
+      out(printInstr(ins) + hint, 0, {
+        offset: ins.offset,
+        origin: origin(lines.get(ins.offset) ?? callee?.declarationLine),
+        closure: callee?.id,
+        binding: guard?.kind === 'string' ? guard.value : undefined,
+      })
     }
-    fn.constants.forEach((c, i) =>
-      out(
-        '[' +
-          i +
-          '] ' +
-          c.kind +
-          ' ' +
-          ('value' in c
-            ? JSON.stringify(c.value)
-            : c.kind === 'function'
-              ? c.name
-              : JSON.stringify(c)),
-        1,
-      ),
-    )
+    fn.constants.forEach((c, i) => {
+      const closure = target(c)?.id
+      out('[' + i + '] ' + c.kind + (closure ? '' : ' ' + literal(c)), 0, {
+        constant: true,
+        closure,
+      })
+    })
   }
 }
