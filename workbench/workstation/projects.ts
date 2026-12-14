@@ -1,3 +1,4 @@
+import { rememberBuild } from './trace-service'
 import { examples, exampleFiles } from './apps/examples'
 import { viewExamples } from './apps/views'
 import {
@@ -69,7 +70,11 @@ export function registerBuilder(review) {
     build: async (project, ctx) => {
       check(validProject(project), 'Invalid or oversized project')
       try {
-        return { bundle: await author(project.code, project.files, ctx.signal) }
+        const bundle = await author(project.code, project.files, ctx.signal)
+        return {
+          bundle,
+          trace: rememberBuild(ctx, bundle, project.baseline === true),
+        }
       } catch (e: any) {
         return { diagnostic: e.diagnostic ?? { message: e.message } }
       }

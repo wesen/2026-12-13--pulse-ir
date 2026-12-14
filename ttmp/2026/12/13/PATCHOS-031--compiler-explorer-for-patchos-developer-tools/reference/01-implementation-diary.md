@@ -79,3 +79,57 @@ Read the guide and run `cd workbench && node --input-type=module < ../ttmp/2026/
 ### Technical details
 
 Used Node 24.18.0 and browser-source esbuild conditions. The probe changes only its own in-memory module. The receipt proves cloud delivery.
+
+## Step 2. Build the trace projection and recorder
+
+I implemented the same CTK transformation for the preview of a profiling pass and for recording a live session. The profile is separate from the package and from the module used by normal execution. A caller only sees serializable rows.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Integrate the workbench into the tools that compile and run PatchOS applications.
+
+**Inferred user intent** Make it possible to explain a running application from source through interpreter activity, then publish reproducible technical guidance.
+
+**Commit (code)** `4e48587` records the design. Service files are part of this checkpoint.
+
+### What I did
+
+Added `trace.ts`, `profiling.ts` and `trace-service.ts`. Registered the service alongside the debugger in supervision. Connected successful builds, process disposal, grant revocation and the request callback. Kept trace payloads out of capture.
+
+### Why
+
+A build is selected by the broker request number plus its owner. A profile must instead name a particular running owner, even if several owners have the same app ID. Sharing a cache by app name would mix revisions or instances.
+
+### What worked
+
+`cd workbench && pnpm check:workstation && pnpm typecheck` passed. Counter and Terminal snapshot tests checked opcode locations, CTK identity matching and a denied cross-owner lookup. Counter also resolved an updater with two add operands.
+
+### What didn't work
+
+`cd workbench && pnpm typecheck` first reported `TS2367` for comparing the narrower ign kind union with phi, then `TS2345` for `string | 0` and `string | false`. Used membership in the skipped-kind list and an explicit undefined branch for the optional source selection.
+
+### What I learned
+
+A switch of HostRuntime.module acts on existing callbacks. Workbench instrumentation tracks identity within the copy. The two measurements answer different questions.
+
+### What was tricky to build
+
+The source ID for a probe is the ordinal in its function. To join a hit to a listing, also count the snapshot header and each block label. Runtime execution temporarily changes only the target module and fuel. Function-entry timing restores the parent site in finally.
+
+### What warrants a second pair of eyes
+
+Review two processes with one app ID, late build replies, stopping at a debugger suspension and cleanup if the inspector dies. Browser runtime verification follows the UI work.
+
+### What should be done in the future
+
+Verify the UI can follow the updater, show entry counts, navigate requests and display an agent-built change.
+
+### Code review instructions
+
+Start at `rememberBuild`, `builtTrace` and `registerTraces`. Follow `instrument` into `profileSession`. Tests live in the existing `workstation/check.ts` example loop.
+
+### Technical details
+
+The recorder binds its counters through a weak map keyed by the interpreter. An extra hit doubles the charged work per original interpreter operation. The private clone runs with exactly double the original fuel. The event history uses the existing byte and count budgets.

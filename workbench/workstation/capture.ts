@@ -76,6 +76,7 @@ broker.trace = (row: RecordRow, value, handler) => {
   if (
     !capture.enabled ||
     row.to === 'telemetry' ||
+    row.to === 'trace' ||
     (row.to === 'ui' && row.method === 'inspect')
   )
     return

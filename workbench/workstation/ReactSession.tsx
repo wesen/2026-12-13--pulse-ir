@@ -1,3 +1,4 @@
+import { profileSession } from './profiling'
 import { debuggerFor } from './debug'
 import React from 'react'
 import { Listing, Graph, linkedRows, Why } from '../Trace'
@@ -151,6 +152,7 @@ export function startProgram({
   }
   const { module } = runtime
   runtime.fuel = policy.work
+  const profile = profileSession(runtime)
 
   const controller = new AbortController()
   const { signal } = controller
@@ -234,6 +236,7 @@ export function startProgram({
   }
   const close = () => {
     if (signal.aborted) return
+    profile.stop()
     runtime.onAsync = undefined
     if (frame !== undefined) cancelAnimationFrame(frame)
     for (const timer of timers) clearTimeout(timer)
@@ -281,7 +284,8 @@ export function startProgram({
     return api.send(alias, method, args, {
       ...turn,
       handler: current?.fn ?? executable.name,
-      onRequest: (request) =>
+      onRequest: (request) => {
+        profile.record(alias + '.' + method, request)
         record(
           {
             ...(current ?? { id: 0, fn: executable.name }),
@@ -291,7 +295,8 @@ export function startProgram({
             request,
           },
           turn.root.id,
-        ),
+        )
+      },
     })
   }
   function watch(alias, method, notify) {
@@ -381,6 +386,9 @@ export function startProgram({
   let ir
   return {
     element,
+    profile,
+    executable,
+    activity: () => history.slice(),
     invoke(method, args, context) {
       check(
         live() && provided?.methods.includes(method),

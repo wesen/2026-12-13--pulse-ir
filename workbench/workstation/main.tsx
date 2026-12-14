@@ -341,9 +341,12 @@ function Permission({ app, install, finish }) {
         </p>
       )}
       {app.bundle.manifest.requires.some((r) =>
-        ['builtin:process', 'builtin:telemetry', 'builtin:debug'].includes(
-          r.source,
-        ),
+        [
+          'builtin:process',
+          'builtin:telemetry',
+          'builtin:debug',
+          'builtin:trace',
+        ].includes(r.source),
       ) && (
         <p>
           <b>System access</b> · Can read application data, trace requests,

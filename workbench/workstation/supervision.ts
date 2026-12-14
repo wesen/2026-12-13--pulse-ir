@@ -1,21 +1,22 @@
 import { service, stream, expose, broker } from './runtime'
 import { backgroundRows, taskFor } from './background'
+import { registerTraces } from './trace-service'
 import { registerDebug, debugView } from './debug'
 import { capture } from './capture'
 import { source } from '../os/host'
 import { instruments, releaseAudio } from './instrument'
 
 export function supervision({ windows, active, bundles, release, launch }) {
-  registerDebug(
-    (owner) =>
-      taskFor(owner) ??
-      [...active.values()].find((w) => w.api.owner.id === owner),
-  )
+  const find = (owner) =>
+    taskFor(owner) ?? [...active.values()].find((w) => w.api.owner.id === owner)
+  registerDebug(find)
+  registerTraces(find)
   let sources: Promise<any> | undefined
   const events = () =>
     broker.events.filter(
       (row) =>
         row.to !== 'telemetry' &&
+        row.to !== 'trace' &&
         !(row.to === 'ui' && row.method === 'inspect'),
     )
   service('telemetry', {

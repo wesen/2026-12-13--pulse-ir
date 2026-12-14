@@ -1,3 +1,5 @@
+import { inspectFunction } from './trace'
+import { builtTrace, rememberBuild } from './trace-service'
 import { analyze } from './analysis'
 import { presentations } from './apps/listings'
 import { renderScore } from './instrument'
@@ -95,6 +97,43 @@ for (const [name, code] of Object.entries(examples)) {
   }
   const api = connect(name, pkg.manifest.requires)
   const session = startProgram({ executable, bundle: pkg, input: null, api })
+  if (name === 'Counter' || name === 'Terminal') {
+    const ctx = { owner: api.owner, request: api.owner.id } as any
+    const build = rememberBuild(ctx, pkg, false)
+    const data = structuredClone(
+      builtTrace(
+        { build, fn: name === 'Counter' ? 'onClick#2' : undefined },
+        ctx,
+      ),
+    )
+    assert(
+      data.pass.counts.added === data.sites.length && data.pass.recorded,
+      'Lost profile lineage',
+    )
+    assert(
+      data.sites.some((s) => s.offset !== undefined),
+      'Missing bytecode anchor',
+    )
+    let denied = false
+    try {
+      builtTrace({ build }, { ...ctx, owner: { ...api.owner } })
+    } catch {
+      denied = true
+    }
+    assert(denied, 'Trace belongs to another caller')
+    if (name === 'Counter') {
+      const updater = data.code.find((l) => l.closure)?.closure
+      const trace = inspectFunction(executable.wire, session.profile.original, {
+        fn: updater,
+      })
+      assert(
+        trace.steps[0].snap.lines.some(
+          (l) => l.text.includes(' = add ') && l.lineage?.args.length === 2,
+        ),
+        'Missing add provenance',
+      )
+    }
+  }
   const compiled = session.inspect()
   assert(
     compiled.calls.length === component.wire.functions.length,
