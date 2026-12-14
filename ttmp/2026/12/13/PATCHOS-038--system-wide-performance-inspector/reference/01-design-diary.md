@@ -148,3 +148,29 @@ From workbench run `node ../ttmp/2026/12/13/PATCHOS-038--system-wide-performance
 ### Technical details
 
 [Inspector](../scripts/02-inspector.cjs) · [Observed rows](../sources/02-inspector.json) · [Overhead](../scripts/03-overhead.cjs) · [Raw batches](../sources/03-overhead.json) · [Accounting](../scripts/04-accounting.cjs) · [Counts](../sources/04-accounting.json) · [Audio](../scripts/05-audio.cjs) · [Player readings](../sources/05-audio.json). Node accepted a controlled clock returning 42 before the timing fixture was written. The audio fixture reuses the PATCHOS-024 WAV generator. The JSON field `blocks` is the sampled rate. The detail text records the cumulative block count.
+
+## Step 3: Redeploy the live workstation and verify the guest experience
+
+I published the tested build to the local Slop f app. I ran the Inspector walkthrough inside the hosted frame using a fresh guest browser context. The existing standalone fixture accepts a final `live` argument and keeps separate output files.
+
+### Prompt Context
+
+**User prompt (verbatim):** "redeploy, and PR"
+
+**Assistant interpretation:** Update the same local live deployment and open a pull request against GitHub main.
+
+**Inferred user intent:** Make the compiled workstation available to try and the implementation ready to review.
+
+### Evidence and commits
+
+- Workstation code at `15a1a89`, with integrated results at `0a1216f`. Compared the standalone and live HTML with the live connection policy applied, plus the actor and manifest against source. The live page was 3,551,968 bytes with SHA-256 `a0d6048903ec620a9148336b4b36160e84ebe4b789c2c7e51f00b81de022e628`.
+- `slop --server f push workbench/dist/workstation-live --store patchos-live` updated three files at revision 12. `slop --server f app status patchos` returned version 6, live, with an empty broken field. Existing permissions and budgets remain unchanged.
+- In workbench, run `node ../ttmp/2026/12/13/PATCHOS-038--system-wide-performance-inspector/scripts/02-inspector.cjs /path/to/playwright live`. Chrome verified two independent counters, embedded and reused images, two Inspector subscriptions, pause and resume, request navigation, and the background service's prepared Wasm against compiler replay. See [observations](../sources/live-02-inspector.json) and [live screenshot](../sources/live-performance.png).
+
+### Noteworthy decisions or failures
+
+The sandboxed status check reported `lookup slop.f.scapegoat.dev: no such host`. Git fetch reported `error: cannot open '.git/FETCH_HEAD': Read-only file system`. Both succeeded with authorized host access. GitHub main was still at the merge of PR 1, so the review branch includes the preceding Slop, agent, service and compiler changes needed by the current release.
+
+### Remaining requirements and next action
+
+Open the pull request from `patchos/wasm-services-inspector`. The Slop f deployment is complete.

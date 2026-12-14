@@ -1,0 +1,11 @@
+{
+  "browser": "138.0.7204.168",
+  "rows": [
+    "#11 Counter\n0.00\n0.0\n0.0\n0\n—\nembedded",
+    "#16 Counter\n0.00\n0.0\n0.0\n0\n—\nReused",
+    "#7 Picture Summary\n0.00\n0.0\n0.0\n0\n—\nembedded",
+    "#1 Desktop\n—\n—\n0.0\n—\n—\n—",
+    "#21 System Inspector\n26.54\n828.2\n0.0\n25430\n—\nembedded"
+  ],
+  "detail": "Counter\n#11 · Window\nOpen program ↗\nPreparation in ms · Session totals\n@main/react\nembedded\n#2 · f58f544d364c\nPrepare wait\n5.40 ms\nLookup\n1.50\nEmit\n—\nNative\n3.50\nTranslate\n7.40\nLink\n0.50\nCalls\n5\nInteger\n1\nBailouts\n0\nOperations\n214\nImports\n218\nLinear\n64.0 KiB\nSERVICE TRAFFIC · LIFETIME COUNTS AND INTERVAL MEANS\nRequests\n0\nDispatched\n0\nReplies\n0\nDenied\n0\nQueue ms\n—\nRoot ms\n—"
+}
