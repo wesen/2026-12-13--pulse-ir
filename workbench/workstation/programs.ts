@@ -12,7 +12,7 @@ import {
   verifyScoreIndices,
 } from './runtime'
 import { contract, type Example, type Slider } from './contracts'
-import { prepareWasm } from './wasm'
+import { prepareWasm, compilerTrace } from './wasm'
 import { inspectFunction, translateBuild } from './trace'
 import { isolatedWorker } from './isolation'
 import { score } from './sdk'
@@ -210,14 +210,24 @@ function register(target: Target) {
       },
       ...(slot.dialect === 'ctk-js/1'
         ? {
-            trace(query, c) {
+            async trace(query, c) {
               const b = buildFor(c, query.build)
+              const trace = inspectFunction(
+                b.ir.wire,
+                translateBuild(b.ir.wire),
+                query,
+              )
+              const compiler = query.compiler
+                ? await compilerTrace(b.ir.wire, trace.fn, c)
+                : undefined
+              check(buildFor(c, query.build) === b, 'Build has changed')
               return structuredClone({
                 id: 'Build ' + b.id,
                 app: spec.name,
                 program: slot.name,
                 programs: [slot.name],
-                ...inspectFunction(b.ir.wire, translateBuild(b.ir.wire), query),
+                ...trace,
+                compiler,
               })
             },
           }

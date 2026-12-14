@@ -15,6 +15,7 @@ for (const file of [
   'ctk-js-wasm/compile.ts',
   'ctk-js-wasm/session.ts',
   'ctk-js-wasm/worker.ts',
+  'ctk-js-wasm/inspect.ts',
   'os/kernel.ts',
   'os/compile.ts',
   'audio.ts',

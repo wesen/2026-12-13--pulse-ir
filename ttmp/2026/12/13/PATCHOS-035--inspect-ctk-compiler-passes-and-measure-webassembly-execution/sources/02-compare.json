@@ -1,0 +1,171 @@
+{
+  "tick": 0.09999999403953552,
+  "targetMs": 19.999998807907104,
+  "results": [
+    {
+      "kind": "counter",
+      "bytes": 2447,
+      "integer": [
+        "f0"
+      ],
+      "n": 65536,
+      "samples": [
+        {
+          "round": 0,
+          "mode": "ign",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 298,
+          "nsPerCall": 4547.119140625
+        },
+        {
+          "round": 0,
+          "mode": "general",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 65.90000000596046,
+          "nsPerCall": 1005.5541993096995
+        },
+        {
+          "round": 0,
+          "mode": "auto",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 53.60000002384186,
+          "nsPerCall": 817.8710941137979
+        },
+        {
+          "round": 1,
+          "mode": "general",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 105.89999997615814,
+          "nsPerCall": 1615.9057613549521
+        },
+        {
+          "round": 1,
+          "mode": "auto",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 50.400000005960464,
+          "nsPerCall": 769.0429688409495
+        },
+        {
+          "round": 1,
+          "mode": "ign",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 305.5,
+          "nsPerCall": 4661.56005859375
+        },
+        {
+          "round": 2,
+          "mode": "auto",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 30.599999994039536,
+          "nsPerCall": 466.91894522155053
+        },
+        {
+          "round": 2,
+          "mode": "ign",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 270.5,
+          "nsPerCall": 4127.50244140625
+        },
+        {
+          "round": 2,
+          "mode": "general",
+          "n": 65536,
+          "total": 2752512,
+          "ms": 65.19999998807907,
+          "nsPerCall": 994.8730466931011
+        }
+      ],
+      "summary": [
+        {
+          "mode": "ign",
+          "nsPerCall": 4547.119140625
+        },
+        {
+          "mode": "general",
+          "nsPerCall": 1005.5541993096995,
+          "countsIncludingCalibration": {
+            "calls": 327680,
+            "integer": 0,
+            "bailouts": 0,
+            "operations": 1638400
+          }
+        },
+        {
+          "mode": "auto",
+          "nsPerCall": 769.0429688409495,
+          "countsIncludingCalibration": {
+            "calls": 327680,
+            "integer": 327679,
+            "bailouts": 1,
+            "operations": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "object",
+      "bytes": 643,
+      "integer": [],
+      "n": 16384,
+      "samples": [
+        {
+          "round": 0,
+          "mode": "ign",
+          "n": 16384,
+          "total": 688128,
+          "ms": 78.5,
+          "nsPerCall": 4791.259765625
+        },
+        {
+          "round": 0,
+          "mode": "general",
+          "n": 16384,
+          "total": 688128,
+          "ms": 19.30000001192093,
+          "nsPerCall": 1177.9785163525958
+        },
+        {
+          "round": 1,
+          "mode": "general",
+          "n": 16384,
+          "total": 688128,
+          "ms": 19.900000005960464,
+          "nsPerCall": 1214.5996097387979
+        },
+        {
+          "round": 1,
+          "mode": "ign",
+          "n": 16384,
+          "total": 688128,
+          "ms": 79.09999999403954,
+          "nsPerCall": 4827.880859011202
+        }
+      ],
+      "summary": [
+        {
+          "mode": "ign",
+          "nsPerCall": 4809.570312318101
+        },
+        {
+          "mode": "general",
+          "nsPerCall": 1196.2890630456968,
+          "countsIncludingCalibration": {
+            "calls": 65536,
+            "integer": 0,
+            "bailouts": 0,
+            "operations": 393216
+          }
+        }
+      ]
+    }
+  ],
+  "browser": "138.0.7204.168"
+}

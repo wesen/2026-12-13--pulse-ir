@@ -7,3 +7,7 @@
 ## 2026-12-13
 
 Proved identical bytes under instrumentation, retained true origins, and uploaded the technical guide to /ai/2026/12/13/PATCHOS-035.
+
+## 2026-12-13
+
+Added opt-in compiler traces behind the existing trusted requests with byte equality checks and CTK contributor references. Browser microbenchmarks captured both warm and integer paths. Both TypeScript projects passed.

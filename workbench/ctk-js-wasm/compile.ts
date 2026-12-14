@@ -172,11 +172,12 @@ export function lowerHosted(module: IgnModule) {
   return { program, tjs, rejected, sites: sites.length }
 }
 
-export function compileHosted(module: IgnModule): Image {
+export function emitHosted(module: IgnModule, keepOrigins = false) {
   const { program, tjs, rejected, sites } = lowerHosted(module)
   optimizeMid(program.ir)
-  const bytes = encode(emitModule(program.module, program.ir).module)
-  return {
+  const output = emitModule(program.module, program.ir, { keepOrigins })
+  const bytes = encode(output.module)
+  const image: Image = {
     bytes,
     integers: tjs.fns.map((f) => f.name),
     refusals: Object.fromEntries(rejected),
@@ -184,4 +185,9 @@ export function compileHosted(module: IgnModule): Image {
     imports: program.module.imports.length,
     sites,
   }
+  return { image, output }
+}
+
+export function compileHosted(module: IgnModule): Image {
+  return emitHosted(module).image
 }

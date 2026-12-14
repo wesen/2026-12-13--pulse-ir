@@ -11,6 +11,20 @@ export type Image = {
   imports: number
   sites: number
 }
+export type ListingRow = { text: string; offset?: number; refs?: string[] }
+export type CompilerTrace = {
+  bytes: Uint8Array
+  imports: number
+  functions: number
+  reason?: string
+  variants: {
+    name: string
+    locals: number
+    stages: { dialect: string; name: string; rows?: ListingRow[] }[]
+    instructions: ListingRow[]
+  }[]
+  timings: { name: string; ms: number; runs: number }[]
+}
 export const bodyName = (name: string) => 'js:' + name
 export const checkedName = (name: string) => 'i32:' + name
 

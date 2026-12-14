@@ -1,3 +1,4 @@
+import { compilerTrace } from './wasm'
 import type { Context } from '../os/kernel'
 import { requireThat as check } from '../os/kernel'
 import { broker, dispose, service, expose } from './runtime'
@@ -30,7 +31,7 @@ export function rememberBuild(ctx: Context, bundle, baseline: boolean) {
   return current.id
 }
 
-export function builtTrace(query, ctx: Context) {
+function receipt(query, ctx: Context) {
   const pair = builds.get(ctx.owner)
   const match =
     pair &&
@@ -45,6 +46,11 @@ export function builtTrace(query, ctx: Context) {
     baseline && baseline.id !== match.id && baseline.app === match.app
       ? baseline.programs.find((p) => p.name === program.name)
       : undefined
+  return { match, program, baseline, prior }
+}
+
+export function builtTrace(query, ctx: Context) {
+  const { match, program, baseline, prior } = receipt(query, ctx)
   return {
     id: 'Build ' + match.id,
     app: match.app,
@@ -82,13 +88,33 @@ export function registerTraces(find) {
     return t
   }
   service('trace', {
-    built: (query, c) => structuredClone(builtTrace(query, c)),
-    live: (query, c) => {
+    async built(query, c) {
+      const trace = builtTrace(query, c)
+      if (!query.compiler) return structuredClone(trace)
+      const { program } = receipt(query, c)
+      const compiler = await compilerTrace(program.wire, trace.fn, c)
+      check(
+        receipt(query, c).program === program,
+        'Rebuild this project to inspect it',
+      )
+      return structuredClone({ ...trace, compiler })
+    },
+    live: async (query, c) => {
       const { app, session } = target(query.owner, c, query.windowId)
       const { executable, profile } = session
       const trace = inspectFunction(executable.wire, profile.original, query)
+      let compiler
+      if (query.compiler) {
+        const details = await compilerTrace(executable.wire, trace.fn, c)
+        check(
+          target(query.owner, c, query.windowId).session === session,
+          'Session has changed',
+        )
+        compiler = { ...details, stats: session.wasm.stats.get(trace.fn) }
+      }
       return structuredClone({
         ...trace,
+        compiler,
         id: 'PID ' + query.owner,
         app: app.bundle.manifest.id,
         program: executable.name,
