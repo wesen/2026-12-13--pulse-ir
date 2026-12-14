@@ -25,6 +25,7 @@ function remember(theme) {
 import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
 import { initializeImages, bindImages, sweepImages } from './wasm'
+import { bootCosts } from './performance'
 import { source } from '../os/host'
 import { reviewPrograms } from './programs'
 import { unlock } from './instrument'
@@ -301,7 +302,7 @@ async function savePackage(b) {
   if (prior) taskFor(prior.owner)?.api.close()
   const generation = register(checked)
   bindImages(checked)
-  sweepImages(installed())
+  sweepImages()
   return generation
 }
 function register(b) {
@@ -776,6 +777,7 @@ function start() {
   )
 }
 async function loadPackages() {
+  const start = performance.now()
   const catalog = JSON.parse(await source('catalog'))
   initializeImages(catalog.compilerId)
   for (const { title, bundle, tool, headers } of catalog.packages) {
@@ -785,15 +787,20 @@ async function loadPackages() {
     if (tool) desktopTools.add(bundle)
     shipped.add(bundle)
   }
-  sweepImages(installed())
+  bootCosts.catalogMs = performance.now() - start
+  bootCosts.verified = 0
+  const checking = performance.now()
   for (const b of installed()) {
     try {
       register(await checkPackage(b))
       bindImages(b)
+      bootCosts.verified++
     } catch (e) {
       console.error(e)
     }
   }
+  bootCosts.verificationMs = performance.now() - checking
+  sweepImages()
 }
 mount()
   .then(loadPackages)

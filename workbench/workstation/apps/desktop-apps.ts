@@ -3,6 +3,7 @@
 import serviceLab from './ServiceLab.jsx' with { type: 'text' }
 import debugSource from './Debug.jsx' with { type: 'text' }
 import codingAgent from './CodingAgent.jsx' with { type: 'text' }
+import performanceSource from './Performance.jsx' with { type: 'text' }
 import inspector from './Inspect.jsx' with { type: 'text' }
 // @ts-expect-error Text loader supplies the module source.
 import live from './Live.jsx' with { type: 'text' }
@@ -38,6 +39,7 @@ export const desktopFiles = {
   'Coding Agent': { 'CodingAgent.jsx': codingAgent },
   'System Inspector': {
     'Inspect.jsx': inspector,
+    'Performance.jsx': performanceSource,
     'Debug.jsx': debugSource,
     'Live.jsx': live,
   },

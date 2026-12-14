@@ -85,3 +85,58 @@ The changed call takes an i32 site and an externref value and returns i32. There
 ```text
 OK: uploaded PATCHOS-037 Optimize the hosted CTK JavaScript runtime.pdf -> /ai/2026/12/13/PATCHOS-037
 ```
+
+## Step 2: Fuse the Boolean test and branch at the import boundary
+
+I changed only the hosted lowering and its matching ABI. CTK continues to evaluate the conversion, preserve feedback and charge both operations. A Chrome comparison tested the old release, branch-only lowering and the final paired form.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, implement, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)"
+
+**Assistant interpretation:** Complete the benchmarked branch optimization and retain source navigation.
+
+**Inferred user intent:** Reduce guest-to-host transitions while keeping the profiler and execution budget accurate.
+
+**Commit (code):** `5deced0` — PATCHOS-037 Fuse metered Wasm branches and expose both CTK source sites
+
+### What I did
+
+- Added the terminal-pair guard in `compile.ts`, counted actual imports in `session.ts`, and updated the image ABI to `hosted/2`.
+- Added contributor navigation in `inspect.ts` and `Compiled.tsx`. Saved the Chrome comparison against `52eec34`.
+
+### Why
+
+The return from a one-use conversion can be consumed as an integer by the branch. Extra edge arguments or any intervening operation keep the ordinary path.
+
+### What worked
+
+`pnpm typecheck` and `node workstation/check.mjs` passed. In Chrome the three variants took 96, 84 and 72 import entries for the same twelve inputs. Independent wrapper counts agreed with the runtime counters. Identical visit sequences, a throwing getter, two contributor links and exhaustion at the test site were checked. The final recorded medians were 398, 380 and 352 ns per invocation.
+
+### What didn't work
+
+`git diff --cached --check` reported `scripts/03-branches.cjs:60: trailing whitespace.` I removed that space before committing. The first timing trial without independent baseline import counting put the branch-only version at 522 ns against 435 ns original. Its ranking changed between runs.
+
+### What I learned
+
+The final image costs 691 bytes against 665 before. The paired version reduced crossings by a quarter and showed a lower median in both trials. The timings apply to a two-arm selector. They are not an estimate for a desktop render.
+
+### What was tricky to build
+
+Site constants must keep individual origins while the combined host call carries both. The test site is charged before CTK feedback and the branch site afterwards. The branch does not call the counting wrapper internally.
+
+### What warrants a second pair of eyes
+
+Review the one-use guard and the separate measurement of imports. The branch-only comparison disables pair selection but retains both import declarations to keep its host ABI fixed.
+
+### What should be done in the future
+
+Use the Inspector to find real hot functions before extending specialization. Rerun the recorded fixture at this commit if the compiler source changes.
+
+### Code review instructions
+
+Run `node ../ttmp/2026/12/13/PATCHOS-037--optimize-the-hosted-ctk-javascript-runtime/scripts/03-branches.cjs /path/to/playwright` from workbench. Compare all three sequences and the fused instruction's `ignLines`.
+
+### Technical details
+
+[Benchmark](../scripts/03-branches.cjs) · [Raw results](../sources/03-branches.json). Timer calibration used two endpoint ticks divided by a one percent error target. Each rotated batch had 65,536 calls and checksum 327,680. Compilation and first calls are stored separately.

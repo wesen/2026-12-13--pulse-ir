@@ -25,6 +25,10 @@ export function bindImages(
   bundle,
   headers?: Record<string, Artifact['header']>,
 ) {
+  if (!headers) {
+    for (const slot of installed.keys())
+      if (JSON.parse(slot)[0] === bundle.manifest.id) installed.delete(slot)
+  }
   for (const p of bundle.programs) {
     if (p.dialect !== 'ctk-js/1') continue
     const debug = bundle.manifest.debug === true
@@ -36,15 +40,8 @@ export function bindImages(
     }
   }
 }
-export function sweepImages(packages: any[]) {
-  const slots = new Set<string>()
-  for (const b of packages)
-    for (const p of b.programs)
-      if (p.dialect === 'ctk-js/1')
-        slots.add(JSON.stringify([b.manifest.id, p.name]))
-  for (const slot of installed.keys())
-    if (!slots.has(slot)) installed.delete(slot)
-  void pruneImages(slots).catch(() => {})
+export function sweepImages() {
+  void pruneImages(new Set(installed.keys())).catch(() => {})
 }
 export async function clearCache() {
   epoch++
@@ -140,6 +137,7 @@ async function prepare(wire: Executable): Promise<Prepared> {
 const pending = new WeakMap<Executable, Promise<Prepared>>()
 export async function prepareWasm(wire: Executable, context: Context) {
   let result = pending.get(wire)
+  const start = performance.now()
   const shared = !!result
   if (!result) {
     result = prepare(wire).catch((error) => {
@@ -149,7 +147,7 @@ export async function prepareWasm(wire: Executable, context: Context) {
     pending.set(wire, result)
   }
   const prepared = await waitForCompiler(result, context)
-  return { ...prepared, shared }
+  return { ...prepared, shared, waitMs: performance.now() - start }
 }
 
 const latest = new WeakMap<

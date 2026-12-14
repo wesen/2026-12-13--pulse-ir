@@ -116,6 +116,7 @@ export function startProgram({
       Component = fn
     },
   }
+  const translateStart = performance.now()
   const { wire } = executable
   let runtime: HostRuntime
   let modules: ModuleSession | undefined
@@ -169,7 +170,9 @@ export function startProgram({
     lookupMs: ready.shared ? undefined : ready.lookupMs,
     emitMs: ready.shared ? undefined : ready.emitMs,
     nativeMs: ready.shared ? undefined : ready.nativeMs,
+    translateMs: linkStart - translateStart,
     linkMs: performance.now() - linkStart,
+    waitMs: ready.waitMs,
   }
   const profile = profileSession(runtime, wasm)
 

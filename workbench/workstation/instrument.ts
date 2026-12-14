@@ -92,6 +92,7 @@ type Voice = {
   active?: Player
   pending?: Player
   stats?: any
+  receivedMs?: number
   tone: number
   artifact?: any
   error?: string
@@ -175,7 +176,10 @@ async function play(x, c, file?: File) {
     initial: [],
     values: { tone: v.tone },
     stats: (data) => {
-      if (v.active === player) v.stats = data
+      if (v.active === player) {
+        v.stats = data
+        v.receivedMs = performance.now()
+      }
     },
   })
   v.pending = player
@@ -191,6 +195,7 @@ async function play(x, c, file?: File) {
     check(live(), 'Superseded')
     v.active?.stop()
     v.stats = undefined
+    v.receivedMs = undefined
     v.active = player
     v.pending = undefined
     v.error = ''
@@ -272,6 +277,8 @@ export const instruments = () =>
     owner,
     live: !!v.active,
     stats: v.stats,
+    revision: v.active?.revision,
+    receivedMs: v.receivedMs,
     bytes: v.artifact?.bytes.length,
     error: v.error,
   }))

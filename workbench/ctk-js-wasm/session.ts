@@ -13,6 +13,18 @@ export type Observation = {
   enter: (name: string) => () => void
   step: (index: number) => void
 }
+// Time one synchronous guest slice. The realm stack also handles re-entry
+// through a host callback into a different instance. Never span an await.
+let watchers = 0
+let frame: { start: number; nested: number } | undefined
+export function watchExecution() {
+  watchers++
+  return () => {
+    watchers--
+  }
+}
+let sessionId = 0
+
 const int32 = (v: unknown) =>
   typeof v === 'number' && (v | 0) === v && !Object.is(v, -0)
 
@@ -46,7 +58,8 @@ export function linkHosted(
     current.operations++
     hooks.observer?.step(sites[site].index)
   }
-  let crossings = 0
+  let crossings = 0,
+    activeMs = 0
   const host = {
     step(site: number) {
       crossings++
@@ -121,6 +134,10 @@ export function linkHosted(
     fuel = runtime.fuel
     current = entry.counts
     current.calls++
+    const parent = frame
+    const timed = watchers
+      ? (frame = { start: performance.now(), nested: 0 })
+      : undefined
     try {
       if (entry.integer && !hooks.observer && entry.cost <= fuel) {
         const actual = args.slice(2, 2 + entry.argc)
@@ -138,14 +155,28 @@ export function linkHosted(
       }
       return entry.body(...args)
     } finally {
+      if (timed) {
+        const elapsed = performance.now() - timed.start
+        activeMs += elapsed - timed.nested
+        frame = parent
+        if (parent) parent.nested += elapsed
+      }
       leave?.()
       current = saved
       fuel = remaining
     }
   }
   return {
+    id: ++sessionId,
     image,
     stats,
+    get activeMs() {
+      return activeMs
+    },
+    get memory() {
+      const memory = instance.exports.memory
+      return memory instanceof WebAssembly.Memory ? memory : undefined
+    },
     get crossings() {
       return crossings
     },

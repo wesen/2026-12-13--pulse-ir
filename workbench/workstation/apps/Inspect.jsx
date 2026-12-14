@@ -1,3 +1,4 @@
+import Performance from './Performance.jsx'
 import Debug from './Debug.jsx'
 import { Live } from './Live.jsx'
 import { isProgram, changes, summarize } from 'patchos/ui'
@@ -688,6 +689,7 @@ export default function Inspector({ os: ctx, input }) {
         {[
           'Requests',
           'Processes',
+          'Performance',
           'Live UI',
           'Debug',
           'Programs',
@@ -735,6 +737,13 @@ export default function Inspector({ os: ctx, input }) {
             save={save}
             trace={trace}
             snapshot={snapshot}
+          />
+        ) : tab === 'Performance' ? (
+          <Performance
+            snapshot={snapshot}
+            explore={explore}
+            trace={trace}
+            paused={paused}
           />
         ) : tab === 'Processes' ? (
           <Processes

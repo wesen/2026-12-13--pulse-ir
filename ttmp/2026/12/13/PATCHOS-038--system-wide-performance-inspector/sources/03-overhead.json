@@ -1,0 +1,37 @@
+{
+  "browser": "138.0.7204.168",
+  "tick": 0.10000002384185791,
+  "preparation": {
+    "key": "f58f544d364cfdde4d2b8a0e76d4c457baceb71c5b06bc60cbf61e7b7a2a35ff",
+    "source": "embedded",
+    "shared": false,
+    "bytes": 2405,
+    "lookupMs": 5.200000017881393,
+    "nativeMs": 1.2999999821186066,
+    "translateMs": 6.4000000059604645,
+    "linkMs": 0.3999999761581421,
+    "waitMs": 6.800000011920929
+  },
+  "paused": {
+    "mode": "paused",
+    "n": 256,
+    "ms": 19.099999994039536,
+    "calls": 768,
+    "imports": 27904
+  },
+  "consume": {
+    "mode": "consume",
+    "n": 256,
+    "ms": 78.90000000596046,
+    "calls": 768,
+    "imports": 27904
+  },
+  "render": {
+    "mode": "render",
+    "n": 256,
+    "ms": 467.40000000596046,
+    "calls": 768,
+    "imports": 27904
+  },
+  "afterRevoke": 0
+}

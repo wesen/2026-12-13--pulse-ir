@@ -1,7 +1,7 @@
 ---
 Title: Optimize the hosted CTK JavaScript runtime
 Ticket: PATCHOS-037
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Reduce Wasm host crossings while preserving CTK semantics, budgets, trace origins and measured behavior."
-LastUpdated: 2026-12-13T21:40:31.337849258-05:00
+Summary: Reduce Wasm host crossings while preserving CTK semantics, budgets, trace origins and measured behavior.
+LastUpdated: 2026-12-13T22:04:00.499243329-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

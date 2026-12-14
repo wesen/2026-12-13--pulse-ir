@@ -1,0 +1,32 @@
+{
+  "traffic": {
+    "attempts": 3,
+    "dispatches": 2,
+    "replies": 2,
+    "denied": 1,
+    "queueMs": 2.8685749999999928,
+    "queueSamples": 2,
+    "rootMs": 4.294566000000003,
+    "rootSamples": 2,
+    "lastRequest": 7
+  },
+  "afterRevocation": {
+    "attempts": 4,
+    "dispatches": 2,
+    "replies": 2,
+    "denied": 2,
+    "queueMs": 2.8685749999999928,
+    "queueSamples": 2,
+    "rootMs": 4.294566000000003,
+    "rootSamples": 2,
+    "lastRequest": 9
+  },
+  "times": [
+    5,
+    3,
+    1,
+    2
+  ],
+  "blocksPerSecond": 20,
+  "uniqueBytes": 123
+}
