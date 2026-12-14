@@ -141,3 +141,57 @@ Start at `runtime.ts` describe, then `programs.ts` register, `policy.worker.ts` 
 ### Technical details
 
 The program table holds the latest build and preview separately from a running instance. Both targets use existing kernel budgets. The desktop holds a broker deadline while the user reviews the saved data.
+
+## Step 3. Ship a shared client for Service Lab and the single eval tool
+
+The service checkpoint is `062fdad`. This step adds the actual callers. The user also asked “do we not compile down to wasm? is that why there is only one pass in the program explorer?” I traced the boundary and added a short explanation directly to the Passes pane.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Make programmable services discoverable and usable through fluent JavaScript from PatchOS and Coding Agent.
+
+**Inferred user intent** Let an application or an agent discover real compiler routes, preview service programs and inspect their effects under the caller’s authority.
+
+**Commit (code)** Service Lab and Coding Agent checkpoint after `062fdad`.
+
+### What I did
+
+Compiled Service Lab as a normal editable application. Added the `PatchSDK.serviceAccess` fragment, bindings in `ReactSession.tsx` and `coding.worker.ts`, restricted delegation in `coding.ts` and service queries in `Explorer.tsx`. Documented the entry points in the root README.
+
+### Why
+
+Both callers need identical draft and parameter semantics. Only the transport and authority differ. The agent receives no extra tool. The host checks the service and method and the actual broker grant even if the worker bypasses the client.
+
+### What worked
+
+`pnpm workstation` produced a 2,355,797-byte standalone page. Typecheck and the workstation check passed. Chrome verified weighted policy and order DSL, cancel, install, dispatch, replacement, unload, notes and score IR. The final audio screenshot showed 224 blocks and a 180-byte filter. The agent returned five basic blocks, two notes and an empty builder grant list.
+
+### What didn't work
+
+The first lab selector matched both ui and builder. Added exact accessible names. The provider fixture double-encoded an already serialized result. Returning the string directly fixed the assertion. Concurrent Chrome startup exceeded the old six second locator timeout on one run. The standalone agent check passed with Playwright's default wait.
+
+### What I learned
+
+Explorer begins tracing after bytecode translation. Its single pass inserts counters into a clone. JavaScript applications and policy functions use the CTK interpreter. The audio filter is a separate Wasm compilation.
+
+### What was tricky to build
+
+Permissions in the catalog must reflect import grants. Looking at every grant belonging to an owner would report the audio service’s own compiler grant. Catalog now checks the connection's actual import table, and eval additionally intersects with its allowed operations.
+
+### What warrants a second pair of eyes
+
+Inspect the boundary between `serviceRights` and `delegate`. Confirm the pinned worker has no generic call operation. Review the plan presented in the desktop dialog before accepting playback.
+
+### What should be done in the future
+
+Keep the service example inputs and their entry contracts together. Add new routes when a corresponding compiler and actual runtime are available.
+
+### Code review instructions
+
+Run `scripts/02-lab.cjs` and `scripts/03-agent.cjs` from the repository root, passing a Playwright module path as the argument. The second uses a deterministic provider fixture and the real approval path. No model tokens were spent.
+
+### Technical details
+
+[Weighted policy](../sources/screenshots/weighted.png) · [CTK trace](../sources/screenshots/trace.png) · [Events](../sources/screenshots/events.png) · [Score](../sources/screenshots/score.png) · [Audio profile](../sources/screenshots/audio.png) · [Agent](../sources/screenshots/agent.png)

@@ -1,3 +1,4 @@
+import { serviceClient } from './service-client'
 import { lineChange, queryRows, textDraft } from '../eval-tools'
 
 // The host appends one async function body to this disposable worker.
@@ -85,6 +86,9 @@ function start(run) {
         query(await ask('bytecode', { project: snapshot() })),
     }
     const os = {
+      ...serviceClient((alias, method, input) =>
+        ask('service', { alias, method, input }),
+      ),
       help: () => manual,
       apps: {
         async open(app = id) {

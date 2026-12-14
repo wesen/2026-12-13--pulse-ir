@@ -31,6 +31,26 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 
 For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server yolo push dist/workstation-slop --store patchos-app`. The existing `patchos` instance serves that app on Slop's static host. Run `slop --server yolo app status patchos` to check the active snapshot. The hosted folder contains only the manifest and the standalone HTML.
 
+## Program a service
+
+Open [Service Lab on the tailnet](https://apps.slop.f.scapegoat.dev/patchos) by choosing **Service Lab** in the left sidebar. Select **scheduler → Weighted priority** and click **Simulate**. Change **Cost weight** to zero and simulate again. The order changes from mix first to render first without compiling a second build. **Explore** opens the compiled selector in Compiler Explorer. Its pass display records CTK instrumentation on an ign copy. JavaScript is interpreted. The DSP filter in the audio path uses Wasm.
+
+Choose **Install…** to review the dispatch order and interval. **Runtime** shows dispatches as they occur. **Replace…** reviews a new plan, and **Unload** stops the current instance. For audio, choose **synth**, simulate the note list and approve playback. Refresh the runtime view for worklet blocks. Closing the window releases its installations.
+
+CTK applications can declare `.use(PatchSDK.serviceAccess)` on their app builder. Coding Agent exposes the same client inside the one `eval` tool. Application and agent windows have separate program instances. The following eval body only simulates.
+
+```js
+const s = await os.service("scheduler")
+const p = s.program("policy")
+const build = await p.source("order", { by:"cost", direction:"asc" }).compile()
+if (!build.ok) return build.diagnostics()
+return (await build.simulate(s.examples()[0].input)).plan
+```
+
+[SDK examples](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/reference/02-service-sdk-examples.md) · [Implementation guide](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/design-doc/01-programming-patchos-services-from-applications-and-agents.md) · [Diary](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/reference/01-implementation-diary.md)
+
+![Weighted scheduling policy and simulated task order](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/sources/screenshots/weighted.png)
+
 ## Try the Coding Agent
 
 Run `pnpm workstation` in `workbench/`. The same build produces the standalone file above, a static release and a **live Slop application** in `dist/workstation-live/`. Open **Coding Agent** in any new build to read the selected project, browse its CTK instructions, preview it or open a separate App Studio draft. Sending messages and saving server copies require the live application and a signed-in account.

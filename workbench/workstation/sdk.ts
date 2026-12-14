@@ -1,4 +1,4 @@
-import { contract } from './contracts'
+import { contract, serviceRights } from './contracts'
 // The authoring surface constructs JSON. No callback is retained by the host.
 import * as wire from '../pulse/programs.mjs'
 
@@ -205,6 +205,10 @@ export function app(id) {
       manifest[k] = x
       return api
     }),
+    use(fragment) {
+      fragment(api)
+      return api
+    },
     window(name, opts) {
       manifest.windows.push({ name, ...opts })
       return api
@@ -274,7 +278,22 @@ export function app(id) {
   }
   return api
 }
-export const PatchSDK: any = { app, ui, act, t, contract, pulse: wire }
+export const PatchSDK: any = {
+  app,
+  ui,
+  act,
+  t,
+  contract,
+  pulse: wire,
+  serviceAccess(builder) {
+    for (const [name, rights] of Object.entries(serviceRights))
+      builder.require(name, {
+        iface: name + '/1',
+        source: 'builtin:' + name,
+        rights,
+      })
+  },
+}
 export function program(dialect, methods) {
   return {
     program(name) {

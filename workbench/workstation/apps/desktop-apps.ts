@@ -1,5 +1,6 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import serviceLab from './ServiceLab.jsx' with { type: 'text' }
 import debugSource from './Debug.jsx' with { type: 'text' }
 import codingAgent from './CodingAgent.jsx' with { type: 'text' }
 import inspector from './Inspect.jsx' with { type: 'text' }
@@ -33,6 +34,7 @@ publish(app("${id}").title("${title}")
 }
 
 export const desktopFiles = {
+  'Service Lab': { 'ServiceLab.jsx': serviceLab },
   'Coding Agent': { 'CodingAgent.jsx': codingAgent },
   'System Inspector': {
     'Inspect.jsx': inspector,
@@ -52,8 +54,15 @@ export const desktopFiles = {
   Browser: { 'Browser.jsx': browser },
 } as unknown as Record<string, Record<string, string>>
 export const desktopApps = {
+  'Service Lab': `const { app } = PatchSDK
+publish(app("local.services").title("Service Lab")
+  .window("main",{title:"Service Lab",width:1130,height:688})
+  .use(PatchSDK.serviceAccess)
+  .require("schedulerEvents",{iface:"scheduler/1",source:"builtin:scheduler",rights:["scheduled"]})
+  .react("main",{entry:"ServiceLab.jsx",files}).build())`,
   'Coding Agent': `const { app } = PatchSDK
 publish(app("local.coder").title("Coding Agent")
+  .use(PatchSDK.serviceAccess)
   .window("main", { title:"Coding Agent", width:1140, height:690 })
   .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["built"]})
   .require("chat", { iface:"agent/1", source:"builtin:agent",

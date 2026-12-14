@@ -1,3 +1,4 @@
+import { serviceClient } from './service-client'
 import { Explorer } from './Explorer'
 import { profileSession } from './profiling'
 import { debuggerFor } from './debug'
@@ -330,6 +331,7 @@ export function startProgram({
     return structuredClone(resource)
   }
   const os = {
+    ...serviceClient(call),
     packageBytes,
     owner: api.owner.id,
     directory,

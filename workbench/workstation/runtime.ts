@@ -126,8 +126,8 @@ function describe(name: string, c) {
   check(names && broker.available(name), 'Choose a live public service')
   const spec = descriptions.get(name)
   const allowed = new Set(
-    broker.grants
-      .filter((g) => g.owner === c.owner && g.to === name && broker.valid(g))
+    [...clients.get(c.owner.id)!.grants.values()]
+      .filter((g) => g.to === name && broker.valid(g))
       .flatMap((g) => g.methods),
   )
   return structuredClone({
@@ -175,9 +175,12 @@ service('dialogs', {
 })
 expose('echo')
 expose('dialogs')
-const clients = new Map<number, any>()
+const clients = new Map<
+  number,
+  { send: Function; grants: Map<string, ReturnType<typeof broker.grant>> }
+>()
 export function delegate(c, destinations?: Record<string, string>) {
-  const send = clients.get(c.owner.id)
+  const send = clients.get(c.owner.id)?.send
   check(send, 'Process closed')
   return (alias, method, input) => send(alias, method, input, c, destinations)
 }
@@ -228,7 +231,7 @@ export function connect(label: string, imports: any[]) {
       )
     return broker.send(g, method, x, parent)
   }
-  clients.set(owner.id, send)
+  clients.set(owner.id, { send, grants })
   cleanup.add(() => clients.delete(owner.id))
   return {
     owner,

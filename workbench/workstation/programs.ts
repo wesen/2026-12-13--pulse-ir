@@ -163,7 +163,7 @@ function register(target: Target) {
   broker.onRevoke = (g) => {
     revoke(g)
     const s = states.get(g.owner)
-    if (s?.active?.grant === g.id && s) stop(s)
+    if (s && s.active?.grant === g.id) stop(s)
   }
   function running(c, id) {
     const a = state(c).active

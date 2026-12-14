@@ -131,3 +131,18 @@ export function slider(key: string, configure: Function) {
   )
   return s
 }
+
+export const programRights = [
+  'compile',
+  'simulate',
+  'install',
+  'active',
+  'profile',
+  'events',
+  'unload',
+]
+export const serviceRights = {
+  catalog: ['list', 'describe'],
+  scheduler: [...programRights, 'trace'],
+  synth: programRights,
+}

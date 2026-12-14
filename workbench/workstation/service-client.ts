@@ -8,21 +8,6 @@ import {
 } from './contracts'
 import { score } from './sdk'
 
-export const programRights = [
-  'compile',
-  'simulate',
-  'install',
-  'active',
-  'profile',
-  'events',
-  'unload',
-]
-export const serviceRights = {
-  catalog: ['list', 'describe'],
-  scheduler: [...programRights, 'trace'],
-  synth: programRights,
-}
-
 // The same client runs in CTK application sessions and the disposable eval worker.
 export function serviceClient(
   call: (alias: string, method: string, input: any) => Promise<any>,

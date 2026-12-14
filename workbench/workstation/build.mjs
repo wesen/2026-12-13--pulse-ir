@@ -33,6 +33,7 @@ await documentPage({
     'workstation/style.css',
     'workstation/coding.css',
     'workstation/explorer.css',
+    'workstation/services.css',
   ],
   resources: { sources: JSON.stringify(modules) },
   workers: {

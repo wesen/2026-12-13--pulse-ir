@@ -143,6 +143,7 @@ function Graph({
 
 export function Explorer({
   os,
+  service,
   build,
   owner,
   initial,
@@ -150,6 +151,7 @@ export function Explorer({
   onRequest,
 }: {
   os: any
+  service?: string
   build?: number
   owner?: number
   initial?: Point
@@ -180,7 +182,9 @@ export function Explorer({
     [],
   )
   const call = (method: string, args: object) =>
-    os.call('trace', method, { ...args, windowId: initial?.windowId })
+    service
+      ? os.call(service, 'trace', args)
+      : os.call('trace', method, { ...args, windowId: initial?.windowId })
   useLayoutEffect(() => mountDock(host.current!, slots, onClose), [])
   useEffect(() => {
     read(initial ?? {})
@@ -584,6 +588,12 @@ export function Explorer({
               {diff.counts.removed} Δ{diff.counts.changed}
             </small>
           </div>
+          {!revision && (
+            <small className="cx-note">
+              JS → bytecode → ign · interpreted. This trace begins at ign and
+              adds profiling counters to a copy.
+            </small>
+          )}
           {!revision &&
             data.stages.map((s, i) => (
               <small className="cx-note" key={i}>
