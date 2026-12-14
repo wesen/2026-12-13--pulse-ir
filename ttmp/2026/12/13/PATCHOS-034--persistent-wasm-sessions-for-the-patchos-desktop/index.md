@@ -1,7 +1,7 @@
 ---
 Title: Persistent Wasm sessions for the PatchOS desktop
 Ticket: PATCHOS-034
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Linking compiled JavaScript into the PatchOS application lifecycle."
-LastUpdated: 2026-12-13T20:51:01.234336771-05:00
+Summary: Linking compiled JavaScript into the PatchOS application lifecycle.
+LastUpdated: 2026-12-13T21:09:03.823414884-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

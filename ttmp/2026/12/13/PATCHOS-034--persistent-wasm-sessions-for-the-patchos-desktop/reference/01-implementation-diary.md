@@ -192,3 +192,7 @@ Use Node with the full Playwright module path as the first argument. Run scripts
 ### Technical details
 
 Chrome 138.0.7204.168, final standalone file 2,566,574 bytes. Original browser captures of Counter and Coding Agent precede the extra status fields. Service and simulation screenshots use the revised Inspector and Service Lab.
+
+### Publication record
+
+The application evidence is committed at `9adee31`. The full article [project report](02-project-report.md) and its illustrations were added to the vault under `Projects/2026/12/13/PROJECT REPORT - PATCHOS-034 - Running PatchOS applications and services in WebAssembly.md`. Git accepted the scoped push to main. The published commit is `bb0ebed`. I checked the tree for the article and every linked illustration.
