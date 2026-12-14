@@ -151,7 +151,10 @@ async function main() {
     const calls = results.runs.map((x) => x.launchWorkers)
     assert.deepEqual(calls, [0, 1, 0, 1, 1, 1])
     fs.writeFileSync(
-      __dirname + '/../sources/02-launch.json',
+      __dirname +
+        '/../sources/' +
+        (process.argv[3] === 'integrated' ? '03-integrated' : '02-launch') +
+        '.json',
       JSON.stringify(results, null, 2) + '\n',
     )
   } finally {

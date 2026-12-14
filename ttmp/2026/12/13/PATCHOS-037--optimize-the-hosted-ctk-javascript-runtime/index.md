@@ -32,3 +32,7 @@ Reduce Wasm host crossings while preserving CTK semantics, budgets, trace origin
 
 - [PATCHOS-036 · Ahead of time compilation and persistent executable modules](../PATCHOS-036--ahead-of-time-compilation-and-persistent-executable-modules/index.md)
 - [PATCHOS-038 · System wide performance inspector](../PATCHOS-038--system-wide-performance-inspector/index.md)
+
+## Implementation
+
+`5deced0` introduced hosted ABI 2. The [three-way Chrome benchmark](scripts/03-branches.cjs) compares the baseline from `52eec34` with single-branch and paired lowering. See [cold and warm results](sources/03-branches.json). Replay the earlier in-memory rewrite probe at `f24ce3f` because its input is the original compiler source.

@@ -8,9 +8,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/ctk-js-wasm/artifact.ts
+      Note: artifact implementation
+    - Path: repo://workbench/workstation/catalog.ts
+      Note: catalog implementation
+    - Path: repo://workbench/workstation/image-store.ts
+      Note: image-store implementation
+    - Path: repo://workbench/workstation/wasm.ts
+      Note: wasm implementation
 ExternalSources: []
-Summary: "Establish what can be reused across launches"
+Summary: Establish what can be reused across launches
 LastUpdated: 2026-12-13T21:40:28.212772594-05:00
 WhatFor: ""
 WhenToUse: ""

@@ -8,9 +8,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/ctk-js-wasm/compile.ts
+      Note: compile implementation
+    - Path: repo://workbench/ctk-js-wasm/inspect.ts
+      Note: inspect implementation
+    - Path: repo://workbench/ctk-js-wasm/session.ts
+      Note: session implementation
+    - Path: repo://workbench/workstation/Compiled.tsx
+      Note: Compiled implementation
 ExternalSources: []
-Summary: "Count host imports and measure a branch rewrite"
+Summary: Count host imports and measure a branch rewrite
 LastUpdated: 2026-12-13T21:40:32.317040029-05:00
 WhatFor: ""
 WhenToUse: ""
