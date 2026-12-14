@@ -33,7 +33,7 @@ For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server 
 
 ## Program a service
 
-Open [Service Lab on the tailnet](https://apps.slop.f.scapegoat.dev/patchos) by choosing **Service Lab** in the left sidebar. Select **scheduler → Weighted priority** and click **Simulate**. Change **Cost weight** to zero and simulate again. The order changes from mix first to render first without compiling a second build. **Explore** opens the compiled selector in Compiler Explorer. Its pass display records CTK instrumentation on an ign copy. JavaScript is interpreted. The DSP filter in the audio path uses Wasm.
+Open [Service Lab on the tailnet](https://apps.slop.f.scapegoat.dev/patchos) by choosing **Service Lab** in the left sidebar. Select **scheduler → Weighted priority** and click **Simulate**. Change **Cost weight** to zero and simulate again. The order changes from mix first to render first without compiling a second build. **Explore** opens the compiled selector in Compiler Explorer. In the local build, the simulation plan reports the selector's Wasm bytes and entries. The audio service has its own DSP compiler.
 
 Choose **Install…** to review the dispatch order and interval. **Runtime** shows dispatches as they occur. **Replace…** reviews a new plan, and **Unload** stops the current instance. For audio, choose **synth**, simulate the note list and approve playback. Refresh the runtime view for worklet blocks. Closing the window releases its installations.
 
@@ -125,9 +125,15 @@ In **Package IR** and captured program bodies, use the same closure links. Line 
 
 In the locally built workstation, launch **Counter** and click **</>** on its title bar. In **System Inspector → Live UI**, choose **Explore ↗**. Select `onClick#2` and follow its closure link to the updater. Click the add in **ign IR**. **Why?** shows the inputs and uses. **Graph** shows possible control flow. Drag pane tabs or use **Inspect** to restore the default layout.
 
-Choose **Execution → Record**, click **Increment** in Counter, then **Stop** in the inspector. Click a function in **Runtime** to read the counts beside its instructions. **Refresh** takes a snapshot while recording. Timings include instrumentation and nested calls. Async waits are displayed separately. Request numbers open the existing request inspector. You can also explore a process from **Processes** or a paused source location from **Debug**.
+Select `f0` and click **Compiler**. Choose **Checked i32** and the **TJS / input** pass. Clicking `i32.add` selects the matching `add` in ign, the checked operation and the source line. **General** shows the body used for dynamic values. The download button saves the entire module. It needs its matching CTK host imports to run. **Timings** reports an instrumented replay of the module. **Changes** shows instrumentation or revision diffs.
 
-In **App Studio**, build a CTK JavaScript project and click **Explore ↗**. **Passes** compares the input with the counter instrumentation pass. Rebuild a change to the same package and select **vs build** to compare revisions by text. **Coding Agent → Explore** rebuilds a proposed draft against the selected original. The existing eval tool can query the compiled draft too.
+![The updater from JSX through ign and TJS to the selected Wasm instruction](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/sources/screenshots/updater.png)
+
+[Compiler intern guide](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/design-doc/01-from-ign-through-typed-javascript-and-mid-to-the-executed-webassembly-module.md) · [Browser results](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/sources/02-compare.json) · [Reproduction scripts](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts)
+
+Choose **Execution → Record**, click **Increment** in Counter, then **Stop** in the inspector. Click a function in **Runtime** to read the counts beside its instructions. **Refresh** takes a snapshot while recording. Recording uses general Wasm for per-operation counts. Timings include instrumentation and nested calls. Async waits are displayed separately. Request numbers open the existing request inspector. You can also explore a process from **Processes** or a paused source location from **Debug**.
+
+In **App Studio**, build a CTK JavaScript project and click **Explore ↗**. **Changes** compares the input with the counter instrumentation pass. Rebuild a change to the same package and select **vs build** to compare revisions by text. **Coding Agent → Explore** rebuilds a proposed draft against the selected original. The existing eval tool can query the compiled draft too.
 
 ```js
 const p = await os.apps.open()

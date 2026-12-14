@@ -1,6 +1,10 @@
 // Run from workbench. Browser conditions match the standalone bundle.
-const {buildSync}=require(require.resolve('esbuild',{paths:[process.cwd()]}))
-const result=buildSync({stdin:{contents:`
+const { buildSync } = require(
+  require.resolve('esbuild', { paths: [process.cwd()] }),
+)
+const result = buildSync({
+  stdin: {
+    contents: `
 import {examples,exampleFiles} from './workstation/apps/examples'
 import {PatchSDK} from './workstation/sdk'
 import {componentSource} from './workstation/runtime'
@@ -33,8 +37,19 @@ globalThis.result={
  stages:trace.stages.map(s=>s.name), traced:Object.entries(trace.functions).map(([k,v])=>[k,v.length,v.filter(s=>s.ir).map(s=>[s.stage,s.ir.ir,s.ir.lines.length])]),
  funcs:out.funcs.filter(f=>f.name.endsWith(':f0')).map(f=>({name:f.name,body:f.body.map((i,k)=>[instrText(i),f.contributors[k].map(v=>[v.ref,v.loc?.where])])}))
 }
-`,resolveDir:process.cwd()},bundle:true,platform:'browser',conditions:['ctk-source'],nodePaths:['node_modules'],write:false})
-const data=eval(result.outputFiles[0].text)
-const json=JSON.stringify(globalThis.result,null,2)+'\n'
-require('node:fs').writeFileSync(__dirname+'/../sources/01-origins.json',json)
+`,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  platform: 'browser',
+  conditions: ['ctk-source'],
+  nodePaths: ['node_modules'],
+  write: false,
+})
+const data = eval(result.outputFiles[0].text)
+const json = JSON.stringify(globalThis.result, null, 2) + '\n'
+require('node:fs').writeFileSync(
+  __dirname + '/../sources/01-origins.json',
+  json,
+)
 console.log(json)

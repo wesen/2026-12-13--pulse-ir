@@ -171,6 +171,26 @@
 .cx .cx-removed {
   background: color-mix(in srgb, var(--accent) 9%, var(--bg));
 }
+.cx .cx-compiler select {
+  flex: 1;
+  min-width: 9ch;
+  max-width: 100%;
+  font: 12px var(--font-code);
+}
+.cx .cx-module {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.cx .cx-module b {
+  color: var(--green);
+}
+.cx .cx-emitted .cx-origin {
+  color: var(--blue);
+}
+.cx .cx-emitted i,
+.cx .cx-compiler i {
+  flex: 1;
+}
 .cx .cx-graph {
   width: max-content;
   min-width: 100%;

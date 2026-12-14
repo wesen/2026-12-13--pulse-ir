@@ -1,0 +1,9 @@
+YOU
+Show the change in the updater when incrementing by three.
+AGENT
+eval · Completed
+991 ms
+Request #32 ↗
+Request #33 ↗
+"{\"pass\":{\"changed\":0,\"added\":5,\"removed\":0,\"moved\":0},\"changes\":[{\"kind\":\"removed\",\"before\":\"    %4 = smi 1\"},{\"kind\":\"added\",\"after\":\"    %4 = smi 3\"}],\"add\":{\"text\":\"    %5 = add %a0, %4, slot=0\",\"loc\":\"f0@2\",\"ref\":\"%5\",\"inputs\":[\"%a0\",\"%4\"],\"uses\":[\"ret\"]}}"
+Draft Draft compilation · 5 functions · 31 imports

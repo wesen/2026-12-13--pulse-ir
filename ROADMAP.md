@@ -27,6 +27,12 @@ The workstation pins CTK main at [`1a6f87b`](https://github.com/go-go-golems/com
 
 Inventory's Load calls `storage.resolve` and `storage.readText`. The [observed trace](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/inventory-load.png) contains separate request IDs and one action root with the same window owner. Text Lens demonstrates nested calls across module boundaries.
 
+## Browser-hosted WebAssembly
+
+- [PATCHOS-033](ttmp/2026/12/13/PATCHOS-033--browser-wasm-compilation-for-ctk-javascript/index.md) lowers every translated function to a Wasm body. A checked subset also gets an integer export.
+- [PATCHOS-034](ttmp/2026/12/13/PATCHOS-034--persistent-wasm-sessions-for-the-patchos-desktop/index.md) links the compiled code into application windows, background services and isolated policy simulations. React and OS calls remain host operations.
+- [PATCHOS-035](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/index.md) connects compiler passes, emitted instructions, live counters and downloads to source selection. The [raw timings](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/sources/02-compare.json) compare the original ign interpreter with the generated code.
+
 ## Completed workstation milestones
 
 All launcher entries now come from packages. The desktop still owns React rendering, shared widgets, browser resources and review of requested permissions. Trusted application code runs in the desktop realm.
@@ -62,14 +68,14 @@ The [CTK JavaScript guide](https://github.com/go-go-golems/compiler-toolkit/blob
 | Medium | [CTK-JS-ASYNC-ITER-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-ASYNC-ITER-001--async-iterators-and-for-await/design-doc/01-consume-and-produce-asynchronous-iterators.md) | Consume asynchronous streams with for await and close them on early exit. |
 | Medium | [CTK-JS-TEMPLATES-001](https://github.com/go-go-golems/compiler-toolkit/blob/main/ttmp/2026/12/12/CTK-JS-TEMPLATES-001--tagged-template-literals/design-doc/01-preserve-template-identity-and-tag-receivers.md) | Use tagged templates for formatting and component libraries. |
 
-The compiler's browser bundle test exercises all six in one package. PatchOS uses the host interpreter for the application path. The Pulse audio compiler continues to emit Wasm.
+The compiler's browser bundle test exercises all six in one package. PatchOS now compiles verified CTK-JS programs to browser-hosted Wasm. Pulse emits Wasm independently for audio.
 
 ## Later
 
 - Builder and eval workers use opaque origins. Running untrusted React applications still needs an execution boundary for the UI server.
-- Arbitrary synchronous instruction stepping needs changes to the CTK interpreter and renderer scheduling.
+- Arbitrary synchronous instruction stepping needs cooperation from compiled bodies and renderer scheduling.
 - Independent developer acceptance and full handbook conformance remain outside this prototype. Dynamic Action inputs still require runtime checks.
 
-- Native compilation of UI code needs evidence of a runtime bottleneck. Audio already has its own Wasm path.
+- Measure complete application interactions before extending integer specialization. The current benchmark isolates two closure bodies.
 - General npm acquisition and network imports need a package trust and distribution policy.
 - BigInt, additional syntax and broader compatibility should follow concrete application requirements.

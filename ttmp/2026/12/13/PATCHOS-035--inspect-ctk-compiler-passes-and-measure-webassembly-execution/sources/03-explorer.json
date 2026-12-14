@@ -1,0 +1,41 @@
+{
+  "metadata": "Verified against prepared bytes · 5 functions · 31 imports · prepared in 544.1 ms\nSession · 1 entry · 1 i32 · 0 bailouts · 0 metered ops",
+  "dynamic": "Verified against prepared bytes · 5 functions · 31 imports · prepared in 544.1 ms\nSession · 1 entry · 0 i32 · 0 bailouts · 8 metered ops\nGeneral only · onClick#2@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function",
+  "checked": {
+    "valid": true,
+    "exports": [
+      "js:main",
+      "js:Counter",
+      "js:onClick",
+      "js:onClick#2",
+      "js:f0",
+      "i32:f0",
+      "memory",
+      "abort",
+      "gc_count"
+    ]
+  },
+  "bytes": 2447,
+  "stages": [
+    "1 · TJS / input",
+    "2 · TJS / check-elimination · unchanged",
+    "3 · TJS / dce · unchanged",
+    "4 · Mid / input",
+    "5 · Mid / verify-mid · unchanged",
+    "6 · Mid / simplify",
+    "7 · Mid / tre · unchanged",
+    "8 · Mid / inline · unchanged",
+    "9 · Mid / gvn · unchanged",
+    "10 · Mid / licm · unchanged",
+    "11 · Mid / idiom · unchanged",
+    "12 · Mid / promote · unchanged",
+    "13 · Mid / unswitch · unchanged",
+    "14 · Mid / sr · unchanged",
+    "15 · Mid / simplify · unchanged",
+    "16 · Mid / legalize-mid",
+    "17 · Mid / prepare · unchanged",
+    "18 · Mid / reducible · unchanged",
+    "19 · Mid / split-edges · unchanged"
+  ],
+  "timings": "1 · TJS / input\n2 · TJS / check-elimination · unchanged\n3 · TJS / dce · unchanged\n4 · Mid / input\n5 · Mid / verify-mid · unchanged\n6 · Mid / simplify\n7 · Mid / tre · unchanged\n8 · Mid / inline · unchanged\n9 · Mid / gvn · unchanged\n10 · Mid / licm · unchanged\n11 · Mid / idiom · unchanged\n12 · Mid / promote · unchanged\n13 · Mid / unswitch · unchanged\n14 · Mid / sr · unchanged\n15 · Mid / simplify · unchanged\n16 · Mid / legalize-mid\n17 · Mid / prepare · unchanged\n18 · Mid / reducible · unchanged\n19 · Mid / split-edges · unchanged\n←\n→\nTimings\nInstrumented replay · whole module · self time\ncheck-elimination\n1× \n1.40 ms\ndce\n1× \n0.10 ms\nverify-mid\n6× \n3.80 ms\nsimplify\n12× \n20.10 ms\ntre\n6× \n1.20 ms\ninline\n1× \n3.10 ms\ngvn\n6× \n5.00 ms\nlicm\n6× \n5.20 ms\nidiom\n6× \n0.00 ms\npromote\n6× \n0.10 ms\nunswitch\n6× \n0.50 ms\nsr\n6× \n0.50 ms\nlegalize-mid\n6× \n3.00 ms\nprepare\n6× \n2.80 ms\nreducible\n6× \n1.00 ms\nsplit-edges\n6× \n1.80 ms"
+}

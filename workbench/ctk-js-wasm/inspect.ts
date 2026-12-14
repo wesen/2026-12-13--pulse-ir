@@ -1,5 +1,9 @@
 import { tk } from '@go-go-golems/compiler-toolkit'
-import { Tracer } from '@go-go-golems/ctk-workbench/trace'
+import {
+  Tracer,
+  identify,
+  printFunction,
+} from '@go-go-golems/ctk-workbench/trace'
 import { instrText } from '@go-go-golems/ctk-backend/wasm'
 import {
   bodyName,
@@ -22,6 +26,18 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
     emitHosted(module, true),
   )
   const trace = tracer.result()
+  // A single bytecode offset often emits several ign values. CTK tracks
+  // the exact identities through both TJS and Mid, including clones.
+  const ign = new Map<number, number>()
+  printFunction(module.fn(fn), 'ign').lines.forEach((row, index) => {
+    if (row.id !== undefined) ign.set(row.id, index)
+  })
+  function origin(from?: number[]) {
+    const lines = new Set(
+      from?.map((id) => ign.get(id)).filter((l) => l !== undefined),
+    )
+    return lines.size === 1 ? [...lines][0] : undefined
+  }
   function offset(loc?: string) {
     if (!loc?.startsWith(fn + '@')) return
     const pos = Number(loc.slice(fn.length + 1))
@@ -31,7 +47,11 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
     (trace.functions[name] ?? []).map((s) => ({
       dialect,
       name: s.stage,
-      rows: s.ir?.lines.map((l) => ({ text: l.text, offset: offset(l.loc) })),
+      rows: s.ir?.lines.map((l) => ({
+        text: l.text,
+        offset: offset(l.loc),
+        ignLine: origin(l.from),
+      })),
     }))
   const imports = output.module.imports.filter((i) => i.desc.kind === 'func')
   const names = new Map(output.funcs.map((f) => [f.name, f]))
@@ -54,6 +74,7 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
         )
         return {
           text,
+          ignLine: origin(vs.flatMap((v) => identify(v).from ?? [])),
           refs: vs.map((v) => v.ref),
           offset: locations.size === 1 ? [...locations][0] : undefined,
         }

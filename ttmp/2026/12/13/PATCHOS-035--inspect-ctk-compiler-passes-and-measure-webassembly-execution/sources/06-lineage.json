@@ -1,0 +1,127 @@
+[
+  {
+    "name": "js:f0",
+    "body": [
+      {
+        "op": "call 5",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "%4",
+            "name": "call",
+            "from": [
+              {
+                "ir": "ign",
+                "ref": "%3",
+                "name": "context",
+                "from": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "call 0",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "call",
+            "name": "call",
+            "from": [
+              {
+                "ir": "ign",
+                "ref": "jump",
+                "name": "jump",
+                "from": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "call 13",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "%7",
+            "name": "call",
+            "from": [
+              {
+                "ir": "ign",
+                "ref": "%4",
+                "name": "smi",
+                "from": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "call 30",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "%9",
+            "name": "call",
+            "from": [
+              {
+                "ir": "ign",
+                "ref": "%5",
+                "name": "add",
+                "from": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "call 0",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "call",
+            "name": "call",
+            "from": [
+              {
+                "ir": "ign",
+                "ref": "ret",
+                "name": "ret",
+                "from": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "i32:f0",
+    "body": [
+      {
+        "op": "i32.add",
+        "origin": [
+          {
+            "ir": "mid",
+            "ref": "%2",
+            "name": "i32.add",
+            "from": [
+              {
+                "ir": "tjs",
+                "ref": "%3",
+                "name": "checked_int32_add",
+                "from": [
+                  {
+                    "ir": "ign",
+                    "ref": "%5",
+                    "name": "add",
+                    "from": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

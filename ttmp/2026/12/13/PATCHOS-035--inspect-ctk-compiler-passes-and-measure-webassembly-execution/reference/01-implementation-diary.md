@@ -138,3 +138,57 @@ Read `ctk-js-wasm/inspect.ts`, `workstation/wasm.ts` and `trace-service.ts`. Run
 ### Technical details
 
 Chrome 138.0.7204.168. An observed 0.1 ms tick led to a nominal 20 ms calibration target for a 1% rounding budget. The runs rotate each implementation through every order position. Raw samples and total invocations including calibration are in sources/02-compare.json.
+
+## Step 3. Follow an actual addition across representations
+
+Counter, the edited Coding Agent draft and the scheduler policy reached the same Compiler layout through their own authorization paths.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Compile the JavaScript used by PatchOS applications to WebAssembly, including interactive callbacks, and preserve the evidence.
+
+**Inferred user intent** Use the existing CTK compiler to produce real browser executables and make the compilation, performance and limitations reproducible.
+
+**Commit (code)** f6946e0 plus this UI and evidence checkpoint
+
+### What I did
+
+Added `Compiled.tsx` and a Compiler dock layout. Split the former instrumentation and revision diff into Changes. Added actual changed and unchanged pass visits, a module timing view, import names, counters and full module download. Updated README and ROADMAP. Retained the three browser fixtures and a separate origin probe.
+
+### Why
+
+The source expression n + 1 lowers to both a constant and an addition at the same offset. Displaying only a position made clicking the addition select the constant.
+
+### What worked
+
+Chrome followed i32.add to `%5 = add` and its checked_int32_add. It validated the downloaded 2447 bytes and recorded one integer completion. The private draft rendered i32.const 3, the current selector matched its prepared module and the recorder still captured a setter. Build, both typecheck targets and final pnpm check:workstation passed.
+
+### What didn't work
+
+A slower cold launch exhausted the compiler worker timeout. Error text `Error: Error: Error: Error: Cancelled or timed out` is retained in `sources/03-cold-worker-timeout.txt`. Holding the parent deadline in 034 did not affect the independent worker watchdog. The first visual check also showed offset 2 choosing smi 1 instead of the add.
+
+### What I learned
+
+The worker does four measured phases in one synchronous RPC. It now receives one already-defined 5-second RPC allowance per phase, leaving other workers unchanged. The identity probe in 06-lineage.json found Mid %2, TJS %3 and ign %5 for the checked add. The general host call had Mid %9 and the same ign %5.
+
+### What was tricky to build
+
+Used CTK identify and from on values from the worker, resolving the unique input identity to its ign listing row within that compilation. IDs allocated by separate workers cannot be compared globally. Rows without a unique origin can still expose their actual position.
+
+### What warrants a second pair of eyes
+
+Review assembly row titles and clicks, separate step and byte units and receipt authorization. The optional timeout in os/host.ts is used by only the compiler call. Dynamic fallback timing is not full UI latency.
+
+### What should be done in the future
+
+A future measurement could attribute costs to UI reconciliation and individual host operations, using another independent fixture.
+
+### Code review instructions
+
+From workbench run `node ../ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts/06-lineage.cjs`. From root run `node ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts/03-explorer.cjs /path/to/playwright` and repeat for 04-draft and 05-policy. The draft uses a scripted model. Run 01-origins from workbench with Node and 02-compare from workbench with the Playwright path. Screen captures and native output are under sources.
+
+### Technical details
+
+The standalone HTML is 2,581,010 bytes. The SHA-256 of the Chrome download and PATCHOS-033 counter.wasm is `d08ee25481b02d6e198d9af2194cb7dffb069e3922d5fccddeb30e42bd36574d`. The saved policy and draft screenshots precede the final identity enhancement. Their earlier pass label shows visit counts. The final updater captures include the new step label.

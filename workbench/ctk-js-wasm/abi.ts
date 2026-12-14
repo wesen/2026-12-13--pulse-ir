@@ -11,7 +11,12 @@ export type Image = {
   imports: number
   sites: number
 }
-export type ListingRow = { text: string; offset?: number; refs?: string[] }
+export type ListingRow = {
+  ignLine?: number
+  text: string
+  offset?: number
+  refs?: string[]
+}
 export type CompilerTrace = {
   bytes: Uint8Array
   imports: number

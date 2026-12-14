@@ -15,11 +15,13 @@ import {
   cfgSvg,
   highlight,
 } from '@go-go-golems/ctk-workbench/page'
+import { CompilerPasses, WasmBody, type Artifact } from './Compiled'
 import type { TraceDetail } from './trace'
 import type { profileSession } from './profiling'
 import type { ActivationEvent } from './ReactSession'
 
 type Result = TraceDetail & {
+  compiler?: Artifact
   app: string
   id: string
   program: string
@@ -45,6 +47,8 @@ const titles = [
   'Graph',
   'Value',
   'Passes',
+  'Wasm',
+  'Changes',
   'Runtime',
 ]
 // CTK Dock owns document listeners. One physical dock moves between tools.
@@ -70,7 +74,7 @@ function mountDock(
     dock = new Dock({
       root,
       views,
-      key: 'patchos.explorer.layout',
+      key: 'patchos.explorer.compiler',
       initial: 'inspect',
       layouts: {
         inspect: {
@@ -79,7 +83,19 @@ function mountDock(
           make: () =>
             R([
               C([T(['Source']), T(['Bytecode'])]),
-              C([T(['ign IR', 'Passes']), T(['Graph', 'Value', 'Runtime'])]),
+              C([
+                T(['ign IR', 'Passes', 'Changes']),
+                T(['Graph', 'Value', 'Runtime', 'Wasm']),
+              ]),
+            ]),
+        },
+        compiler: {
+          title: 'Compiler',
+          about: 'Inspect actual lowering and WebAssembly',
+          make: () =>
+            R([
+              C([T(['Source', 'Bytecode']), T(['ign IR', 'Graph', 'Value'])]),
+              C([T(['Passes', 'Changes', 'Runtime']), T(['Wasm'])]),
             ]),
         },
         execute: {
@@ -87,7 +103,7 @@ function mountDock(
           about: 'Profile and trace a callback',
           make: () =>
             R([
-              T(['Runtime', 'Graph', 'Passes']),
+              T(['Runtime', 'Graph', 'Passes', 'Changes', 'Wasm']),
               C([T(['ign IR', 'Bytecode']), T(['Source', 'Value'])]),
             ]),
         },
@@ -165,6 +181,8 @@ export function Explorer({
   const [point, focus] = useState<Point>({})
   const [revision, compare] = useState(false)
   const [stage, show] = useState(0)
+  const compilerMode = useRef(false)
+  const [integer, useInteger] = useState(true)
   const [refresh, redraw] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const recording = useRef(false)
@@ -222,7 +240,7 @@ export function Explorer({
     const observer = new ResizeObserver(scroll)
     for (const el of Object.values(slots)) observer.observe(el)
     return () => observer.disconnect()
-  }, [line, point, data, stage, refresh])
+  }, [line, point, data, stage, refresh, integer])
   async function read(next: Point, start?: boolean) {
     const id = ++turn.current
     wait(true)
@@ -237,6 +255,7 @@ export function Explorer({
       const r: Result = await call(owner !== undefined ? 'live' : 'built', {
         ...next,
         ...target,
+        compiler: compilerMode.current,
       })
       if (id !== turn.current) return
       if (next.request !== undefined) {
@@ -291,6 +310,17 @@ export function Explorer({
   }
   const open = (tab: string) => {
     dock?.open(tab)
+    redraw((n) => n + 1)
+  }
+  function layout(mode: string) {
+    compilerMode.current = mode === 'compiler'
+    dock?.applyLayout(mode)
+    if (compilerMode.current && data && !data.compiler)
+      read({
+        fn: data.fn,
+        program: data.program,
+        site: data.sites.find((s) => s.line === line)?.index,
+      })
     redraw((n) => n + 1)
   }
   const header = (
@@ -348,10 +378,11 @@ export function Explorer({
               </button>
             </>
           )}
-          <button onClick={() => dock?.applyLayout('inspect')}>Inspect</button>
-          <button onClick={() => dock?.applyLayout('execute')}>
-            Execution
+          <button onClick={() => layout('inspect')}>Inspect</button>
+          <button disabled={busy} onClick={() => layout('compiler')}>
+            Compiler
           </button>
+          <button onClick={() => layout('execute')}>Execution</button>
         </>
       )}
     </div>
@@ -433,6 +464,38 @@ export function Explorer({
               )
             })
           : '—'}
+      </div>
+    )
+    const artifact = data.compiler
+    const body = (integer && artifact?.variants[1]) || artifact?.variants[0]
+    const compiled =
+      artifact && body
+        ? {
+            body,
+            artifact,
+            offset,
+            line,
+            select: (row: { ignLine?: number; offset?: number }) => {
+              if (row.ignLine !== undefined) {
+                navigate(row.ignLine)
+                show(0)
+              } else if (row.offset !== undefined) selectByte(row.offset)
+            },
+          }
+        : undefined
+    const prompt = (
+      <div className="cx-details">
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => layout('compiler')}
+        >
+          {busy ? 'Compiling…' : 'Show compiler passes and Wasm'}
+        </button>
+        <p>
+          Inspect the selected function through lowering, optimization and
+          emission. Open Changes for counter insertion and build comparisons.
+        </p>
       </div>
     )
     const pass = steps[stage] ?? steps[0]
@@ -572,7 +635,13 @@ export function Explorer({
           ))}
         </div>
       ),
-      Passes: (
+      Passes: compiled ? (
+        <CompilerPasses key={compiled.body.name} {...compiled} />
+      ) : (
+        prompt
+      ),
+      Wasm: compiled ? <WasmBody {...compiled} choose={useInteger} /> : prompt,
+      Changes: (
         <>
           <div className="cx-strip">
             <button aria-pressed={!revision} onClick={() => compare(false)}>
@@ -723,7 +792,13 @@ export function Explorer({
       {Object.entries(panels).map(([k, node]) =>
         createPortal(node, slots[k], k),
       )}
-      <output>{status || (busy ? 'Reading trace…' : '')}</output>
+      <output>
+        {busy
+          ? compilerMode.current
+            ? 'Tracing compiler passes…'
+            : 'Reading trace…'
+          : status}
+      </output>
     </div>
   )
 }

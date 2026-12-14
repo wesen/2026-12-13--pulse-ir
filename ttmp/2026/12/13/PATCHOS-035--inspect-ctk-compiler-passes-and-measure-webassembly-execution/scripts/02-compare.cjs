@@ -1,9 +1,13 @@
 // From workbench, pass Playwright as the first argument.
-const {build}=require(require.resolve('esbuild',{paths:[process.cwd()]}))
-const {chromium}=require(process.argv[2])
-const {writeFileSync}=require('node:fs')
-async function main(){
- const js=await build({stdin:{contents:`import {examples,exampleFiles} from './workstation/apps/examples'
+const { build } = require(
+  require.resolve('esbuild', { paths: [process.cwd()] }),
+)
+const { chromium } = require(process.argv[2])
+const { writeFileSync } = require('node:fs')
+async function main() {
+  const js = await build({
+    stdin: {
+      contents: `import {examples,exampleFiles} from './workstation/apps/examples'
 import {PatchSDK} from './workstation/sdk'
 import {componentSource} from './workstation/runtime'
 import {compileComponent} from './workstation/jsx'
@@ -75,17 +79,39 @@ let start=performance.now(),tick=0
 while(!tick)tick=performance.now()-start
 const targetMs=2*tick/0.01
 globalThis.bench={tick,targetMs,results:[build('counter',prog),build('object',decode(compileComponent("function read(row){return row.count+1} publish(read)")))]}
-`,resolveDir:process.cwd()},minify:true,bundle:true,platform:'browser',conditions:['ctk-source'],nodePaths:['node_modules'],write:false})
- const browser=await chromium.launch({channel:'chrome'})
- try{
-   const page=await browser.newPage()
-   page.on('pageerror',e=>console.error(e.stack))
-   await page.addScriptTag({content:js.outputFiles[0].text})
-   const result=await page.evaluate(()=>globalThis.bench)
-   if(!result)throw Error('Missing results')
-   result.browser=browser.version()
-   writeFileSync(__dirname+'/../sources/02-compare.json',JSON.stringify(result,null,2)+'\n')
-   console.log(result.results.map(x=>[x.kind,x.n,x.summary.map(r=>[r.mode,Math.round(r.nsPerCall)])]).map(x=>JSON.stringify(x)))
- }finally{await browser.close()}
+`,
+      resolveDir: process.cwd(),
+    },
+    minify: true,
+    bundle: true,
+    platform: 'browser',
+    conditions: ['ctk-source'],
+    nodePaths: ['node_modules'],
+    write: false,
+  })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  try {
+    const page = await browser.newPage()
+    page.on('pageerror', (e) => console.error(e.stack))
+    await page.addScriptTag({ content: js.outputFiles[0].text })
+    const result = await page.evaluate(() => globalThis.bench)
+    if (!result) throw Error('Missing results')
+    result.browser = browser.version()
+    writeFileSync(
+      __dirname + '/../sources/02-compare.json',
+      JSON.stringify(result, null, 2) + '\n',
+    )
+    console.log(
+      result.results
+        .map((x) => [
+          x.kind,
+          x.n,
+          x.summary.map((r) => [r.mode, Math.round(r.nsPerCall)]),
+        ])
+        .map((x) => JSON.stringify(x)),
+    )
+  } finally {
+    await browser.close()
+  }
 }
 main()

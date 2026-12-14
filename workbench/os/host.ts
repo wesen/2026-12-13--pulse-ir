@@ -17,6 +17,7 @@ export function call(
   },
   input: any,
   signal?: AbortSignal,
+  timeoutMs = policy.timeout,
 ): Promise<any> {
   return new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel()
@@ -36,7 +37,7 @@ export function call(
       close()
       reject(Error('Cancelled or timed out'))
     }
-    const timer = setTimeout(cancel, policy.timeout)
+    const timer = setTimeout(cancel, timeoutMs)
     if (signal?.aborted) return cancel()
     signal?.addEventListener('abort', cancel, { once: true })
     port1.onmessageerror = () => {

@@ -1,4 +1,4 @@
-import type { Context } from '../os/kernel'
+import { policy, type Context } from '../os/kernel'
 import { call, spawn } from '../os/host'
 import { decode, type Executable } from '../bytecode'
 import type { Image, CompilerTrace } from '../ctk-js-wasm/abi'
@@ -12,7 +12,16 @@ export type Prepared = {
 async function compile(wire: Executable, fn?: string) {
   const worker = await spawn('hosted')
   try {
-    return await call(worker, { program: decode(wire), fn })
+    // The compiler runs translation, lowering, optimization and emission
+    // in a single RPC. A cold Inspector already exceeded one RPC timeout.
+    // Allow one existing worker budget per phase, including tracing.
+    const phases = 4
+    return await call(
+      worker,
+      { program: decode(wire), fn },
+      undefined,
+      phases * policy.timeout,
+    )
   } finally {
     worker.terminate()
   }
