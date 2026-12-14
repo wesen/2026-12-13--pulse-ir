@@ -1,0 +1,13 @@
+# Changelog
+
+## 2026-12-13
+
+- Initial workspace created
+
+## 2026-12-13
+
+Reproduced 9 eligible bodies across 690 functions. Preserved the Counter baseline and successful externref and checked arithmetic probes.
+
+## 2026-12-13
+
+Uploaded the implementation guide to reMarkable and preserved the decision to use a reference ABI with typed numeric specializations.
