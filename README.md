@@ -101,6 +101,26 @@ In the [bytecode listing](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javasc
 
 In **Package IR** and captured program bodies, use the same closure links. Line buttons display source inline. Expand **Constant pool** for the literal records, or select **YAML** for the complete envelope.
 
+## Explore a compiler trace
+
+In the locally built workstation, launch **Counter** and click **</>** on its title bar. In **System Inspector → Live UI**, choose **Explore ↗**. Select `onClick#2` and follow its closure link to the updater. Click the add in **ign IR**. **Why?** shows the inputs and uses. **Graph** shows possible control flow. Drag pane tabs or use **Inspect** to restore the default layout.
+
+Choose **Execution → Record**, click **Increment** in Counter, then **Stop** in the inspector. Click a function in **Runtime** to read the counts beside its instructions. **Refresh** takes a snapshot while recording. Timings include instrumentation and nested calls. Async waits are displayed separately. Request numbers open the existing request inspector. You can also explore a process from **Processes** or a paused source location from **Debug**.
+
+In **App Studio**, build a CTK JavaScript project and click **Explore ↗**. **Passes** compares the input with the counter instrumentation pass. Rebuild a change to the same package and select **vs build** to compare revisions by text. **Coding Agent → Explore** rebuilds a proposed draft against the selected original. The existing eval tool can query the compiled draft too.
+
+```js
+const p = await os.apps.open()
+const b = await p.build()
+if (!b.ok) return b.diagnostic
+const t = await p.trace("f0") // Counter updater
+return { changes: t.changes, add: t.lines.find(l => l.text.includes(" = add ")) }
+```
+
+[Intern guide](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/design-doc/01-from-a-click-to-compiler-ir-and-back.md) · [Investigation diary](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/reference/01-implementation-diary.md)
+
+![Counter update and recorded operations](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/sources/screenshots/recording.png)
+
 ## Inspect the desktop applications
 
 All launcher entries are packages. The [desktop applications](workbench/workstation/apps/desktop-apps.ts), including App Studio, System Inspector and IR Studio, run as CTK JavaScript. Art Tools demonstrates declarative View IR and supplies the Cross brush and Pictures pipeline. Open **Files → Documents → Welcome.md**. Select **View source and IR** on the Markdown window, then choose **Bytecode** or **ign IR**. Follow `save` in [Document.jsx](workbench/workstation/apps/Document.jsx) to its file service call. The same module runs Code Editor. React, CodeMirror and Markdown rendering are supplied by the host.

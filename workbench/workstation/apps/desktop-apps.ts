@@ -55,6 +55,7 @@ export const desktopApps = {
   'Coding Agent': `const { app } = PatchSDK
 publish(app("local.coder").title("Coding Agent")
   .window("main", { title:"Coding Agent", width:1140, height:690 })
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["built"]})
   .require("chat", { iface:"agent/1", source:"builtin:agent",
     rights:["limits","signIn","list","open","watch","send","decide","stop","close"] })
   .require("builder", { iface:"builder/1", source:"builtin:builder",
@@ -67,6 +68,7 @@ publish(app("local.coder").title("Coding Agent")
 publish(app("local.inspector").title("System Inspector")
   .window("main",{title:"System Inspector",width:1080,height:680})
   .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle"]})
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["live","profile"]})
   .require("debug",{iface:"debug/1",source:"builtin:debug",rights:["attach","step","resume","pause","detach"]})
   .require("process",{iface:"process/1",source:"builtin:process",rights:["start","stop","restart","revoke","list"]})
   .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
@@ -81,6 +83,7 @@ publish(app("local.ir").title("IR Studio")
   'App Studio': `const { app } = PatchSDK
 publish(app("local.builder").title("App Studio")
   .window("main",{title:"App Studio",width:1020,height:654})
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["built"]})
   .require("builder",{iface:"builder/1",source:"builtin:builder",
     rights:["list","project","build","verify","preview","install","draft"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})

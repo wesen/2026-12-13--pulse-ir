@@ -10,7 +10,9 @@ export function supervision({ windows, active, bundles, release, launch }) {
   const find = (owner) =>
     taskFor(owner) ?? [...active.values()].find((w) => w.api.owner.id === owner)
   registerDebug(find)
-  registerTraces(find)
+  registerTraces((owner, id) =>
+    id === undefined ? find(owner) : active.get(id),
+  )
   let sources: Promise<any> | undefined
   const events = () =>
     broker.events.filter(

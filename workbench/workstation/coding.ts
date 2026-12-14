@@ -10,6 +10,7 @@ const manual = `Run a JS async function body with os, log and console. Await one
 const p = await os.apps.open() selects the one attached project. An optional argument must match its manifest ID. p.files() lists app.js (the outer builder) and named modules. p.file(path).read(), .lines(first,last) inclusive from 1, .grep(/pattern/) return source or numbered matches.
 Chain .edit(uniqueText,replacement), .write(fullText), .map(text=>text), .doc({summary:"..."}) or .doc(({path,source})=>({...})). p.diff() summarizes changed paths. Successful calls share a staged draft within this turn.
 const b = await p.build(); if (!b.ok) return b.diagnostic; return b.preview() requests human review only. After building the current text use const rows = await p.bytecode(); return rows.where(r=>r.text.includes("AddSmi")).list() for CTK-JS instructions with fn, offset and origin.
+After a successful current build, await p.trace(fn, program) inspects a CTK function. Both arguments are optional. Read .functions for names, .stages and .pass for instrumentation, .blocks for the CFG, .lines for ign, inputs, uses and locations, and .changes for the diff against the original build. Return a small selection.
 await os.processes.list() gives the attached app's windows and background owners. const events = await os.inspector.requests(); return events.from("local.counter").where(r=>r.phase==="dispatch").list(). Queries also support .first() and .list(r=>r.text). No message bodies, preview launch, install or live edits.`
 
 export const codingProfile: AgentProfile = {
@@ -114,17 +115,67 @@ async function run({ code }: { code: string }, env: AgentToolContext) {
         ctx.onRequest?.(n)
       },
     },
-    { builder: 'builder', process: 'process', telemetry: 'telemetry' },
+    {
+      trace: 'trace',
+      builder: 'builder',
+      process: 'process',
+      telemetry: 'telemetry',
+    },
   )
 
   async function operation(msg) {
-    if (msg.kind === 'build' || msg.kind === 'bytecode') {
+    if (
+      msg.kind === 'build' ||
+      msg.kind === 'bytecode' ||
+      msg.kind === 'trace'
+    ) {
       validate(msg.project, base)
-      if (msg.kind === 'bytecode') {
+      if (msg.kind !== 'build') {
         check(
           build?.bundle && matches(build.project, msg.project),
           'Build the current draft first',
         )
+        if (msg.kind === 'trace') {
+          check(
+            (msg.fn === undefined || typeof msg.fn === 'string') &&
+              (msg.program === undefined || typeof msg.program === 'string'),
+            'Expected a function and program name',
+          )
+          const r = await call('trace', 'built', {
+            build: build.request,
+            fn: msg.fn,
+            program: msg.program,
+          })
+          current()
+          check(
+            (!msg.fn || msg.fn === r.fn) &&
+              (!msg.program || msg.program === r.program),
+            'Choose a listed program and function',
+          )
+          const snap = r.steps[0].snap
+          return {
+            fn: r.fn,
+            program: r.program,
+            functions: r.functions.map((f) => f.name),
+            stages: r.stages,
+            pass: r.pass.counts,
+            blocks: snap.blocks,
+            lines: snap.lines.map(({ text, loc, ref, lineage }) => ({
+              text,
+              loc,
+              ref,
+              inputs: lineage?.args,
+              uses: lineage?.uses,
+            })),
+            changes: r.revision?.rows
+              .filter((row) => row.kind !== 'same')
+              .map((row) => ({
+                kind: row.kind,
+                before: r.before.lines[row.a]?.text,
+                after: snap.lines[row.b]?.text,
+              })),
+          }
+        }
         return instructions(build.bundle)
       }
       const { bundle, diagnostic } = await call('builder', 'build', msg.project)

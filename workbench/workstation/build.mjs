@@ -29,7 +29,11 @@ await documentPage({
   hosted: 'workstation-slop',
   liveApp: 'workstation-live',
   isolatedFrames: true,
-  styles: ['workstation/style.css', 'workstation/coding.css'],
+  styles: [
+    'workstation/style.css',
+    'workstation/coding.css',
+    'workstation/explorer.css',
+  ],
   resources: { sources: JSON.stringify(modules) },
   workers: {
     model: 'workstation/model-compiler.worker.ts',

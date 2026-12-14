@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Code, PackageData } from 'patchos/ui'
+import { Code, PackageData, Explorer } from 'patchos/ui'
 
 const initial = { profile: 'code', model: '', modelTier: 'default', effort: '' }
 
@@ -213,6 +213,7 @@ export default function CodingAgent({ os }) {
   const [tab, display] = useState('Source')
   const [names, projects] = useState([])
   const [name, choose] = useState('Counter')
+  const [exploring, explore] = useState()
   const [target, attach] = useState(null)
   const [path, file] = useState('app.js')
   const [proposal, propose] = useState(null)
@@ -264,7 +265,7 @@ export default function CodingAgent({ os }) {
       const p = await builder('project', { name: label })
       if (version.current !== revision) return
       attach({ name: label, project: p, revision })
-      const result = await builder('build', p)
+      const result = await builder('build', { ...p, baseline: true })
       if (version.current !== revision) return
       attach({
         name: label,
@@ -272,6 +273,7 @@ export default function CodingAgent({ os }) {
         revision,
         id: result.bundle?.manifest.id,
         bundle: result.bundle,
+        trace: result.trace,
       })
       note(result.diagnostic?.message || '')
     } catch (e) {
@@ -498,6 +500,10 @@ export default function CodingAgent({ os }) {
           display('Diff')
           return
         }
+        if (action === 'Explore') {
+          explore(result.trace)
+          return
+        }
         const install = action === 'Install'
         const reply = await builder(install ? 'install' : 'preview', {
           bundle: result.bundle,
@@ -521,6 +527,10 @@ export default function CodingAgent({ os }) {
     write(text)
     composer.current?.focus()
   }
+  if (exploring)
+    return (
+      <Explorer os={os} build={exploring} onClose={() => explore(undefined)} />
+    )
   const status = !limits
     ? 'Connecting'
     : !live
@@ -828,6 +838,16 @@ export default function CodingAgent({ os }) {
         <aside className="ca-project">
           <div className="ca-head ca-between">
             <strong>Project</strong>
+            {target?.trace && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  changed ? handoff('Explore') : explore(target.trace)
+                }
+              >
+                Explore ↗
+              </button>
+            )}
             <select
               aria-label="Selected project"
               disabled={busy}

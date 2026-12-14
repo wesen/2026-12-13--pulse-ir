@@ -79,6 +79,8 @@ function start(run) {
           },
         }
       },
+      trace: (fn?: string, program?: string) =>
+        ask('trace', { fn, program, project: snapshot() }),
       bytecode: async () =>
         query(await ask('bytecode', { project: snapshot() })),
     }

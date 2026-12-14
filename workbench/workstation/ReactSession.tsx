@@ -1,3 +1,4 @@
+import { Explorer } from './Explorer'
 import { profileSession } from './profiling'
 import { debuggerFor } from './debug'
 import React from 'react'
@@ -121,6 +122,7 @@ export function startProgram({
         react: { ...React, default: React },
         'patchos/ui': {
           Code,
+          Explorer,
           Listing,
           Graph,
           linkedRows,

@@ -11,3 +11,7 @@ Verified a CTK probe and delivered the intern guide to reMarkable.
 ## 2026-12-13
 
 Implemented CTK stage capture, isolated build receipts and an opt-in live recorder. Typecheck and package checks passed.
+
+## 2026-12-13
+
+Integrated the shared dock, service and debugger links, and the eval query. Verified the standalone build, type checks, workstation gate and three Chrome flows.

@@ -62,7 +62,7 @@ export function builtTrace(query, ctx: Context) {
 
 export function registerTraces(find) {
   const recordings = new Map<
-    number,
+    ReturnType<typeof import('./profiling').profileSession>,
     { client: number; grant?: number; stop: () => void }
   >()
   const revoke = broker.onRevoke
@@ -70,10 +70,13 @@ export function registerTraces(find) {
     revoke(g)
     for (const r of recordings.values()) if (r.grant === g.id) r.stop()
   }
-  function target(owner, ctx) {
-    const t = find(owner)
+  function target(owner, ctx, windowId) {
+    const t = find(owner, windowId)
     check(
-      t?.session?.profile && t.api.owner.live && owner !== ctx.owner.id,
+      t?.session?.profile &&
+        t.api.owner.id === owner &&
+        t.api.owner.live &&
+        owner !== ctx.owner.id,
       'Choose another running CTK program',
     )
     return t
@@ -81,7 +84,7 @@ export function registerTraces(find) {
   service('trace', {
     built: (query, c) => structuredClone(builtTrace(query, c)),
     live: (query, c) => {
-      const { app, session } = target(query.owner, c)
+      const { app, session } = target(query.owner, c, query.windowId)
       const { executable, profile } = session
       const trace = inspectFunction(executable.wire, profile.original, query)
       return structuredClone({
@@ -94,26 +97,29 @@ export function registerTraces(find) {
         profile: profile.read(trace.fn),
       })
     },
-    profile: ({ owner, start }, c) => {
-      const { profile } = target(owner, c).session
-      const current = recordings.get(owner)
+    profile: ({ owner, start, windowId }, c) => {
+      const { profile } = target(owner, c, windowId).session
+      const current = recordings.get(profile)
       check(
         !current || current.client === c.owner.id,
         'Another inspector is recording',
       )
       if (start === true && !current) {
-        function stop() {
-          profile.stop()
-          recordings.delete(owner)
-          dispose.get(c.owner.id)?.delete(stop)
-          dispose.get(owner)?.delete(stop)
+        function release() {
+          recordings.delete(profile)
+          dispose.get(c.owner.id)?.delete(profile.stop)
+          dispose.get(owner)?.delete(profile.stop)
         }
-        profile.start()
-        recordings.set(owner, { client: c.owner.id, grant: c.grantId, stop })
-        dispose.get(c.owner.id)!.add(stop)
-        dispose.get(owner)!.add(stop)
+        profile.start(release)
+        recordings.set(profile, {
+          client: c.owner.id,
+          grant: c.grantId,
+          stop: profile.stop,
+        })
+        dispose.get(c.owner.id)!.add(profile.stop)
+        dispose.get(owner)!.add(profile.stop)
       } else if (start === false) current?.stop()
-      return { active: recordings.has(owner) }
+      return { active: recordings.has(profile) }
     },
   })
   expose('trace')

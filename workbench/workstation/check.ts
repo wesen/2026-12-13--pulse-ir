@@ -1,3 +1,6 @@
+import { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { profileSession } from './profiling'
+import { translateBuild } from './trace'
 import { inspectFunction } from './trace'
 import { builtTrace, rememberBuild } from './trace-service'
 import { analyze } from './analysis'
@@ -64,6 +67,55 @@ registerNavigation(
   () => {},
   () => {},
 )
+// Reuse a live closure across profile start and stop. The unselected arm
+// and another instance of the same code must keep zero hits.
+{
+  const wire = compileComponent(
+    'function choose(n){return n ? n + 1 : n - 1} publish(choose)',
+  )
+  function launch() {
+    let handler
+    const runtime = new HostRuntime(translateBuild(wire), {
+      publish(f) {
+        handler = f
+      },
+    })
+    const profile = profileSession(runtime)
+    runtime.main()
+    return {
+      run: handler as unknown as (n: number) => number,
+      profile,
+      runtime,
+    }
+  }
+  const a = launch(),
+    b = launch()
+  let released = false
+  a.profile.start(() => (released = true))
+  assert(b.run(0) === -1 && a.run(1) === 2, 'Conditional result changed')
+  const trace = inspectFunction(wire, a.profile.original, { fn: 'choose' })
+  const sites = a.profile.read('choose').sites!
+  const hit = (operation: string) =>
+    sites[
+      trace.sites.find((s) =>
+        trace.steps[0].snap.lines[s.line].text.includes(
+          ' = ' + operation + ' ',
+        ),
+      )!.index
+    ]
+  assert(
+    hit('add') === 1 && hit('sub') === 0 && !b.profile.read('choose').sites,
+    'Branch or session counters mixed',
+  )
+  a.profile.stop()
+  assert(
+    released &&
+      a.runtime.module === a.profile.original &&
+      a.run(0) === -1 &&
+      hit('sub') === 0,
+    'Failed to detach recorder',
+  )
+}
 for (const [name, code] of Object.entries(examples)) {
   let bundle
   new Function('PatchSDK', 'publish', 'files', code)(

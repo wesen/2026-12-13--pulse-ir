@@ -8,9 +8,19 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://workbench/workstation/Explorer.tsx
+      Note: Dock, selection and navigation
+    - Path: repo://workbench/workstation/coding.ts
+      Note: Agent query boundary
+    - Path: repo://workbench/workstation/profiling.ts
+      Note: Per-session counters and event records
+    - Path: repo://workbench/workstation/trace-service.ts
+      Note: Trace lookup and teardown
+    - Path: repo://workbench/workstation/trace.ts
+      Note: CTK transformation and trace projection
 ExternalSources: []
-Summary: "Investigation notes for the CTK developer tools integration."
+Summary: Investigation notes for the CTK developer tools integration.
 LastUpdated: 2026-12-13T19:32:30.170127199-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -133,3 +143,57 @@ Start at `rememberBuild`, `builtTrace` and `registerTraces`. Follow `instrument`
 ### Technical details
 
 The recorder binds its counters through a weak map keyed by the interpreter. An extra hit doubles the charged work per original interpreter operation. The private clone runs with exactly double the original fuel. The event history uses the existing byte and count budgets.
+
+## Step 3. Connect the dock, agent and recording controls
+
+I mounted CTK panes in the existing developer tools. The first real desktop test exposed an interaction between the layout rules of the workbench and those of the PatchOS desktop. The second exposed an ambiguous source line in Inventory. Both were visible in Chrome.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Integrate the workbench into the tools that compile and run PatchOS applications.
+
+**Inferred user intent** Make it possible to explain a running application from source through interpreter activity, then publish reproducible technical guidance.
+
+**Commit (code)** `90db95c` implemented the trace service. The explorer and host integration are in this checkpoint.
+
+### What I did
+
+Exposed `Explorer` in `patchos/ui` and added rights to Studio, Inspector and Coding Agent. Linked the process list, Live UI, request view and debugger. Added `p.trace` behind the existing eval worker and granted the coding app built traces only.
+
+### Why
+
+CTK already supplies docking, graph layout, highlighting, pass comparison and lineage. The shared React component coordinates one selection. Each client sends a receipt or process and optional window ID.
+
+### What worked
+
+The Counter test followed the closure and a graph node, displayed uses, selected an inserted probe and confirmed a count on the add. The agent worker built a +3 draft. Both its query and the visible comparison showed `smi 1` removed and `smi 3` added. The service test jumped from a call to request 40 and back, then entered the debugger at Pictures.js line 9.
+
+### What didn't work
+
+`node scripts/02-explorer.cjs <playwright>` from the ticket (script path shown relative to the ticket, run from repository root) reported `locator.click: Timeout 6000ms exceeded` and `<div class="cx-strip">…</div> intercepts pointer events`. The screenshot showed a nearly empty dock. Desktop `.row` centering and wrapping affected CTK splits. Scoped stretching and no wrapping to the dock. `node scripts/03-agent.cjs <playwright>` later reported `page.waitForFunction: Timeout 6000ms exceeded` with Inventory still at L16 offset 64. The outer function created the closure there. Selecting its declaration now chooses the named body.
+
+### What I learned
+
+An offset can be absent from the IR even on an executing path. Counter has `Ldar a0` at zero, but reading the parameter requires no independent SSA instruction. The UI now says so.
+
+### What was tricky to build
+
+The dock registers document listeners and has no disposal method. Reuse one physical dock with new portal destinations. A second tool dismisses the previous explorer. The inspector stops sampling telemetry while the explorer is open and refreshes on return.
+
+### What warrants a second pair of eyes
+
+Review cleanup when closing one window of a multi-window owner. The recorder is indexed by the session and removes itself on stop, target closure, inspector exit and revocation. Keep working state out of the package.
+
+### What should be done in the future
+
+Use the browser scripts for changes to CTK formatting, React dispatch or debugger checkpoints. The traces describe interpreted execution only.
+
+### Code review instructions
+
+Read `Explorer.tsx` from `mountDock` and `read` through the selection join. Compare `coding.worker.ts` with the checks in `coding.ts`. Review the build and live rights in `apps/desktop-apps.ts`.
+
+### Technical details
+
+One Counter click executed 8 handler operations, 5 updater operations and 99 component operations. Picture Summary entered its async function twice for a single logical request. Screenshots show [the callback graph](../sources/screenshots/graph.png), [the actual insertions](../sources/screenshots/pass.png), [recording](../sources/screenshots/recording.png), [draft change](../sources/screenshots/draft.png), [Studio](../sources/screenshots/studio.png), [IPC](../sources/screenshots/service.png) and [the pause](../sources/screenshots/paused.png).

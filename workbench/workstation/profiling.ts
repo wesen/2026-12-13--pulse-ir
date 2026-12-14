@@ -50,7 +50,7 @@ export function profileSession(runtime: HostRuntime) {
     return result
   }
 
-  function start() {
+  function start(dispose: () => void) {
     const copy = original.clone()
     const next = new Map<string, Sample>()
     for (const fn of copy.fns) {
@@ -87,12 +87,16 @@ export function profileSession(runtime: HostRuntime) {
     events = []
     bytes = 2
     started = performance.now()
+    release = dispose
     active = true
     runtime.fuel = fuel * 2 // Each charged operation now has one charged probe.
     runtime.module = copy
   }
 
+  let release: (() => void) | undefined
   function stop() {
+    release?.()
+    release = undefined
     active = false
     observers.delete(runtime)
     runtime.module = original
