@@ -293,3 +293,59 @@ Run `pnpm build` and `pnpm workstation` from workbench. From the repository root
 ### Technical details
 
 Snapshot 1 of the system app contains the page, actor and manifest. The standalone HTML measured 2,136,714 bytes. The instance has no reported manifest errors. Cloud deployments are unchanged.
+
+## Step 6. Consolidate live deployment on the tailnet
+
+The live deployment moved to the existing Slop service on f. The existing static cloud deployment is independent. This entry records the application-facing consequences of the operational change.
+
+### Prompt Context
+
+**User prompt (verbatim)** — “ok, remov slop-local and slop.localhost and all that, let's point those towards slop-f.service as well, so that we consolidate everything onto one. Which apps would need mgiration as well?”
+
+**Assistant interpretation** — Consolidate the system Slop deployments and keep old bookmarks useful.
+
+**Inferred user intent** — Maintain one server for the browser applications and preserve user data.
+
+**Commit (code)** — Deployment and documentation follow-up to `5430ba0`. Service configuration lives outside this repository.
+
+### What I did
+
+- Compared the two inventories. Preserved the existing matching application and transferred the remaining app and instance pairs through Slop's folder export and import after authorization.
+- Verified app files, store data and schema objects. Moved separately authorized private agent history using SQLite backup with an ownership remap. Preserved the original data directory.
+- Retired the loopback Slop instance and pointed the local CLI alias and browser bookmarks to f. Updated both READMEs.
+
+### Why
+
+One account, one set of mounts and one budget policy are easier to manage. Separate application stores still allow a code push without replacing an instance.
+
+### What worked
+
+The application status checks reported no broken manifests. Chrome followed the previous bookmarks, compiled Counter in the guest desktop, loaded Pulse and enforced sign-in on the private mount. The CLI alias resolved the same server as f. Database integrity checks and source-to-copy comparisons passed.
+
+### What didn't work
+
+The first transfer was blocked by automatic review until the user explicitly approved the store data transfer. Folder export excludes conversation history. Stopping the backend also stopped the dependent HTTPS proxy. Starting the proxy restored service. Removing the saved login after retiring the server cleared the local CLI record but could not revoke the archived delegate.
+
+### What I learned
+
+Moving an application to a different origin also changes its browser storage. Server-side store copies do not migrate local IndexedDB workspaces.
+
+### What was tricky to build
+
+Verify the instance label and owner mapping before exposing a migrated conversation. Reordered schema definitions required comparison by object name. The content matched.
+
+### What warrants a second pair of eyes
+
+App policy and server spending policy differ. The destination keeps its existing admin-only model budget. The browser verification did not spend provider tokens.
+
+### What should be done in the future
+
+Use the explicit `f` remote for the live application. Keep disposable development data separate.
+
+### Code review instructions
+
+Check `slop --server f app status patchos` and the [tailnet deployment](https://apps.slop.f.scapegoat.dev/patchos). The CLI resolves the application through its instance. Browser redirects only handle navigation.
+
+### Technical details
+
+Port 18300 is a loopback HTTP redirect listener. The single persistent Slop backend is behind the existing tailnet HTTPS proxy. No change to the system HTTPS binding was needed.

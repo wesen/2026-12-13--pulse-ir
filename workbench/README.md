@@ -2,7 +2,7 @@
 
 For the programmable desktop and its three builds, start at the [project overview](../README.md) and [roadmap](../ROADMAP.md).
 
-[Open on Slop](https://apps.slop.yolo.scapegoat.dev/pulse) or [use the local server](http://apps.localhost:18300/pulse). Guests can edit, compile and listen. For the offline version open `dist/pulse.html` directly in Chrome after building.
+[Open on Slop](https://apps.slop.yolo.scapegoat.dev/pulse) or [use the tailnet server](https://apps.slop.f.scapegoat.dev/pulse). Guests can edit, compile and listen. For the offline version open `dist/pulse.html` directly in Chrome after building.
 
 ## Try a feedback loop
 

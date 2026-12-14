@@ -48,17 +48,19 @@ On a local Slop development server with `--llm fake`, plain text produces an ech
 /tool eval {"code":"const p = await os.apps.open('local.counter'); p.file('app.js').edit('n + 1','n + 2'); const build = await p.build(); return build.preview()"}
 ```
 
-### Update the local live deployment
+### Update the live deployment on f
 
-Open [PatchOS on the system Slop server](http://apps.localhost:18300/patchos). Guests can browse and compile. Sign in to use member features. The local instance `patchos` owns project data and conversations. Its code comes from the `patchos-live` app store. To update only that code, run these commands from `workbench/`.
+Open [PatchOS on the tailnet](https://apps.slop.f.scapegoat.dev/patchos). Guests can browse and compile. Members can save projects. Model calls currently require an admin account. The `patchos` instance owns project data and identifies the app in conversation history. Its code comes from the `patchos-live` app store. To update only that code, run these commands from `workbench/`.
 
 ```sh
 pnpm workstation
-slop --server http://slop.localhost:18300 push dist/workstation-live --store patchos-live
-slop --server http://slop.localhost:18300 app status patchos
+slop --server f push dist/workstation-live --store patchos-live
+slop --server f app status patchos
 ```
 
-The live manifest requests `sample` and `agent`. The app allows member model access under the server’s existing budgets. Check `slop help llm-access` for policy details. The fake-provider scripts in the tickets use a separate disposable server on port 18328. Run them only against that test fixture.
+The live manifest requests `sample` and `agent`. The app policy and the server's spending policy must both permit a call. Check `slop help llm-access` for details. The fake-provider scripts in the tickets use a separate disposable server on port 18328. Run them only against that test fixture.
+
+Old localhost bookmarks redirect to HTTPS. The new browser origin has separate local storage. To move browser-only files and installed packages use **Settings → Export workspace** in the original open desktop and import the archive on the destination.
 
 ### Call the host from another package
 

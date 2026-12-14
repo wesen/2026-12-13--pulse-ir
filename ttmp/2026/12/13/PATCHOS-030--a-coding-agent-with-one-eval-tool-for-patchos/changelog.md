@@ -19,3 +19,7 @@ Validated the guide and delivered PATCHOS-030 Coding Agent and the JavaScript Ev
 ## 2026-12-13
 
 44e70c9 and 5430ba0 update CTK, fix shared bytecode layout and publish the live app on the system Slop server. See diary step 5.
+
+## 2026-12-13
+
+Moved the live server to f, retained app and instance separation and verified the browser redirect. See diary step 6.
