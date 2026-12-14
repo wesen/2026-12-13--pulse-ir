@@ -196,3 +196,57 @@ The standalone HTML is 2,581,010 bytes. The SHA-256 of the Chrome download and P
 ### Publication record
 
 The application evidence is committed at `d4d714f`. The full article [project report](02-project-report.md) and its illustrations were added to the vault under `Projects/2026/12/13/PROJECT REPORT - PATCHOS-035 - Tracing a React updater through CTK passes to WebAssembly.md`. Git accepted the scoped push to main. The published commit is `4d054b5`. I checked the tree for the article and every linked illustration.
+
+## Step 4. Publish to the local Slop server
+
+### Prompt Context
+
+**User prompt (verbatim)**
+
+> publish to slop local
+
+**Assistant interpretation** Update the existing PatchOS code on the consolidated f server.
+
+**Inferred user intent** Try the compiled desktop through the usual guest URL with the current instance data intact.
+
+**Commit (code)** d4d714f
+
+### What I did
+
+Verified that the live HTML matched the standalone artifact with only the existing live connection policy substitution. Ran `slop --server f push workbench/dist/workstation-live --store patchos-live` and `slop --server f app status patchos`.
+
+### Why
+
+The live distribution includes the actor and the manifest for the installed application. Publishing code to its existing store leaves the workspace instance in place.
+
+### What worked
+
+The CLI reported three files, zero removals and revision 10. The live manifest reported the actor and both agent and sample capabilities. A fresh guest session incremented Counter to one, clicked i32.add and selected the matching ign addition. The UI verified the prepared bytes and showed 5 functions, 31 imports, 234.6 ms preparation, one checked integer entry and zero bailouts. Service Lab simulated three calls in the order mix, render, export.
+
+### What didn't work
+
+No errors in the deployment or the guest browser check.
+
+### What I learned
+
+The embedded application can execute and inspect the compiled module with the live page policy.
+
+### What was tricky to build
+
+The test addresses the application inside the first frame, following the previous deployment fixture.
+
+### What warrants a second pair of eyes
+
+The guest check covers the compiled workstation. It does not exercise signed-in model access.
+
+### What should be done in the future
+
+Reuse this check after the next local release.
+
+### Code review instructions
+
+Run `node ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts/07-local.cjs /path/to/playwright` from the repository root. Compare the [live Inspector capture](../sources/screenshots/live-local.png).
+
+### Technical details
+
+The [local application](https://apps.slop.f.scapegoat.dev/patchos) uses the patchos instance and the patchos-live code store on main. No grant or budget changes were requested or made.
