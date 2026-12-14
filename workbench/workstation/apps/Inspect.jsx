@@ -73,7 +73,7 @@ function Processes({ snapshot, ctx, refresh, explore }) {
                   <br />
                   <small>service:{m.service.name}</small>
                 </td>
-                <td>CTK · background</td>
+                <td>{bg.engine} · service</td>
                 <td>
                   {bg
                     ? bg.pending + ' pending · ' + bg.calls + ' calls'
@@ -129,7 +129,7 @@ function Processes({ snapshot, ctx, refresh, explore }) {
                       .join(', ')}
                   </small>
                 </td>
-                <td>{rows[0].realm}</td>
+                <td>{rows[0].engine || rows[0].realm}</td>
                 <td>
                   {voice?.live ? '● Playing · ' : ''}
                   {rows[0].subscriptions}{' '}

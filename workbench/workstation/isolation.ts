@@ -16,10 +16,10 @@ addEventListener("message", e => {
     port.postMessage({ ready: true })
   } catch (error) { port.postMessage({ error: String(error) }) }
 }, { once: true })`
-const frameSource =
+const frameSource = (name: string) =>
   'data:text/html,' +
   encodeURIComponent(
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data:; worker-src blob:; connect-src 'none'"><script src="data:text/javascript,${encodeURIComponent(bootstrap)}"></script>`,
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data:${name === 'policy' ? " 'wasm-unsafe-eval'" : ''}; worker-src blob:; connect-src 'none'"><script src="data:text/javascript,${encodeURIComponent(bootstrap)}"></script>`,
   )
 
 class Channel extends EventTarget {
@@ -82,7 +82,7 @@ export async function isolatedWorker(
     frame.hidden = true
     frame.sandbox.add('allow-scripts')
     frame.onload = () => frame.contentWindow?.postMessage(script, '*', [port2])
-    frame.src = frameSource
+    frame.src = frameSource(name)
     document.body.append(frame)
   })
 }

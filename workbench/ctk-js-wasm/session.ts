@@ -87,6 +87,9 @@ export function linkHosted(
   // Every session owns its translated module. This one boundary is used by
   // both HostRuntime.newClosure and the activation driver after await/yield.
   module.run = (name, args = []) => {
+    // A settled promise can resume an abandoned activation after teardown.
+    // Complete that slice without running any more application code.
+    if (!live && runtime.currentAsync()) return undefined
     if (!live) throw new TkError('Closed Wasm session')
     const entry = entries.get(name)!
     const saved = current,

@@ -11,6 +11,10 @@ for (const base of paths) {
   }
 }
 for (const file of [
+  'ctk-js-wasm/abi.ts',
+  'ctk-js-wasm/compile.ts',
+  'ctk-js-wasm/session.ts',
+  'ctk-js-wasm/worker.ts',
   'os/kernel.ts',
   'os/compile.ts',
   'audio.ts',
@@ -37,6 +41,7 @@ await documentPage({
   ],
   resources: { sources: JSON.stringify(modules) },
   workers: {
+    hosted: 'ctk-js-wasm/worker.ts',
     model: 'workstation/model-compiler.worker.ts',
     builder: 'workstation/author.worker.ts',
     policy: 'workstation/policy.worker.ts',

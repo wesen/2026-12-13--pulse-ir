@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { capture } from './capture'
 import { registerSlop } from './slop'
 import { registerAgent } from './agent'
@@ -104,6 +105,7 @@ function windows() {
       realm: w.renderer === 'view/1' ? 'Worker' : 'Host',
       subscriptions: streamCount(w.api.owner.id),
       renderer: w.renderer,
+      engine: w.session?.engine,
       calls: w.session?.count?.(),
       debug: w.app.bundle.manifest.debug === true,
       asyncRevision: w.session?.version?.(),
@@ -130,10 +132,8 @@ registerWorkspace({
   async restart(theme) {
     remember(theme)
     stopAll()
-    for (const x of active.values()) x.api.close()
+    for (const id of active.keys()) await release(id, true)
     if (durable()) return location.reload()
-    for (const id of active.keys()) dispatch('remove', id)
-    active.clear()
     bundles.clear()
     await loadPackages()
     if (store.getState().theme !== theme) dispatch('theme')
@@ -228,13 +228,14 @@ async function release(id, force = false) {
   if (!entry || (!force && entry.ctx.canClose?.() === false)) return
   if (!force && entry.ctx.discard) await entry.ctx.discard()
   if (!active.has(id)) return
+  // React can run guest effect disposers during unmount.
+  flushSync(() => dispatch('remove', id))
   entry.session?.close()
   if (entry.event) broker.revoke(entry.event)
   active.delete(id)
-  dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
 }
-function allocate(app, input, directory) {
+function allocate(app, input, directory, ready) {
   const bundle = app.bundle,
     m = bundle?.manifest
   const api = connect(m.id, m.requires)
@@ -250,7 +251,7 @@ function allocate(app, input, directory) {
       throw e
     }
   }
-  if (m.service) return startService(app, api, directory)
+  if (m.service) return startService(app, api, directory, ready)
   return {
     app,
     api,
@@ -529,6 +530,7 @@ function Window({ w, z }) {
     <section
       className="window"
       aria-label={w.title}
+      data-engine={session?.engine}
       style={{
         display: w.hidden ? 'none' : 'flex',
         zIndex: z + 1,
@@ -548,6 +550,18 @@ function Window({ w, z }) {
         <span className="dot" />
         <strong>{w.title}</strong>
         <small>#{w.id}</small>
+        {session?.engine && (
+          <small
+            title={
+              session.engine +
+              ' · ' +
+              session.wasm.image.bytes.length +
+              ' bytes'
+            }
+          >
+            Wasm
+          </small>
+        )}
         <i />
         {
           <button

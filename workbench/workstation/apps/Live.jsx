@@ -46,7 +46,7 @@ export function Live({ ctx, windows, input, trace, explore }) {
             #{w.id} {w.title}
             <br />
             <small>
-              {w.renderer}{' '}
+              {w.engine || w.renderer}{' '}
               {w.calls
                 ? '· ' + w.calls + ' calls'
                 : w.revision
@@ -255,7 +255,12 @@ function ComponentProgram({ data, source, trace, explore }) {
               <tr>
                 <th>Function</th>
                 <th>ign operations</th>
-                <th>Calls</th>
+                <th title="Includes resumes">Entries</th>
+                <th title="Dynamic ign sites executed">Metered</th>
+                <th title="Successful integer calls">i32</th>
+                <th title="Traps resumed in the general Wasm export">
+                  Bailouts
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -276,6 +281,9 @@ function ComponentProgram({ data, source, trace, explore }) {
                     <td>
                       <b>{fn.calls}</b>
                     </td>
+                    <td>{fn.operations}</td>
+                    <td>{fn.integer}</td>
+                    <td>{fn.bailouts}</td>
                   </tr>
                 ))}
             </tbody>
@@ -309,8 +317,9 @@ function ComponentProgram({ data, source, trace, explore }) {
         />
       )}
       <output>
-        #{data.id} · {data.app} · CTK HostRuntime · {data.calls.length}{' '}
-        functions · {data.calls.reduce((n, f) => n + f.calls, 0)} calls
+        #{data.id} · {data.app} · Wasm · {data.wasm.bytes} B · prepared in{' '}
+        {data.wasm.compileMs.toFixed(1)} ms · {data.calls.length} functions ·{' '}
+        {data.calls.reduce((n, f) => n + f.calls, 0)} entries
       </output>
     </>
   )

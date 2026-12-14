@@ -61,6 +61,9 @@ function Plan({ preview }) {
           <h3>
             {p.order.length} dispatches · {p.everyMs} ms apart
           </h3>
+          <small>
+            Wasm · {p.wasm.bytes} B · {p.wasm.calls} selector calls
+          </small>
           {p.order.map((task, i) => (
             <div className="sl-task" key={task}>
               <em>{i + 1}</em>

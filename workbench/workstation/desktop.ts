@@ -1,4 +1,5 @@
 import { broker, service, expose } from './runtime'
+import { prepareWasm } from './wasm'
 import { startProgram } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
@@ -46,7 +47,20 @@ export function desktop({
         : resolve(appId)
       check(app, 'Application unavailable')
       check(app.generation === generation, 'Package changed. Launch it again.')
-      const proc = allocate(app, input, directory)
+      const service = app.bundle.manifest.service
+      const ready = service
+        ? await prepareWasm(
+            app.bundle.programs.find((p) => p.name === service.program).wire,
+            c,
+          )
+        : undefined
+      c.signal.throwIfAborted()
+      if (service && !preview)
+        check(
+          resolve(appId)?.bundle === app.bundle,
+          'Package changed. Launch it again.',
+        )
+      const proc = allocate(app, input, directory, ready)
       const owner = proc.api.owner.id
       pending.set(owner, proc)
       const ids: number[] = []
@@ -149,8 +163,11 @@ export function desktop({
           JSON.stringify(executable) === JSON.stringify(bound),
           'Executable differs from bound window',
         )
+        const ready = await prepareWasm(bound.wire, c)
+        check(entry(id) === w && !w.session, 'Invalid mount')
         w.session = startProgram({
-          executable,
+          ready,
+          executable: bound,
           bundle,
           input: w.ctx.input,
           directory: w.ctx.directory,

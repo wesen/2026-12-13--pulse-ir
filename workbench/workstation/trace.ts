@@ -15,15 +15,13 @@ import {
 type Module = HostRuntime['module']
 type Fn = Module['fns'][number]
 
-// One operation definition per dialect. Its state belongs to the interpreter.
-export const observers = new WeakMap<HostRuntime, (site: number) => void>()
+// Project metered Wasm sites onto a disposable copy for the explorer.
 export function instrument(fn: Fn) {
   if (!fn.ir.ops.has('patch_hit'))
     fn.ir.op('patch_hit', {
       attrs: { site: 'int' },
       result: false,
       effect: 'write',
-      eval: (_, { site }, runtime) => observers.get(runtime)?.(site),
     })
   let index = 0
   const sites: { index: number; line: number; offset?: number }[] = []
@@ -31,7 +29,7 @@ export function instrument(fn: Fn) {
   for (const block of fn.blocks) {
     line++ // block label
     for (const v of [...block.values()]) {
-      if (!['arg', 'phi'].includes(v.kind)) {
+      if (v.kind !== 'arg') {
         const offset = v.loc?.where.match(/@(\d+)$/)?.[1]
         sites.push({
           index,

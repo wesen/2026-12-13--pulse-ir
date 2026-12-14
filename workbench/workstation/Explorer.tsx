@@ -590,8 +590,8 @@ export function Explorer({
           </div>
           {!revision && (
             <small className="cx-note">
-              JS → bytecode → ign · interpreted. This trace begins at ign and
-              adds profiling counters to a copy.
+              JS → bytecode → ign → Mid → Wasm. Recording maps executed sites to
+              ign and uses the general Wasm export.
             </small>
           )}
           {!revision &&

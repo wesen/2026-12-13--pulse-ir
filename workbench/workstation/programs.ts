@@ -12,6 +12,7 @@ import {
   verifyScoreIndices,
 } from './runtime'
 import { contract, type Example, type Slider } from './contracts'
+import { prepareWasm } from './wasm'
 import { inspectFunction, translateBuild } from './trace'
 import { isolatedWorker } from './isolation'
 import { score } from './sdk'
@@ -330,7 +331,7 @@ async function javascript(source, c: Context) {
     wire.functions.some((f) => f.id === 'select'),
     'Declare function select(queue, params)',
   )
-  translateBuild(wire)
+  await prepareWasm(wire, c)
   return { name: 'policy', dialect: 'ctk-js/1', wire }
 }
 const tasks = [
@@ -446,12 +447,17 @@ register({
     integer(everyMs, 1, Math.floor((policy.seconds * 1000) / tasks.length))
     const ids = new Set(tasks.map((x) => x.id))
     check(ids.size === tasks.length, 'Use distinct task IDs')
-    const order = await worker('policy', { wire: ir.wire, tasks, params }, c)
+    const { image } = await prepareWasm(ir.wire, c)
+    const { order, wasm } = await worker(
+      'policy',
+      { wire: ir.wire, image, tasks, params },
+      c,
+    )
     check(
       Array.isArray(order) && order.every((id) => ids.delete(id)) && !ids.size,
       'Expected a permutation of task IDs',
     )
-    return { order, everyMs }
+    return { order, everyMs, wasm }
   },
   methods: {
     scheduled: stream('scheduler', 'scheduled', (owner, notify) => {

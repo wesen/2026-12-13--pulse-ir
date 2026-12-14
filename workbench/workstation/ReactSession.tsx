@@ -1,3 +1,5 @@
+import { linkHosted } from '../ctk-js-wasm/session'
+import type { Prepared } from './wasm'
 import { serviceClient } from './service-client'
 import { Explorer } from './Explorer'
 import { profileSession } from './profiling'
@@ -45,6 +47,7 @@ export type ActivationEvent = Activity & {
 // This is trusted code in the desktop's React realm. The host globals do
 // not sandbox JavaScript. No package receives the broker or a grant object.
 export function startProgram({
+  ready,
   executable,
   bundle,
   input,
@@ -155,7 +158,9 @@ export function startProgram({
   }
   const { module } = runtime
   runtime.fuel = policy.work
-  const profile = profileSession(runtime)
+  const { image, code, compileMs }: Prepared = ready
+  const wasm = linkHosted(runtime, image, code)
+  const profile = profileSession(runtime, wasm)
 
   const controller = new AbortController()
   const { signal } = controller
@@ -249,6 +254,7 @@ export function startProgram({
     history.length = 0
     controller.abort()
     for (const stop of subscriptions) stop()
+    wasm.close()
     api.cleanup.delete(close)
   }
 
@@ -390,6 +396,8 @@ export function startProgram({
   let ir
   return {
     element,
+    engine: 'WebAssembly',
+    wasm,
     profile,
     executable,
     activity: () => history.slice(),
@@ -408,7 +416,8 @@ export function startProgram({
     },
     close,
     version: () => sequence,
-    count: () => Array.from(runtime.calls.values()).reduce((a, b) => a + b, 0),
+    count: () =>
+      Array.from(wasm.stats.values()).reduce((a, b) => a + b.calls, 0),
     inspect() {
       ir ??= {
         format: 'ctk-ign/1',
@@ -434,10 +443,17 @@ export function startProgram({
       }
       return {
         ign: ir,
+        wasm: {
+          bytes: image.bytes.length,
+          imports: image.imports,
+          functions: image.functions,
+          integers: image.integers,
+          compileMs,
+        },
         activations: history.slice(),
         calls: module.fns.map((fn) => ({
           name: fn.name,
-          calls: runtime.calls.get(fn.name) ?? 0,
+          ...wasm.stats.get(fn.name)!,
           instructions: fn.size,
         })),
       }

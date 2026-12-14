@@ -18,8 +18,16 @@ for (const [file, m] of Object.entries(output.metafile.inputs))
       )
   }
 await build({
-  entryPoints: ['workstation/check.ts'],
-  platform: 'node',
+  stdin: {
+    contents: `
+    import {compileHosted} from './ctk-js-wasm/compile'
+    import {checkExamples} from './workstation/check'
+    checkExamples(compileHosted)
+  `,
+    resolveDir: process.cwd(),
+  },
+  platform: 'browser',
+  format: 'cjs',
   nodePaths: ['node_modules'],
   bundle: true,
   outfile: 'workstation/dist/check.cjs',

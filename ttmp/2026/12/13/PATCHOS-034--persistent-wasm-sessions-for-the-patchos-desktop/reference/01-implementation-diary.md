@@ -84,3 +84,57 @@ From workbench run `node ../ttmp/2026/12/13/PATCHOS-034--persistent-wasm-session
 ### Technical details
 
 Single-file HTML, existing isolated workers, React flushSync and decoded CTK program structures.
+
+## Step 2. Link each verified package and keep the same executor during recording
+
+The desktop now activates compiled functions in windows, service methods and simulations. The program wire format and broker permissions stay in place.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Compile the JavaScript used by PatchOS applications to WebAssembly, including interactive callbacks, and preserve the evidence.
+
+**Inferred user intent** Use the existing CTK compiler to produce real browser executables and make the compilation, performance and limitations reproducible.
+
+**Commit (code)** This implementation checkpoint
+
+### What I did
+
+Implemented `prepareWasm` with a shared promise per wire, a worker and an instance per owner. Added session hooks, per-function counters, observer-based profiling, a compiler source listing, status labels and synchronous unmount. Connected scheduler JS and generated policies through the same linker.
+
+### Why
+
+The repeated launch cost should be a new instance and runtime. The lifecycle must cover closures, service calls and promise settlement, including after close.
+
+### What worked
+
+The standalone page built at 2,566,214 bytes. Both TypeScript projects passed. The Node check linked all 20 JS fixtures, including 151 functions in Inspector, exercised branches across start/stop and confirmed a closed activation did not run after its promise settled.
+
+### What didn't work
+
+The first check bundled the Node resolver of `rtq/sources.ts` into CJS. Node reported `TypeError: Invalid URL` for `../../runtime/` because import.meta was empty. Switching the check bundle to browser resolution and explicit CJS used the same CTK entry as production. The first Chrome service trace reported `Error: Request timeout` on Inspector launch. See `sources/04-first-timeout.txt`.
+
+### What I learned
+
+`scripts/07-cost.cjs` recorded 1034.9 ms translation, 438.5 ms lowering, 572.9 ms optimization and 988.7 ms emission for the revised Inspector. WebAssembly.compile took only 6.6 ms in that observation. Browser timings vary with competing work.
+
+### What was tricky to build
+
+The caller still has to translate the program to bind live objects. Used the existing kernel holdDeadline facility only while awaiting preparation. The compiler worker retains its independent RPC timeout. Callers check their own cancellation.
+
+### What warrants a second pair of eyes
+
+Review `wasm.ts` and `desktop.ts` together. Ensure only a checked wire can be compiled. Review the conditional Wasm permission limited to the opaque policy frame.
+
+### What should be done in the future
+
+Verify the service and simulation probes with the new lifetime, then expose compiler snapshots separately.
+
+### Code review instructions
+
+Run `pnpm workstation && pnpm typecheck && pnpm check:workstation` from workbench. Inspect the two path-specific assertions around the revived activation and recorder.
+
+### Technical details
+
+The new .run hook receives CTK arguments and counts entries including resumes. Closing prevents a pending activation from executing more guest code while preserving a closed-session error for direct calls. The recorder observes metered operations through the same Wasm instance.

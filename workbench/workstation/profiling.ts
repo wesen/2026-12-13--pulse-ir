@@ -1,7 +1,7 @@
 import React from 'react'
 import type { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
 import { policy } from '../os/kernel'
-import { instrument, observers } from './trace'
+import type { HostedSession } from '../ctk-js-wasm/session'
 import { size } from './runtime'
 
 type Sample = { name: string; hits: number[]; calls: number; ms: number }
@@ -12,9 +12,8 @@ type Event = {
   site?: number
   request?: number
 }
-export function profileSession(runtime: HostRuntime) {
+export function profileSession(runtime: HostRuntime, wasm: HostedSession) {
   const original = runtime.module
-  const fuel = runtime.fuel
   const setters = new WeakSet<Function>()
   let active = false
   let samples = new Map<string, Sample>()
@@ -51,46 +50,44 @@ export function profileSession(runtime: HostRuntime) {
   }
 
   function start(dispose: () => void) {
-    const copy = original.clone()
     const next = new Map<string, Sample>()
-    for (const fn of copy.fns) {
-      const sites = instrument(fn)
+    for (const fn of original.fns) {
+      const count = fn.blocks.reduce(
+        (n, block) => n + block.values().filter((v) => v.kind !== 'arg').length,
+        0,
+      )
       next.set(fn.name, {
         name: fn.name,
-        hits: sites.map(() => 0),
+        hits: Array(count).fill(0),
         calls: 0,
         ms: 0,
       })
     }
-    const run = copy.run.bind(copy)
-    // A resume re-enters the interpreter, so this times execution slices.
-    copy.run = (name, args, ctx) => {
-      const parent = frame,
-        sample = next.get(name)!
-      frame = { sample }
-      sample.calls++
-      const at = performance.now()
-      record('enter')
-      try {
-        return run(name, args, ctx)
-      } finally {
-        sample.ms += performance.now() - at
-        frame = parent
-      }
+    wasm.hooks.observer = {
+      enter(name) {
+        const parent = frame,
+          sample = next.get(name)!
+        frame = { sample }
+        sample.calls++
+        const at = performance.now()
+        record('enter')
+        return () => {
+          sample.ms += performance.now() - at
+          frame = parent
+        }
+      },
+      step(site) {
+        if (!frame) return
+        frame.site = site
+        frame.sample.hits[site]++
+      },
     }
-    observers.set(runtime, (site) => {
-      if (!frame) return
-      frame.site = site
-      frame.sample.hits[site]++
-    })
     samples = next
     events = []
     bytes = 2
     started = performance.now()
     release = dispose
     active = true
-    runtime.fuel = fuel * 2 // Each charged operation now has one charged probe.
-    runtime.module = copy
   }
 
   let release: (() => void) | undefined
@@ -98,9 +95,7 @@ export function profileSession(runtime: HostRuntime) {
     release?.()
     release = undefined
     active = false
-    observers.delete(runtime)
-    runtime.module = original
-    runtime.fuel = fuel
+    wasm.hooks.observer = undefined
   }
   function read(name: string) {
     return {

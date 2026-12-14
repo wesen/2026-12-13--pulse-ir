@@ -1,4 +1,5 @@
 import { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { linkHosted } from '../ctk-js-wasm/session'
 import { profileSession } from './profiling'
 import { translateBuild } from './trace'
 import { inspectFunction } from './trace'
@@ -68,172 +69,219 @@ registerNavigation(
   () => {},
   () => {},
 )
-// Reuse a live closure across profile start and stop. The unselected arm
-// and another instance of the same code must keep zero hits.
-{
-  const wire = compileComponent(
-    'function choose(n){return n ? n + 1 : n - 1} publish(choose)',
-  )
-  function launch() {
-    let handler
-    const runtime = new HostRuntime(translateBuild(wire), {
-      publish(f) {
-        handler = f
-      },
-    })
-    const profile = profileSession(runtime)
-    runtime.main()
-    return {
-      run: handler as unknown as (n: number) => number,
-      profile,
-      runtime,
-    }
-  }
-  const a = launch(),
-    b = launch()
-  let released = false
-  a.profile.start(() => (released = true))
-  assert(b.run(0) === -1 && a.run(1) === 2, 'Conditional result changed')
-  const trace = inspectFunction(wire, a.profile.original, { fn: 'choose' })
-  const sites = a.profile.read('choose').sites!
-  const hit = (operation: string) =>
-    sites[
-      trace.sites.find((s) =>
-        trace.steps[0].snap.lines[s.line].text.includes(
-          ' = ' + operation + ' ',
+export async function checkExamples(compileHosted) {
+  {
+    let wait!: () => Promise<void>,
+      ran = false
+    const runtime = new HostRuntime(
+      translateBuild(
+        compileComponent(
+          'async function wait(){await Promise.resolve(1);afterClose()} publish(wait)',
         ),
-      )!.index
-    ]
-  assert(
-    hit('add') === 1 && hit('sub') === 0 && !b.profile.read('choose').sites,
-    'Branch or session counters mixed',
-  )
-  a.profile.stop()
-  assert(
-    released &&
-      a.runtime.module === a.profile.original &&
-      a.run(0) === -1 &&
-      hit('sub') === 0,
-    'Failed to detach recorder',
-  )
-}
-for (const [name, code] of Object.entries(examples)) {
-  let bundle
-  new Function('PatchSDK', 'publish', 'files', code)(
-    PatchSDK,
-    (b) => (bundle = b),
-    exampleFiles[name] ?? {},
-  )
-  const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
-  if (!component) continue
-  component.wire = compileComponent(
-    componentSource(component.wire),
-    bundle.manifest.debug === true,
-  )
-  const pkg = verify(JSON.parse(JSON.stringify(bundle)))
-  const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
-  if (name === 'Terminal') {
-    for (const [key, method] of [
-      ['registry', 'install'],
-      ['ui', 'mount'],
-    ]) {
-      const bad = structuredClone(pkg)
-      bad.manifest.requires.find((r) => r.name === key).rights.push(method)
-      let rejected = false
-      try {
-        verify(bad)
-      } catch (e) {
-        rejected = String(e).includes('Unknown service rights')
-      }
-      assert(rejected, 'Unexpected permission ' + key + '.' + method)
-    }
-  }
-  const api = connect(name, pkg.manifest.requires)
-  const session = startProgram({ executable, bundle: pkg, input: null, api })
-  if (name === 'Counter' || name === 'Terminal') {
-    const ctx = { owner: api.owner, request: api.owner.id } as any
-    const build = rememberBuild(ctx, pkg, false)
-    const data = structuredClone(
-      builtTrace(
-        { build, fn: name === 'Counter' ? 'onClick#2' : undefined },
-        ctx,
       ),
+      {
+        Promise,
+        publish(fn) {
+          wait = fn
+        },
+        afterClose() {
+          ran = true
+        },
+      },
     )
-    assert(
-      data.pass.counts.added === data.sites.length && data.pass.recorded,
-      'Lost profile lineage',
+    const session = linkHosted(runtime, compileHosted(runtime.module))
+    runtime.main()
+    const pending = wait()
+    session.close()
+    await pending
+    assert(!ran, 'Closed session re-entered application code')
+  }
+  // Reuse a live closure across profile start and stop. The unselected arm
+  // and another instance of the same code must keep zero hits.
+  {
+    const wire = compileComponent(
+      'function choose(n){return n ? n + 1 : n - 1} publish(choose)',
     )
-    assert(
-      data.sites.some((s) => s.offset !== undefined),
-      'Missing bytecode anchor',
-    )
-    let denied = false
-    try {
-      builtTrace({ build }, { ...ctx, owner: { ...api.owner } })
-    } catch {
-      denied = true
-    }
-    assert(denied, 'Trace belongs to another caller')
-    if (name === 'Counter') {
-      const updater = data.code.find((l) => l.closure)?.closure
-      const trace = inspectFunction(executable.wire, session.profile.original, {
-        fn: updater,
+    function launch() {
+      let handler
+      const runtime = new HostRuntime(translateBuild(wire), {
+        publish(f) {
+          handler = f
+        },
       })
-      assert(
-        trace.steps[0].snap.lines.some(
-          (l) => l.text.includes(' = add ') && l.lineage?.args.length === 2,
-        ),
-        'Missing add provenance',
+      const profile = profileSession(
+        runtime,
+        linkHosted(runtime, compileHosted(runtime.module)),
       )
+      runtime.main()
+      return {
+        run: handler as unknown as (n: number) => number,
+        profile,
+        runtime,
+      }
     }
-  }
-  const compiled = session.inspect()
-  assert(
-    compiled.calls.length === component.wire.functions.length,
-    'Missing translated function',
-  )
-  const bytecode = presentations(executable)
-  const ign = presentations(compiled.ign)
-  assert(
-    bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
-    'Missing JS listing',
-  )
-  assert(ign.length === compiled.calls.length, 'Missing ign listing')
-  for (const sections of [bytecode, ign]) {
-    const ids = new Set(sections.map((s) => s.fn))
-    for (const s of sections)
-      for (const line of s.lines)
-        if (line.closure)
-          assert(ids.has(line.closure), 'Missing target ' + line.closure)
-    if (name === 'Counter') {
-      const handler = sections.find((s) => s.fn === 'onClick#2')!
-      assert(
-        handler.lines.some((l) => l.binding === 'setCount'),
-        'Unnamed state setter',
-      )
-      const updater = handler.lines.find(
-        (l) => !l.constant && l.closure,
-      )?.closure
-      assert(
-        !!updater &&
-          sections.some(
-            (s) =>
-              s.fn === updater &&
-              s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+    const a = launch(),
+      b = launch()
+    let released = false
+    a.profile.start(() => (released = true))
+    assert(b.run(0) === -1 && a.run(1) === 2, 'Conditional result changed')
+    const trace = inspectFunction(wire, a.profile.original, { fn: 'choose' })
+    const sites = a.profile.read('choose').sites!
+    const hit = (operation: string) =>
+      sites[
+        trace.sites.find((s) =>
+          trace.steps[0].snap.lines[s.line].text.includes(
+            ' = ' + operation + ' ',
           ),
-        'Wrong updater reference',
-      )
-    }
+        )!.index
+      ]
+    assert(
+      hit('add') === 1 && hit('sub') === 0 && !b.profile.read('choose').sites,
+      'Branch or session counters mixed',
+    )
+    a.profile.stop()
+    assert(
+      released &&
+        a.runtime.module === a.profile.original &&
+        a.run(0) === -1 &&
+        hit('sub') === 0,
+      'Failed to detach recorder',
+    )
   }
-  console.log(
-    name,
-    compiled.calls.length,
-    'functions',
-    size(component.wire),
-    'wire bytes',
-  )
-  session.close()
-  api.close()
+  for (const [name, code] of Object.entries(examples)) {
+    let bundle
+    new Function('PatchSDK', 'publish', 'files', code)(
+      PatchSDK,
+      (b) => (bundle = b),
+      exampleFiles[name] ?? {},
+    )
+    const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
+    if (!component) continue
+    component.wire = compileComponent(
+      componentSource(component.wire),
+      bundle.manifest.debug === true,
+    )
+    const pkg = verify(JSON.parse(JSON.stringify(bundle)))
+    const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
+    if (name === 'Terminal') {
+      for (const [key, method] of [
+        ['registry', 'install'],
+        ['ui', 'mount'],
+      ]) {
+        const bad = structuredClone(pkg)
+        bad.manifest.requires.find((r) => r.name === key).rights.push(method)
+        let rejected = false
+        try {
+          verify(bad)
+        } catch (e) {
+          rejected = String(e).includes('Unknown service rights')
+        }
+        assert(rejected, 'Unexpected permission ' + key + '.' + method)
+      }
+    }
+    const api = connect(name, pkg.manifest.requires)
+    const image = compileHosted(translateBuild(executable.wire))
+    const ready = {
+      image,
+      code: new WebAssembly.Module(image.bytes),
+      compileMs: 0,
+    }
+    const session = startProgram({
+      ready,
+      executable,
+      bundle: pkg,
+      input: null,
+      api,
+    })
+    if (name === 'Counter' || name === 'Terminal') {
+      const ctx = { owner: api.owner, request: api.owner.id } as any
+      const build = rememberBuild(ctx, pkg, false)
+      const data = structuredClone(
+        builtTrace(
+          { build, fn: name === 'Counter' ? 'onClick#2' : undefined },
+          ctx,
+        ),
+      )
+      assert(
+        data.pass.counts.added === data.sites.length && data.pass.recorded,
+        'Lost profile lineage',
+      )
+      assert(
+        data.sites.some((s) => s.offset !== undefined),
+        'Missing bytecode anchor',
+      )
+      let denied = false
+      try {
+        builtTrace({ build }, { ...ctx, owner: { ...api.owner } })
+      } catch {
+        denied = true
+      }
+      assert(denied, 'Trace belongs to another caller')
+      if (name === 'Counter') {
+        const updater = data.code.find((l) => l.closure)?.closure
+        const trace = inspectFunction(
+          executable.wire,
+          session.profile.original,
+          {
+            fn: updater,
+          },
+        )
+        assert(
+          trace.steps[0].snap.lines.some(
+            (l) => l.text.includes(' = add ') && l.lineage?.args.length === 2,
+          ),
+          'Missing add provenance',
+        )
+      }
+    }
+    const compiled = session.inspect()
+    assert(
+      compiled.calls.length === component.wire.functions.length,
+      'Missing translated function',
+    )
+    const bytecode = presentations(executable)
+    const ign = presentations(compiled.ign)
+    assert(
+      bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
+      'Missing JS listing',
+    )
+    assert(ign.length === compiled.calls.length, 'Missing ign listing')
+    for (const sections of [bytecode, ign]) {
+      const ids = new Set(sections.map((s) => s.fn))
+      for (const s of sections)
+        for (const line of s.lines)
+          if (line.closure)
+            assert(ids.has(line.closure), 'Missing target ' + line.closure)
+      if (name === 'Counter') {
+        const handler = sections.find((s) => s.fn === 'onClick#2')!
+        assert(
+          handler.lines.some((l) => l.binding === 'setCount'),
+          'Unnamed state setter',
+        )
+        const updater = handler.lines.find(
+          (l) => !l.constant && l.closure,
+        )?.closure
+        assert(
+          !!updater &&
+            sections.some(
+              (s) =>
+                s.fn === updater &&
+                s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+            ),
+          'Wrong updater reference',
+        )
+      }
+    }
+    console.log(
+      name,
+      compiled.calls.length,
+      'functions',
+      size(component.wire),
+      'wire bytes',
+    )
+    session.close()
+    api.close()
+  }
 }
 for (const [name, code] of Object.entries(viewExamples)) {
   let bundle: any
