@@ -23,3 +23,7 @@ Validated the guide and delivered PATCHOS-030 Coding Agent and the JavaScript Ev
 ## 2026-12-13
 
 Moved the live server to f, retained app and instance separation and verified the browser redirect. See diary step 6.
+
+## 2026-12-13
+
+Distinguish title clicks from drags and support cumulative agent edits with confirmed Apply & Install. Verified Counter persistence in Chrome and published to slop-f (1528285, 40e3b72).

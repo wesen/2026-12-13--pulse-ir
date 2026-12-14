@@ -38,9 +38,12 @@ Run `pnpm workstation` in `workbench/`. The same build produces the standalone f
 1. On the live host, start a thread with **Coding · ask first** and select **Counter**. Choose a model offered by your account. **Chat only** starts a conversation with no tools.
 2. Ask “Make Increment add two and propose a preview.” The app sends the project name and ID with the prompt. **Include app.js** sends that file too. Each **Allow once** lets the displayed JavaScript read the selected project and return its result to the model. **Decline** skips that step.
 3. Inspect **Diff**, click a request number to trace the build, then choose **Preview**. Review the desktop permission prompt before launching. A preview runs trusted JavaScript on the desktop. Click **Increment** and compare the result with the original.
-4. **Open Studio** saves a new local draft for editing. Sending another message clears the current proposal. Slop retains conversation text across reloads. Tool cards and draft proposals belong to the current session.
+4. Ask for another change in the same thread to continue editing the draft. **Source** shows the proposed code, **Diff** compares it with your starting project, and **Bytecode** shows the original until installation.
+5. Choose **Apply & Install** and confirm **Install and launch**. PatchOS rebuilds the proposal, installs it under its package ID in this browser workspace and opens the updated version. Existing windows keep their running code. Cancelling keeps the proposal available.
 
-![An approved change to Counter and its build request](ttmp/2026/12/13/PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/sources/screenshots/diff.png)
+**Discard** drops the draft. **Open Studio** saves a separate local copy for editing. Use it before switching projects, switching threads or reloading if you want to keep an uninstalled proposal. Slop retains conversation text across reloads.
+
+![Counter review showing the cumulative diff and Apply & Install action](ttmp/2026/12/13/PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/sources/screenshots/apply.png)
 
 On a local Slop development server with `--llm fake`, plain text produces an echo. Select Counter and paste this deterministic message to exercise approval, compilation and preview without spending provider tokens.
 

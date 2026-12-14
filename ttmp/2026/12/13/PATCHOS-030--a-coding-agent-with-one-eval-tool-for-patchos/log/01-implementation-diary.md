@@ -349,3 +349,62 @@ Check `slop --server f app status patchos` and the [tailnet deployment](https://
 ### Technical details
 
 Port 18300 is a loopback HTTP redirect listener. The single persistent Slop backend is behind the existing tailnet HTTPS proxy. No change to the system HTTPS binding was needed.
+
+## Step 7. Separate title clicks from drags and install a reviewed draft
+
+The screenshot showed a successful Counter build and a pending review. The user could launch a preview but had to copy the project into Studio to install it. I added an explicit installation action to the review and kept the draft available for corrections. I also changed how the desktop decides when to start moving a window.
+
+### Prompt Context
+
+**User prompt (verbatim)** — “also the dragndrop is a bit weird sometimes i click and it immediately goes into drag mode. also don't forget the apply thing in the agent. [Image #1]”
+
+**Assistant interpretation** — Fix window movement and let users install the reviewed proposal from Coding Agent.
+
+**Inferred user intent** — Preserve the user’s current draft and keep simple clicks predictable.
+
+**Commit (code)** — `1528285` (window movement) and `40e3b72` (review and installation).
+
+### What I did
+
+- Changed `beginMove` in `workbench/workstation/main.tsx` to capture the primary pointer only after six CSS pixels of movement, matching the toolkit dock in `packages/workbench/src/page/dock.ts`. Title buttons never arm the gesture.
+- Kept the original project and the edited text separate in `CodingAgent.jsx` and `coding.ts`. The next send starts from the edited text. Diff continues comparing against the original.
+- Wired **Apply & Install** to the existing builder. The installer now returns the actual decision to both Coding Agent and Studio. Only a successful installation selects the installed package.
+- Published the three live files through `slop --server f push workbench/dist/workstation-live --store patchos-live`. The existing app reported revision 4, version 2 and an empty broken field.
+
+### Why
+
+Small movements while pressing the mouse used to reposition the entire window. Separately, sending a correction used to erase the staged project. Both actions surprised users because a click or a question changed more state than expected.
+
+### What worked
+
+`pnpm workstation`, `pnpm typecheck` and `pnpm check:workstation` passed. In Chrome a 3 × 2 pixel wobble left the window unmoved. A 60 × 43 pixel drag applied the full displacement. Mouse release and window blur ended tracking. The same checks passed inside the live guest iframe and Coding Agent opened Counter.
+
+The deterministic browser test cancelled an install of +2, requested +3, verified that Diff showed +1 to +3, installed the change and clicked Increment. The result was 3 both immediately and after reloading and relaunching Counter. [Review screenshot](../sources/screenshots/apply.png).
+
+### What didn't work
+
+The old builder returned as soon as it opened the permission dialog. Using that response as an installation receipt would have cleared the proposal even after cancellation. The old live test also assumed a new turn started with original files. It now repairs the deliberately broken draft before continuing.
+
+### What I learned
+
+Tool state and proposal state have different lifetimes. A new turn can receive validated source text without reusing an earlier worker, compiled bundle or tool approval.
+
+### What was tricky to build
+
+Waiting for a person can exceed the service deadline. The desktop holds that deadline for the dialog and listens for cancellation from the caller. The application checks the current project against its original before rebuilding. A rejected install keeps the review open.
+
+### What warrants a second pair of eyes
+
+Inspect the boundary between the coding tool and the app. The tool can propose a preview. The UI invokes the installer and the desktop asks the person to approve the package ID. Existing windows retain their code. The change affects future launches in this browser workspace.
+
+### What should be done in the future
+
+Use **Open Studio** before changing projects or threads or reloading to preserve a pending draft. Persistent per-thread proposals remain outside this change.
+
+### Code review instructions
+
+Run `scripts/06-drag.cjs` and `scripts/07-apply.cjs` with Node from the repository root, passing the Playwright module path as the first script argument after building the workstation. The second script substitutes deterministic Slop responses and exercises the actual compiled app, worker, permission dialog and IndexedDB. The hosted guest check sent no model request.
+
+### Technical details
+
+Pointer listeners share an AbortController. Release, cancellation, loss of capture and blur dispose of the listeners. The desktop saves the latest moved position through `setBounds`. On the coding path, `builder.build` produces a fresh bundle, `builder.install` awaits the desktop and `builder.list` refreshes the project selector after approval.
