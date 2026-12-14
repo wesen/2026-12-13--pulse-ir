@@ -401,9 +401,54 @@ class Boundary extends React.Component<any, any> {
     )
   }
 }
+function beginMove(e: React.PointerEvent<HTMLDivElement>, w) {
+  if (
+    w.max ||
+    !e.isPrimary ||
+    e.button !== 0 ||
+    (e.target as Element).closest('button')
+  )
+    return
+  const { pointerId, clientX, clientY, currentTarget: bar } = e
+  const listeners = new AbortController()
+  const options = { signal: listeners.signal, capture: true }
+  let moving = false
+  function end(ev: PointerEvent | FocusEvent) {
+    if ('pointerId' in ev && ev.pointerId !== pointerId) return
+    listeners.abort()
+    if (!moving) return
+    if (bar.hasPointerCapture(pointerId)) bar.releasePointerCapture(pointerId)
+    const latest = store.getState().wins.find((x) => x.id === w.id)
+    if (latest && (latest.x !== w.x || latest.y !== w.y))
+      manager
+        .control('setBounds', w.id, { x: latest.x, y: latest.y })
+        .catch(problem)
+  }
+  function move(ev: PointerEvent) {
+    if (ev.pointerId !== pointerId) return
+    if (!(ev.buttons & 1) || !bar.isConnected) return end(ev)
+    const dx = ev.clientX - clientX,
+      dy = ev.clientY - clientY
+    if (!moving) {
+      // Same click tolerance as CTK's dock tabs (page/dock.ts).
+      if (Math.hypot(dx, dy) < 6) return
+      bar.setPointerCapture(pointerId)
+      moving = true
+    }
+    dispatch('change', {
+      id: w.id,
+      x: Math.max(0, Math.min(innerWidth - bar.offsetWidth, w.x + dx)),
+      y: Math.max(0, Math.min(innerHeight - 140, w.y + dy)),
+    })
+  }
+  window.addEventListener('pointermove', move, options)
+  window.addEventListener('pointerup', end, options)
+  window.addEventListener('pointercancel', end, options)
+  window.addEventListener('blur', end, { signal: listeners.signal })
+  bar.addEventListener('lostpointercapture', end, options)
+}
 function Window({ w, z }) {
   const { app, api, session } = active.get(w.id)
-  const change = (x) => dispatch('change', { id: w.id, ...x })
   const zoom = () =>
     manager.control('maximize', w.id, { max: !w.max }).catch(problem)
   return (
@@ -421,30 +466,10 @@ function Window({ w, z }) {
     >
       <div
         className="title"
-        onDoubleClick={zoom}
-        onPointerDown={(e) => {
-          if (w.max || e.target instanceof HTMLButtonElement) return
-          const x = e.clientX - w.x,
-            y = e.clientY - w.y,
-            bar = e.currentTarget
-          bar.setPointerCapture(e.pointerId)
-          bar.onpointermove = (ev) =>
-            change({
-              x: Math.max(
-                0,
-                Math.min(innerWidth - bar.offsetWidth, ev.clientX - x),
-              ),
-              y: Math.max(0, Math.min(innerHeight - 140, ev.clientY - y)),
-            })
-          bar.onlostpointercapture = () => {
-            bar.onpointermove = null
-            const latest = store.getState().wins.find((x) => x.id === w.id)
-            if (latest && (latest.x !== w.x || latest.y !== w.y))
-              manager
-                .control('setBounds', w.id, { x: latest.x, y: latest.y })
-                .catch(problem)
-          }
+        onDoubleClick={(e) => {
+          if (!(e.target as Element).closest('button')) zoom()
         }}
+        onPointerDown={(e) => beginMove(e, w)}
       >
         <span className="dot" />
         <strong>{w.title}</strong>
