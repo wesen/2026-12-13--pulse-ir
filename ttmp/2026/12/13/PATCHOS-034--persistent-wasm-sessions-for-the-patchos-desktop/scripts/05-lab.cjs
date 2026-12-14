@@ -46,6 +46,7 @@ async function main() {
   try {
     await desktop()
     await launch('Service Lab')
+    console.log('Launcher entries', await page.locator('aside.launcher button').allTextContents())
     await click('Compile')
     await lab
       .locator('.sl-right')

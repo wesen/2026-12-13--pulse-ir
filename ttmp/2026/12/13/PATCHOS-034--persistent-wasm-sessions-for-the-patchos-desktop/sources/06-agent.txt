@@ -1,0 +1,17 @@
+YOU
+Inspect a policy and a score. Review, install and unload the policy.
+AGENT
+eval · Completed
+1274 ms
+Request #32 ↗
+Request #33 ↗
+Request #34 ↗
+Request #35 ↗
+Request #36 ↗
+Request #37 ↗
+Request #38 ↗
+Request #39 ↗
+Request #40 ↗
+Request #41 ↗
+Request #42 ↗
+{"policy":"javascript","slider":"flip","order":["render","mix","export"],"blocks":5,"notes":2,"metric":"ctk-js/1","tools":[]}

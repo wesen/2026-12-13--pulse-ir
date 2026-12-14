@@ -773,20 +773,32 @@ function start() {
   )
 }
 async function loadPackages() {
-  const list = await Promise.allSettled(
-    Object.entries(examples).map(async ([title, code]) => {
-      const bundle = await author(code, exampleFiles[title])
+  const sources = Object.entries(examples)
+  const build = ([title, code]: [string, string]) =>
+    author(code, exampleFiles[title])
+  const list = await Promise.allSettled(sources.map(build))
+  for (const [index, result] of list.entries()) {
+    const source = sources[index]
+    const [title] = source
+    try {
+      // A cold boot races all of the bundled builders for CPU. Give a
+      // timed-out built-in its own slot once that initial batch drains.
+      if (
+        result.status === 'rejected' &&
+        result.reason?.message !== 'Cancelled or timed out'
+      )
+        throw result.reason
+      const bundle =
+        result.status === 'fulfilled' ? result.value : await build(source)
       if (title === 'App Studio') shippedStudio = bundle
       if (Object.hasOwn(desktopApps, title) || title === 'Picture Summary')
         desktopTools.add(bundle)
-      return bundle
-    }),
-  )
-  for (const r of list)
-    if (r.status === 'fulfilled') {
-      shipped.add(r.value)
-      register(r.value)
-    } else console.error(r.reason)
+      shipped.add(bundle)
+      register(bundle)
+    } catch (error) {
+      console.error(title, error)
+    }
+  }
   for (const b of installed()) {
     try {
       register(await checkPackage(b))

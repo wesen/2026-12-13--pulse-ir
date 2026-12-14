@@ -1,0 +1,213 @@
+Error: Cancelled or timed out
+    at c (file:///home/manuel/code/wesen/2026-12-13--pulse-ir/workbench/workstation/dist/patchos.html:3338:81620)
+ort"
+    priority: 2
+    cost: 2
+everyMs: 500
+Plan
+IR
+Runtime
+API
+Explore ↗
+SIMULATION #22 · 300.7 ms
+3 dispatches · 500 ms apart
+Wasm · 1053 B · 3 selector calls
+1
+mix
++500 ms
+2
+render
++1000 ms
+3
+export
++1500 ms
+ENTRY POINT
+select(queue, params) → TaskId
+select returns one remaining task ID. Ties keep input order in the examples.
+Simulated build #21 · no live changes
+ort"
+    priority: 2
+    cost: 2
+everyMs: 500
+Plan
+IR
+Runtime
+API
+Explore ↗
+SIMULATION #23 · 400.9 ms
+3 dispatches · 500 ms apart
+Wasm · 1053 B · 3 selector calls
+1
+render
++500 ms
+2
+mix
++1000 ms
+3
+export
++1500 ms
+ENTRY POINT
+select(queue, params) → TaskId
+select returns one remaining task ID. Ties keep input order in the examples.
+Simulated build #21 · no live changes
+
+11
+12
+13
+14
+15
+16
+17
+18
+19
+⌄
+⌄
+⌄
+⌄
+⌄
+profile:
+  id: 26
+  build: 21
+  language: "javascript"
+  dialect: "ctk-js/1"
+  simulationMs: 400.9
+  events: 3
+  dispatched: 3
+  pending: 0
+events:
+  - task: "render"
+    index: 0
+    at: 1797213899943
+  - task: "mix"
+    index: 1
+    at: 1797213900443
+  - task: "export"
+    index: 2
+    at: 1797213900947
+Installed #26 · build #21
+port"
+    priority: 2
+    cost: 2
+everyMs: 500
+Plan
+IR
+Runtime
+API
+Explore ↗
+SIMULATION #37 · 190.0 ms
+3 dispatches · 500 ms apart
+Wasm · 732 B · 3 selector calls
+1
+mix
++500 ms
+2
+export
++1000 ms
+3
+render
++1500 ms
+ENTRY POINT
+select(queue, params) → TaskId
+select returns one remaining task ID. Ties keep input order in the examples.
+Simulated build #36 · no live changes
+z
+triangle · 0.00 s
+2
+196.0 Hz
+triangle · 0.25 s
+3
+261.6 Hz
+triangle · 0.50 s
+4
+311.1 Hz
+triangle · 0.75 s
+5
+392.0 Hz
+triangle · 1.00 s
+6
+466.2 Hz
+triangle · 1.25 s
+7
+392.0 Hz
+triangle · 1.50 s
+8
+311.1 Hz
+triangle · 1.75 s
+ENTRY POINT
+generate(params) → Note[]
+Use MIDI pitches or the score builder. A list plays two notes per beat.
+Simulated build #45 · no live changes
+
+bpm: 120
+tone: 0.3
+Plan
+IR
+Runtime
+API
+Instance #47
+Refresh
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+⌄
+⌄
+⌄
+profile:
+  id: 47
+  build: 45
+  language: "notes"
+  dialect: "score/1"
+  simulationMs: 5.2
+  events: 1
+  playing: true
+  wasmBytes: 180
+  blocks: 340
+  error: ""
+events:
+  - at: 1797213904333
+    status: "Playing"
+    bytes: 180
+    id: 1
+Installed #47 · build #45
+
+Simulation input
+YAML
+1
+2
+bpm: 120
+tone: 0.3
+Plan
+IR
+Runtime
+API
+SIMULATION #56 · 0.2 ms
+4 notes · 1.00 s
+1
+440.0 Hz
+triangle · 0.00 s
+2
+659.3 Hz
+triangle · 0.25 s
+3
+880.0 Hz
+triangle · 0.50 s
+4
+659.3 Hz
+triangle · 0.75 s
+ENTRY POINT
+generate(params) → Note[]
+Use MIDI pitches or the score builder. A list plays two notes per beat.
+Simulated build #55 · no live changes

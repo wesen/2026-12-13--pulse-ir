@@ -138,3 +138,57 @@ Run `pnpm workstation && pnpm typecheck && pnpm check:workstation` from workbenc
 ### Technical details
 
 The new .run hook receives CTK arguments and counts entries including resumes. Closing prevents a pending activation from executing more guest code while preserving a closed-session error for direct calls. The recorder observes metered operations through the same Wasm instance.
+
+## Step 3. Exercise the complete standalone desktop
+
+The previously failing service trace now completes. The final simulation also shows the native byte size and selector entries directly in the plan.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Compile the JavaScript used by PatchOS applications to WebAssembly, including interactive callbacks, and preserve the evidence.
+
+**Inferred user intent** Use the existing CTK compiler to produce real browser executables and make the compilation, performance and limitations reproducible.
+
+**Commit (code)** 28d60f3 plus this evidence and cold boot refinement
+
+### What I did
+
+Reused the browser workflows from PATCHOS-031 and 032 in this ticket. Added an independent module and instance observer and verified a saved file after reload. Attached annotated logs and screenshots under sources. Added a dedicated retry for a shipped builder timing out in the parallel cold batch.
+
+### Why
+
+The received IR and the title bar are insufficient proof of actual execution. WebAssembly module observation and calls from applications test the two sides separately.
+
+### What worked
+
+Counter reused one 2447-byte module for two instances. Inventory prepared 11961 bytes and loaded the third item after restart. The recorded Pictures service made files.list request 40 under 39, resumed and paused at line 9 on the next call. Service Lab reported 1053 bytes and three selector calls. Agent used scripted model output and its actual eval tool.
+
+### What didn't work
+
+The first Inventory script stopped at the normal workspace access prompt. It now grants access in the temporary test profile. One otherwise successful simulation run logged `Error: Cancelled or timed out` during boot. The pre-change log is 05-boot-contention.txt. After the builder retry change the final simulation reported all twenty launcher entries and completed without the console error.
+
+### What I learned
+
+A caller can measure preparation time from the Inspector footer, while the cost fixture excludes loading, startup and host binding. Raw click latencies in 02-desktop.json include Playwright waiting for readiness.
+
+### What was tricky to build
+
+Chrome runs use temporary profiles and run sequentially. The original concurrent package loading remains useful, but an overloaded host may leave a package out unless retried independently.
+
+### What warrants a second pair of eyes
+
+Review the one additional attempt for timed-out bundled builds in main.tsx. Confirm the scheduler's worker exception applies only to WebAssembly in the policy frame.
+
+### What should be done in the future
+
+Compare the checked and general paths in the compiler explorer ticket.
+
+### Code review instructions
+
+Use Node with the full Playwright module path as the first argument. Run scripts 01 and 07 from workbench, scripts 02–06 from repository root. Script 06 provides a fake model so the test spends no tokens.
+
+### Technical details
+
+Chrome 138.0.7204.168, final standalone file 2,566,574 bytes. Original browser captures of Counter and Coding Agent precede the extra status fields. Service and simulation screenshots use the revised Inspector and Service Lab.

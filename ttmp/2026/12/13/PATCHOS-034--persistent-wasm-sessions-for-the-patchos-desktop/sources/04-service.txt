@@ -1,0 +1,41 @@
+Profile
+Entries · operations · inclusive ms
+Pictures.js:summarize
+2 · 63 · 24.60 ms
+Pictures.js:f2
+5 · 35 · 3.80 ms
+Pictures.js:totals
+1 · 25 · 12.00 ms
+Pictures.js:f0
+1 · 4 · 4.40 ms
+Recorded activity · oldest first
+431.1
+enter
+Pictures.js:f0
+435.7
+enter
+Pictures.js:summarize
+443.7
+files.list
+Pictures.js:summarize
+#40 ↗
+444.9
+enter
+Pictures.js:summarize
+445.1
+enter
+Pictures.js:f2
+448.8
+enter
+Pictures.js:f2
+448.8
+enter
+Pictures.js:f2
+448.9
+enter
+Pictures.js:f2
+448.9
+enter
+Pic
+paused local.pictures · @pictures/service · Pictures.js · L9 · @8 · %11 9
+  const serial = ++requests
