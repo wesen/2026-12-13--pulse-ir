@@ -1,0 +1,14 @@
+{
+  "chrome": "138.0.7204.168",
+  "packedCharacters": 1784,
+  "first": {
+    "length": 2447,
+    "digest": "d08ee25481b02d6e198d9af2194cb7dffb069e3922d5fccddeb30e42bd36574d",
+    "exports": 9
+  },
+  "restored": {
+    "length": 2447,
+    "digest": "d08ee25481b02d6e198d9af2194cb7dffb069e3922d5fccddeb30e42bd36574d",
+    "exports": 9
+  }
+}

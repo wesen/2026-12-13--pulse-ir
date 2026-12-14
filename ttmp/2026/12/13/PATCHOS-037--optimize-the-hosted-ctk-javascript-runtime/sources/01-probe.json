@@ -1,0 +1,81 @@
+{
+  "current": {
+    "origins": [],
+    "results": [
+      7,
+      3
+    ],
+    "bytes": 665,
+    "visits": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0,
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "operations": 14,
+    "counts": {
+      "ign.context.1": 3,
+      "host.step": 8,
+      "ign.closure.1": 1,
+      "ign.global_get.0": 1,
+      "ign.oddball.0": 2,
+      "ign.call.3": 1,
+      "ign.get_named.1": 4,
+      "ign.to_boolean.1": 2,
+      "host.truth": 2
+    },
+    "total": 24
+  },
+  "trial": {
+    "origins": [
+      [
+        "to_boolean",
+        "br"
+      ]
+    ],
+    "results": [
+      7,
+      3
+    ],
+    "bytes": 654,
+    "visits": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0,
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "operations": 14,
+    "counts": {
+      "ign.context.1": 3,
+      "host.step": 6,
+      "ign.closure.1": 1,
+      "ign.global_get.0": 1,
+      "ign.oddball.0": 2,
+      "ign.call.3": 1,
+      "ign.get_named.1": 4,
+      "ign.to_boolean.1": 2,
+      "host.truth": 2
+    },
+    "total": 22
+  }
+}
