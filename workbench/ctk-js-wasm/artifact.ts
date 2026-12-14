@@ -3,7 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import type { Executable } from '../bytecode'
 import type { Image } from './abi'
 
-const abi = 'hosted/1'
+const abi = 'hosted/2'
 const format = 'patchos.executable/1'
 function digest(data: Uint8Array | string) {
   return bytesToHex(

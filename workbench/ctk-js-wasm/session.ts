@@ -46,13 +46,35 @@ export function linkHosted(
     current.operations++
     hooks.observer?.step(sites[site].index)
   }
+  let crossings = 0
   const host = {
-    step,
-    truth: (x: unknown) => Number(!!x),
-    pending: () => Number(runtime.hasPending()),
-    case: (id: number, x: unknown) =>
-      (sites[id].v.attrs.cases as unknown[]).indexOf(x),
+    step(site: number) {
+      crossings++
+      step(site)
+    },
+    branch(site: number, value: unknown) {
+      crossings++
+      step(site)
+      return Number(!!value)
+    },
+    testBranch(test: number, branch: number, value: unknown) {
+      crossings++
+      step(test)
+      const { v } = sites[test]
+      const result = v.op.spec.eval!([value], v.attrs, runtime)
+      step(branch)
+      return Number(result)
+    },
+    pending() {
+      crossings++
+      return Number(runtime.hasPending())
+    },
+    case(id: number, x: unknown) {
+      crossings++
+      return (sites[id].v.attrs.cases as unknown[]).indexOf(x)
+    },
     raise: (x: unknown) => {
+      crossings++
       throw x
     },
   }
@@ -62,6 +84,7 @@ export function linkHosted(
       return [
         signature,
         (site: number, ...args: unknown[]) => {
+          crossings++
           step(site)
           return op(args, sites[site].v.attrs, runtime)
         },
@@ -123,6 +146,9 @@ export function linkHosted(
   return {
     image,
     stats,
+    get crossings() {
+      return crossings
+    },
     hooks,
     close() {
       live = false

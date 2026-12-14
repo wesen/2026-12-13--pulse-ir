@@ -72,12 +72,27 @@ function lowerBody(
     b.call(...operands, { func: m.index(name), ty }) as V
   for (const block of rpo) {
     b.at(blocks.get(block)!)
-    for (const v of block.values()) {
+    const ops = block.values()
+    const test = ops.at(-2),
+      branch = ops.at(-1)!
+    // Edge parameters are uses too. No value may escape the fused pair.
+    const paired =
+      branch.kind === 'br' &&
+      test?.kind === 'to_boolean' &&
+      test.uses.length === 1 &&
+      branch.own[0] === test &&
+      branch.args.filter((x) => x === test).length === 1
+    let testId: V | undefined
+    for (const v of ops) {
       if (v.kind === 'arg') continue
       b.origin(v)
       if (v.loc) b.loc(v.loc.where, v.loc.text)
       else b.loc(null)
       const id = b['i32.const'](ids.get(v)!) as V
+      if (paired && v === test) {
+        testId = id
+        continue
+      }
       if (!v.op.terminator) {
         const out = host(
           signature(v),
@@ -89,14 +104,21 @@ function lowerBody(
         continue
       }
       const edges = (v.edges as Edge[]).map(edge)
+      if (v.kind === 'br') {
+        let flag: V
+        if (testId && test) {
+          b.origin(test, v)
+          flag = host('testBranch', 'i32', testId, id, of(test.args[0]))
+          b.origin(v)
+        } else flag = host('branch', 'i32', id, of(v.own[0]))
+        b.br(flag, edges[0], edges[1])
+        continue
+      }
       const operands = v.own.map(of)
       host('step', '', id)
       switch (v.kind) {
         case 'jump':
           b.jump(edges[0])
-          break
-        case 'br':
-          b.br(host('truth', 'i32', operands[0]), edges[0], edges[1])
           break
         case 'catch_branch':
           b.br(host('pending', 'i32'), edges[0], edges[1])
@@ -132,7 +154,8 @@ export function lowerHosted(module: IgnModule) {
   const m = new RuntimeModule(I32_TAGGING)
   m.exported = (name) => name.startsWith('js:') || name.startsWith('i32:')
   m.importFunction('host', 'step', ['i32'], [])
-  m.importFunction('host', 'truth', refs(1), ['i32'])
+  m.importFunction('host', 'branch', ['i32', 'externref'], ['i32'])
+  m.importFunction('host', 'testBranch', ['i32', 'i32', 'externref'], ['i32'])
   m.importFunction('host', 'pending', [], ['i32'])
   m.importFunction('host', 'case', ['i32', 'externref'], ['i32'])
   m.importFunction('host', 'raise', refs(1), [])

@@ -1,7 +1,7 @@
 ---
 Title: Ahead of time compilation and persistent executable modules
 Ticket: PATCHOS-036
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Produce reusable WebAssembly images for bundled and installed programs, bind them to verified bytecode and load them in independent application instances."
-LastUpdated: 2026-12-13T21:40:27.331517784-05:00
+Summary: Produce reusable WebAssembly images for bundled and installed programs, bind them to verified bytecode and load them in independent application instances.
+LastUpdated: 2026-12-13T22:03:23.427650347-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

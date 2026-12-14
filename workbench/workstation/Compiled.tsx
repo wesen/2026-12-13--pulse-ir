@@ -26,6 +26,31 @@ function Rows({
   return (
     <>
       {rows.map((r, i) => {
+        if (r.ignLines)
+          return (
+            <div
+              key={i}
+              className={
+                'cx-row cx-emitted' +
+                (r.ignLines.includes(line) ? ' cx-selected' : '')
+              }
+            >
+              <small>{i}</small>
+              <span
+                dangerouslySetInnerHTML={{ __html: highlight(r.text, 'ir') }}
+              />
+              <i />
+              {r.ignLines.map((ignLine) => (
+                <button
+                  key={ignLine}
+                  className="cx-origin"
+                  onClick={() => select({ ...r, ignLine })}
+                >
+                  ign {ignLine + 1}
+                </button>
+              ))}
+            </div>
+          )
         const linked = r.offset !== undefined || r.ignLine !== undefined
         const active =
           r.ignLine !== undefined

@@ -13,6 +13,7 @@ export type Image = {
 }
 export type ListingRow = {
   ignLine?: number
+  ignLines?: number[]
   text: string
   offset?: number
   refs?: string[]

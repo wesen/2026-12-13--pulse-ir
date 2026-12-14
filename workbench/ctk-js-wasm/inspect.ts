@@ -36,7 +36,11 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
     const lines = new Set(
       from?.map((id) => ign.get(id)).filter((l) => l !== undefined),
     )
-    return lines.size === 1 ? [...lines][0] : undefined
+    return lines.size === 1
+      ? { ignLine: [...lines][0] }
+      : lines.size
+        ? { ignLines: [...lines] }
+        : {}
   }
   function offset(loc?: string) {
     if (!loc?.startsWith(fn + '@')) return
@@ -50,7 +54,7 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
       rows: s.ir?.lines.map((l) => ({
         text: l.text,
         offset: offset(l.loc),
-        ignLine: origin(l.from),
+        ...origin(l.from),
       })),
     }))
   const imports = output.module.imports.filter((i) => i.desc.kind === 'func')
@@ -74,7 +78,7 @@ export function inspectHosted(module: IgnModule, fn: string): CompilerTrace {
         )
         return {
           text,
-          ignLine: origin(vs.flatMap((v) => identify(v).from ?? [])),
+          ...origin(vs.flatMap((v) => identify(v).from ?? [])),
           refs: vs.map((v) => v.ref),
           offset: locations.size === 1 ? [...locations][0] : undefined,
         }

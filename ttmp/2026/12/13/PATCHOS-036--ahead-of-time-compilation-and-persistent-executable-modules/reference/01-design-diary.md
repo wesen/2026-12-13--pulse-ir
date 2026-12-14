@@ -84,3 +84,58 @@ SHA-256 was `d08ee25481b02d6e198d9af2194cb7dffb069e3922d5fccddeb30e42bd36574d`. 
 ```text
 OK: uploaded PATCHOS-036 Ahead of time compilation and persistent executable modules.pdf -> /ai/2026/12/13/PATCHOS-036
 ```
+
+## Step 2: Build once and bind each launch to the checked program
+
+I moved the repository builders into the standalone build. The same loader now handles embedded programs, stored installs and transient programs. A fresh Chrome profile ran both the shipped Counter and an edited installed Counter. After a reload the edited version opened without another hosted compiler worker.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, implement, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)"
+
+**Assistant interpretation:** Implement the release catalog, durable cache and shared executable loader described in this ticket.
+
+**Inferred user intent:** Keep startup cheap and preserve editable code and independent process state.
+
+**Commit (code):** `52eec34` — PATCHOS-036 Ship compiled app images and reuse verified installed Wasm across reloads
+
+### What I did
+
+- Added `artifact.ts` for the digest and metadata contract, `catalog.ts` for the trusted build and `image-store.ts` for IndexedDB.
+- Replaced the launcher's parallel authoring pass with catalog registration. Bound installed slots after existing package verification. Added Settings cache clearing and Live UI origin and link information.
+
+### Why
+
+The browser and release builder use the same emitter. The compiler identity uses the actual bundled workers and ABI. The local store repeats some of CTK's `idbKV` access because this path needs transaction completion, blocked-open handling, pruning and an explicit persistent clear. Its memory fallback is the existing prepared-module cache.
+
+### What worked
+
+The SHA-256 probe for 'a' began `ca978112`. The release had 21 packages and 20 images. Chrome observed zero launch workers for embedded and warm installed versions. Installed misses, stale keys, edits and denied image DB access each caused one worker. The first two-window runs yielded [1,0] and [2,0].
+
+### What didn't work
+
+`pnpm typecheck` first reported `../compiler-toolkit/apps/js/src/rtq/syntax.ts(225,21): error TS2345: Argument of type '{ pos: Pos; name: string; index: string | null; type: TypeExpr; }' is not assignable to parameter of type 'never'.` The catalog import pulled the strict compiler into the application configuration. Injecting the compiler from the esbuild entry as in check.mjs restored both passing configurations. The first browser launch reported `setsockopt: Operation not permitted (1)` in the sandbox. The same fixture passed in a disposable Chrome profile outside it.
+
+### What I learned
+
+The first integrated release measured 3,509,374 bytes versus 2,581,010 bytes before AOT. Installed launch took 256.2 ms on a miss and 99.4 ms after reload in one run including UI automation. Verification still spawned one JSX worker at boot. These are observations, not stable speed estimates.
+
+### What was tricky to build
+
+Trusted header references attach to host-owned wire objects. Package overrides never inherit desktop privileges or choose embedded bytes. Epoch and slot checks prevent an obsolete compilation from being saved after a clear or replacement in this document.
+
+### What warrants a second pair of eyes
+
+Review the same-origin storage assumption, archive separation, cache write races between tabs and independent host state. Digests detect accidental mismatches and are not signatures.
+
+### What should be done in the future
+
+Compare the full release after the branch optimization and inspect link times in Performance. The fixture seeds the same package store as an install. It does not automate the App Studio dialog or workspace archive import.
+
+### Code review instructions
+
+Start with `workbench/workstation/main.tsx`, `wasm.ts` and `ctk-js-wasm/artifact.ts`. In workbench run `node workstation/build.mjs` and `node ../ttmp/2026/12/13/PATCHOS-036--ahead-of-time-compilation-and-persistent-executable-modules/scripts/02-launch.cjs /path/to/playwright`.
+
+### Technical details
+
+[Launch script](../scripts/02-launch.cjs) · [Chrome observations](../sources/02-launch.json). The file URL query changes force new documents. The test verifies count updates, second-window independence and worker counts, then prevents access only to the derived database.
