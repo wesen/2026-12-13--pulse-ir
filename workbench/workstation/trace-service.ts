@@ -8,7 +8,7 @@ type Receipt = { id: number; app: string; programs: any[] }
 type Pair = { current: Receipt; previous?: Receipt; baseline?: Receipt }
 const builds = new WeakMap<Context['owner'], Pair>()
 const modules = new WeakMap<object, ReturnType<typeof translateBuild>>()
-function translated(wire) {
+export function translated(wire) {
   let module = modules.get(wire)
   if (!module) modules.set(wire, (module = translateBuild(wire)))
   return module

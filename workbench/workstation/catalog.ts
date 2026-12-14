@@ -15,7 +15,7 @@ import {
 export async function catalog({ jsx, hosted }, compileHosted) {
   const compilerId = compilerIdentity(jsx, hosted)
   const packages: any[] = [],
-    images: Record<string, Uint8Array> = {}
+    images: Record<string, Uint8Array | string> = {}
   for (const [title, source] of Object.entries(examples)) {
     const files = exampleFiles[title] ?? {}
     let bundle
@@ -36,6 +36,7 @@ export async function catalog({ jsx, hosted }, compileHosted) {
       const image = artifact(id, compileHosted(translateBuild(p.wire)))
       await materialize(id, image)
       images[id.key] = image.bytes
+      images['host-' + id.key] = image.descriptor
       headers[p.name] = image.header
     }
     packages.push({
@@ -48,7 +49,7 @@ export async function catalog({ jsx, hosted }, compileHosted) {
   console.log(
     packages.length,
     'packages',
-    Object.keys(images).length,
+    packages.reduce((count, p) => count + Object.keys(p.headers).length, 0),
     'Wasm images',
   )
   return { ...images, catalog: JSON.stringify({ compilerId, packages }) }

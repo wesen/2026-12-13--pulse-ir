@@ -14,14 +14,12 @@ import { changes } from './capture'
 import { filter } from '../os/score'
 import { summarize } from './workflow'
 import {
-  HostRuntime,
   ModuleSession,
-  translate,
   type Activation,
   type AsyncEvent,
 } from '../../compiler-toolkit/apps/js/src/browser.ts'
 import { policy, requireThat as check } from '../os/kernel'
-import { decode, decodeModules } from '../bytecode'
+import { translated } from './trace-service'
 import { listen, newTurn, size } from './runtime'
 import { Scope } from './Scope'
 import { attachCanvas } from './graphics'
@@ -116,52 +114,46 @@ export function startProgram({
       Component = fn
     },
   }
-  const translateStart = performance.now()
   const { wire } = executable
-  let runtime: HostRuntime
-  let modules: ModuleSession | undefined
-  if (wire.entry !== undefined) {
-    modules = new ModuleSession(decodeModules(wire), {
-      globals,
-      libraries: {
-        react: { ...React, default: React },
-        'patchos/ui': {
-          Code,
-          Explorer,
-          Listing,
-          Graph,
-          linkedRows,
-          Why,
-          Editor,
-          dump,
-          yamlMode,
-          originsOf,
-          isProgram,
-          parse,
-          changes,
-          filter,
-          summarize,
-          PackageData,
-          SourceEditor,
-          useFiles,
-          association,
-          Preview,
-          TextEditor,
-        },
-      },
-    })
-    runtime = modules.runtime
-  } else {
-    const { module, skipped } = translate(decode(wire))
-    if (skipped.length)
-      throw Error(skipped[0].fn + ' · ' + skipped[0].error.message)
-    runtime = new HostRuntime(module, globals)
-  }
-  const { module } = runtime
-  runtime.fuel = policy.work
-  const { image, code, compileMs }: Prepared = ready
+  const { image, code, compileMs, plan }: Prepared = ready
   const linkStart = performance.now()
-  const wasm = linkHosted(runtime, image, code)
+  const wasm = linkHosted(image, globals, code)
+  const { runtime } = wasm
+  runtime.fuel = policy.work
+  const setupStart = performance.now()
+  const modules = plan
+    ? new ModuleSession(
+        { plan, runtime },
+        {
+          libraries: {
+            react: { ...React, default: React },
+            'patchos/ui': {
+              Code,
+              Explorer,
+              Listing,
+              Graph,
+              linkedRows,
+              Why,
+              Editor,
+              dump,
+              yamlMode,
+              originsOf,
+              isProgram,
+              parse,
+              changes,
+              filter,
+              summarize,
+              PackageData,
+              SourceEditor,
+              useFiles,
+              association,
+              Preview,
+              TextEditor,
+            },
+          },
+        },
+      )
+    : undefined
   const preparation = {
     key: ready.key,
     source: ready.source,
@@ -170,11 +162,11 @@ export function startProgram({
     lookupMs: ready.shared ? undefined : ready.lookupMs,
     emitMs: ready.shared ? undefined : ready.emitMs,
     nativeMs: ready.shared ? undefined : ready.nativeMs,
-    translateMs: linkStart - translateStart,
-    linkMs: performance.now() - linkStart,
+    setupMs: performance.now() - setupStart,
+    linkMs: setupStart - linkStart,
     waitMs: ready.waitMs,
   }
-  const profile = profileSession(runtime, wasm)
+  const profile = profileSession(wasm, () => translated(wire))
 
   const controller = new AbortController()
   const { signal } = controller
@@ -434,6 +426,7 @@ export function startProgram({
     count: () =>
       Array.from(wasm.stats.values()).reduce((a, b) => a + b.calls, 0),
     inspect() {
+      const module = profile.original
       ir ??= {
         format: 'ctk-ign/1',
         functions: module.fns.map((fn) => ({

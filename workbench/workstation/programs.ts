@@ -458,11 +458,7 @@ register({
     const ids = new Set(tasks.map((x) => x.id))
     check(ids.size === tasks.length, 'Use distinct task IDs')
     const { image } = await prepareWasm(ir.wire, c)
-    const { order, wasm } = await worker(
-      'policy',
-      { wire: ir.wire, image, tasks, params },
-      c,
-    )
+    const { order, wasm } = await worker('policy', { image, tasks, params }, c)
     check(
       Array.isArray(order) && order.every((id) => ids.delete(id)) && !ids.size,
       'Expected a permutation of task IDs',

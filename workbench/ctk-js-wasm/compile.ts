@@ -150,7 +150,7 @@ function lowerBody(
 }
 
 export function lowerHosted(module: IgnModule) {
-  const { sites, ids, operations } = layout(module)
+  const { host, ids, operations } = layout(module)
   const m = new RuntimeModule(I32_TAGGING)
   m.exported = (name) => name.startsWith('js:') || name.startsWith('i32:')
   m.importFunction('host', 'step', ['i32'], [])
@@ -192,11 +192,11 @@ export function lowerHosted(module: IgnModule) {
   }
   const program = m.finish()
   program.ir.apply(verifyMid)
-  return { program, tjs, rejected, sites: sites.length }
+  return { program, tjs, rejected, host }
 }
 
 export function emitHosted(module: IgnModule, keepOrigins = false) {
-  const { program, tjs, rejected, sites } = lowerHosted(module)
+  const { program, tjs, rejected, host } = lowerHosted(module)
   optimizeMid(program.ir)
   const output = emitModule(program.module, program.ir, { keepOrigins })
   const bytes = encode(output.module)
@@ -206,7 +206,8 @@ export function emitHosted(module: IgnModule, keepOrigins = false) {
     refusals: Object.fromEntries(rejected),
     functions: module.fns.length,
     imports: program.module.imports.length,
-    sites,
+    sites: host.attrs.length,
+    host,
   }
   return { image, output }
 }

@@ -1,6 +1,7 @@
 import { policy, type Context } from '../os/kernel'
-import { call, spawn } from '../os/host'
-import { decode, type Executable } from '../bytecode'
+import { call, spawn, source } from '../os/host'
+import { prepareModules } from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { decode, decodeModules, type Executable } from '../bytecode'
 import type { Image, CompilerTrace } from '../ctk-js-wasm/abi'
 import {
   identity,
@@ -49,7 +50,14 @@ export async function clearCache() {
   return {}
 }
 
+export function modulePlan(wire: Executable) {
+  return wire.entry === undefined
+    ? undefined
+    : prepareModules(decodeModules(wire))
+}
+
 export type Prepared = {
+  plan?: ReturnType<typeof modulePlan>
   image: Image
   code: WebAssembly.Module
   compileMs: number
@@ -84,11 +92,13 @@ async function prepare(wire: Executable): Promise<Prepared> {
   const { header, slot, debug } = bindings.get(wire) ?? { debug: false }
   const id = identity(compilerId, wire, debug)
   const generation = epoch
+  const plan = modulePlan(wire)
   const reused = async (record: Artifact, source: Prepared['source']) => {
     const lookupMs = performance.now() - start
     const loaded = await materialize(id, record)
     return {
       ...loaded,
+      plan,
       key: id.key,
       source,
       shared: false,
@@ -98,10 +108,11 @@ async function prepare(wire: Executable): Promise<Prepared> {
   }
   if (header) {
     try {
-      return await reused(
-        { header, bytes: await unpack(blobText(id.key)!) },
-        'embedded',
-      )
+      const [bytes, descriptor] = await Promise.all([
+        unpack(blobText(id.key)!),
+        source('host-' + id.key),
+      ])
+      return await reused({ header, bytes, descriptor }, 'embedded')
     } catch (error) {
       console.warn('Rebuilding packaged Wasm', error)
     }
@@ -123,6 +134,7 @@ async function prepare(wire: Executable): Promise<Prepared> {
     await saveImage(slot, record).catch(() => {})
   return {
     ...loaded,
+    plan,
     key: id.key,
     source: 'generated',
     shared: false,
@@ -184,7 +196,7 @@ export async function compilerTrace(
 
 async function waitForCompiler<T>(result: Promise<T>, context: Context) {
   // The worker RPC has its own watchdog. Keep its bounded compile time
-  // separate from launch, which also links a full host-side translation.
+  // separate from launch, which also links the instance and evaluates module roots.
   const release = context.holdDeadline?.()
   try {
     const ready = await result

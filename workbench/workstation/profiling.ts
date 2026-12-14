@@ -12,8 +12,11 @@ type Event = {
   site?: number
   request?: number
 }
-export function profileSession(runtime: HostRuntime, wasm: HostedSession) {
-  const original = runtime.module
+export function profileSession(
+  wasm: HostedSession,
+  original: () => HostRuntime['module'],
+) {
+  const { runtime } = wasm
   const setters = new WeakSet<Function>()
   let active = false
   let samples = new Map<string, Sample>()
@@ -51,14 +54,10 @@ export function profileSession(runtime: HostRuntime, wasm: HostedSession) {
 
   function start(dispose: () => void) {
     const next = new Map<string, Sample>()
-    for (const fn of original.fns) {
-      const count = fn.blocks.reduce(
-        (n, block) => n + block.values().filter((v) => v.kind !== 'arg').length,
-        0,
-      )
+    for (const fn of wasm.image.host.functions) {
       next.set(fn.name, {
         name: fn.name,
-        hits: Array(count).fill(0),
+        hits: Array(fn.count).fill(0),
         calls: 0,
         ms: 0,
       })
@@ -112,5 +111,13 @@ export function profileSession(runtime: HostRuntime, wasm: HostedSession) {
         .sort((a, b) => b.work - a.work),
     }
   }
-  return { original, read, start, stop, record }
+  return {
+    get original() {
+      return original()
+    },
+    read,
+    start,
+    stop,
+    record,
+  }
 }

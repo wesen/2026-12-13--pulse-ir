@@ -1,4 +1,4 @@
-import { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { modulePlan } from './wasm'
 import { linkHosted } from '../ctk-js-wasm/session'
 import { profileSession } from './profiling'
 import { translateBuild } from './trace'
@@ -73,10 +73,12 @@ export async function checkExamples(compileHosted) {
   {
     let wait!: () => Promise<void>,
       ran = false
-    const runtime = new HostRuntime(
-      translateBuild(
-        compileComponent(
-          'async function wait(){await Promise.resolve(1);afterClose()} publish(wait)',
+    const session = linkHosted(
+      compileHosted(
+        translateBuild(
+          compileComponent(
+            'async function wait(){await Promise.resolve(1);afterClose()} publish(wait)',
+          ),
         ),
       ),
       {
@@ -89,8 +91,7 @@ export async function checkExamples(compileHosted) {
         },
       },
     )
-    const session = linkHosted(runtime, compileHosted(runtime.module))
-    runtime.main()
+    session.runtime.main()
     const pending = wait()
     session.close()
     await pending
@@ -102,22 +103,24 @@ export async function checkExamples(compileHosted) {
     const wire = compileComponent(
       'function choose(n){return n ? n + 1 : n - 1} publish(choose)',
     )
+    const original = translateBuild(wire)
+    const image = compileHosted(original)
+    let inspections = 0
     function launch() {
       let handler
-      const runtime = new HostRuntime(translateBuild(wire), {
+      const wasm = linkHosted(image, {
         publish(f) {
           handler = f
         },
       })
-      const profile = profileSession(
-        runtime,
-        linkHosted(runtime, compileHosted(runtime.module)),
-      )
-      runtime.main()
+      const profile = profileSession(wasm, () => {
+        inspections++
+        return original
+      })
+      wasm.runtime.main()
       return {
         run: handler as unknown as (n: number) => number,
         profile,
-        runtime,
       }
     }
     const a = launch(),
@@ -125,6 +128,10 @@ export async function checkExamples(compileHosted) {
     let released = false
     a.profile.start(() => (released = true))
     assert(b.run(0) === -1 && a.run(1) === 2, 'Conditional result changed')
+    assert(
+      inspections === 0,
+      'Execution or recording requested the compiler graph',
+    )
     const trace = inspectFunction(wire, a.profile.original, { fn: 'choose' })
     const sites = a.profile.read('choose').sites!
     const hit = (operation: string) =>
@@ -142,7 +149,7 @@ export async function checkExamples(compileHosted) {
     a.profile.stop()
     assert(
       released &&
-        a.runtime.module === a.profile.original &&
+        original === a.profile.original &&
         a.run(0) === -1 &&
         hit('sub') === 0,
       'Failed to detach recorder',
@@ -182,6 +189,7 @@ export async function checkExamples(compileHosted) {
     const api = connect(name, pkg.manifest.requires)
     const image = compileHosted(translateBuild(executable.wire))
     const ready = {
+      plan: modulePlan(executable.wire),
       image,
       code: new WebAssembly.Module(image.bytes),
       compileMs: 0,

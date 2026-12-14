@@ -42,7 +42,7 @@ function Session({ session: s }) {
           ['Lookup', number(p.lookupMs, 2)],
           ['Emit', number(p.emitMs, 2)],
           ['Native', number(p.nativeMs, 2)],
-          ['Translate', number(p.translateMs, 2)],
+          ['Module setup', number(p.setupMs, 2)],
           ['Link', number(p.linkMs, 2)],
         ]}
       />

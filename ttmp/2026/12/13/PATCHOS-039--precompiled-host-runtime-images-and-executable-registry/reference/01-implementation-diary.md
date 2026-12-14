@@ -80,3 +80,59 @@ Read the guide and `sources/before.json`. Run the two scripts from workbench, pa
 ### Technical details
 
 20 programs contained 44,295 sites including 15,957 without attributes. The browser baseline distribution was 3,551,968 bytes.
+
+## Step 2: Rebase CTK and prepare live bindings before instantiation
+
+The local submodule tracks another local checkout. I fetched upstream GitHub main directly and advanced the new local branch by 96 commits. The host runtime and JS linker files did not change in the upstream range. I rebuilt and remeasured anyway, then extended the shared JS host boundary.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 1.
+
+**Assistant interpretation:** Also apply the user's additional instruction “rebase compiler-toolkit to main, btw” before implementing the shared runtime.
+
+**Inferred user intent:** Base reusable execution changes on the currently merged compiler.
+
+**Commit (code):** `43d6415` — compiler pin at `4fa6c85`. CTK `127d515` — js: link prepared module declarations against a per-session host dispatcher.
+
+### What I did
+
+- Ran `git -C compiler-toolkit fetch https://github.com/go-go-golems/compiler-toolkit.git main` and `git -C compiler-toolkit rebase FETCH_HEAD` on `patchos/host-runtime-images`.
+- Added `HostCode`, extracted `prepareModules` and reused CTK's existing module linker. The new browser fixture exercises the first generator resume and two independent live bindings.
+- Ran `npm ci --offline --ignore-scripts --no-audit --no-fund` in CTK. Preserved the local branch in `sources/ctk-host.bundle` using `git bundle create` and verified it.
+
+### Why
+
+An app service and a React module both need live imports. Keeping the linker in the compiler avoids synthesizing fake IR and duplicating namespace or generator behavior.
+
+### What worked
+
+`cd compiler-toolkit/apps/js && node --conditions=ctk-source --test test/browser.test.ts` passed. The local narrowed checkpoint `npm run -s gate -- checkpoint --base 4fa6c85 --here --suites typecheck/apps/js` passed. Full native compiler CI was outside this launch experiment.
+
+### What didn't work
+
+`git diff --cached --check` flagged `trailing whitespace` after the diary prompt label. I stripped that blank. An initial tmux wrapper yielded `zsh:1: unmatched '` and was corrected. `npm run -s gate -- plan test --base 4fa6c85` initially reported `error: unable to create temporary file: Read-only file system`. I ran the planner and gate with writable Git metadata.
+
+### What I learned
+
+Both baseline builds were 3,551,968 bytes. Timings vary substantially on the same machine. Use `rebased.json` as the comparison base and retain `before.json` for context.
+
+### What was tricky to build
+
+The existing runtime accepted only a graph. Its new generic type preserves the graph for ordinary CTK consumers and accepts a lookup and dispatcher for compiled programs. No runtime object is reused across launches.
+
+### What warrants a second pair of eyes
+
+Review `HostRuntime.newClosure` and `ModuleSession`. All declarations are supplied by the host, never copied from a mount request.
+
+### What should be done in the future
+
+Publish the CTK branch before sharing the parent gitlink externally. The verified bundle contains the exact local commit for offline recovery.
+
+### Code review instructions
+
+Against a CTK checkout containing `4fa6c85`, run `git -C compiler-toolkit fetch ../ttmp/2026/12/13/PATCHOS-039--precompiled-host-runtime-images-and-executable-registry/sources/ctk-host.bundle refs/heads/patchos/host-runtime-images`. Inspect `git -C compiler-toolkit diff 4fa6c85..127d515`.
+
+### Technical details
+
+The test dispatcher records calls to each module root before `session.run()`. Two opens then return 1, 2 and 1 from a pair of independent namespaces.

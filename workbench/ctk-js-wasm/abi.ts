@@ -1,9 +1,14 @@
 import type { AnyValue } from '@go-go-golems/compiler-toolkit'
-import type { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { declaredParams } from '../../compiler-toolkit/apps/js/src/ir.ts'
+import type {
+  HostCode,
+  HostRuntime,
+} from '../../compiler-toolkit/apps/js/src/browser.ts'
 
 export type IgnModule = HostRuntime['module']
 export type IgnFn = IgnModule['fns'][number]
 export type Image = {
+  host: ReturnType<typeof layout>['host']
   bytes: Uint8Array
   integers: string[]
   refusals: Record<string, string>
@@ -40,21 +45,46 @@ export function signature(v: AnyValue) {
   return v.kind + '.' + v.args.length
 }
 export function layout(module: IgnModule) {
-  const sites: { v: AnyValue; index: number }[] = []
+  // Wasm operands index attrs. Profile indices are relative to each function.
+  const attrs: (Record<string, unknown> | null)[] = []
+  const functions: (NonNullable<ReturnType<HostCode['lookup']>> & {
+    name: string
+    size: number
+    start: number
+    count: number
+  })[] = []
   const ids = new Map<AnyValue, number>()
   const operations = new Map<string, AnyValue>()
   for (const f of module.fns) {
-    let index = 0
+    const start = attrs.length
     for (const block of f.blocks)
       for (const v of block.values()) {
         if (v.kind === 'arg') continue
-        ids.set(v, sites.length)
-        sites.push({ v, index: index++ })
+        ids.set(v, attrs.length)
+        attrs.push(Object.keys(v.attrs).length ? v.attrs : null)
         if (!v.op.terminator) {
           if (!v.op.spec.eval) throw Error('No host operation for ' + v.kind)
           operations.set(signature(v), v)
         }
       }
+    const { name, strict, argv, resumeKind } = f.meta
+    functions.push({
+      name: f.name,
+      declared: declaredParams(f).length,
+      meta: { name, strict, argv, resumeKind },
+      size: f.size,
+      start,
+      count: attrs.length - start,
+    })
   }
-  return { sites, ids, operations }
+  const host = {
+    strict: !!module.meta.strict,
+    functions,
+    attrs,
+    signatures: Array.from(operations, ([name, v]): [string, string] => [
+      name,
+      v.kind,
+    ]),
+  }
+  return { host, ids, operations }
 }

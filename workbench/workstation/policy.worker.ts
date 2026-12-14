@@ -1,20 +1,17 @@
-import { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
 import { policy } from '../os/kernel'
 import { linkHosted } from '../ctk-js-wasm/session'
 import { serve } from '../os/service'
-import { translateBuild } from './trace'
 
 // A fresh opaque worker per simulation. No desktop objects enter this realm.
-serve(({ wire, image, tasks, params }) => {
+serve(({ image, tasks, params }) => {
   let select
-  const runtime = new HostRuntime(translateBuild(wire), {
+  const session = linkHosted(image, {
     publish: (fn) => {
       select = fn
     },
   })
-  runtime.fuel = policy.work
-  const session = linkHosted(runtime, image)
-  runtime.main()
+  session.runtime.fuel = policy.work
+  session.runtime.main()
   if (typeof select !== 'function')
     throw Error('Declare function select(queue, params)')
   const remaining = tasks.slice()

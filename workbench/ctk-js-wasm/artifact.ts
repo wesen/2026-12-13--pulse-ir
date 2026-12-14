@@ -3,7 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import type { Executable } from '../bytecode'
 import type { Image } from './abi'
 
-const abi = 'hosted/2'
+const abi = 'hosted/3'
 const format = 'patchos.executable/1'
 function digest(data: Uint8Array | string) {
   return bytesToHex(
@@ -31,35 +31,52 @@ export function identity(compilerId: string, wire: Executable, debug: boolean) {
   return { format, abi, compilerId, wireHash, key }
 }
 type Identity = ReturnType<typeof identity>
-export function artifact(id: Identity, { bytes, ...metadata }: Image) {
+export function artifact(id: Identity, { bytes, host, ...metadata }: Image) {
+  const descriptor = JSON.stringify(host)
   return {
     header: {
       ...id,
       bytesHash: digest(bytes),
+      hostHash: digest(descriptor),
       byteLength: bytes.length,
       metadata,
     },
     bytes,
+    descriptor,
   }
 }
 export type Artifact = ReturnType<typeof artifact>
 
-export async function materialize(id: Identity, { header, bytes }: Artifact) {
+export async function materialize(
+  id: Identity,
+  { header, bytes, descriptor }: Artifact,
+) {
   if (
     !Object.entries(id).every(([k, v]) => header[k as keyof Identity] === v) ||
     !(bytes instanceof Uint8Array) ||
     header.byteLength !== bytes.length ||
-    digest(bytes) !== header.bytesHash
+    digest(bytes) !== header.bytesHash ||
+    typeof descriptor !== 'string' ||
+    digest(descriptor) !== header.hostHash
   )
     throw Error('Wasm image does not match the checked program')
   const start = performance.now()
   const code = await WebAssembly.compile(bytes as Uint8Array<ArrayBuffer>)
   const nativeMs = performance.now() - start
-  const image = { ...header.metadata, bytes }
+  const image: Image = {
+    ...header.metadata,
+    bytes,
+    host: JSON.parse(descriptor),
+  }
   const exports = WebAssembly.Module.exports(code).filter(
     (x) => x.kind === 'function',
   )
   if (
+    image.host.attrs.length !== image.sites ||
+    image.host.functions.length !== image.functions ||
+    image.host.functions.some(
+      (f) => !exports.some((x) => x.name === 'js:' + f.name),
+    ) ||
     exports.filter((x) => x.name.startsWith('js:')).length !==
       image.functions ||
     exports.length !== image.functions + image.integers.length ||

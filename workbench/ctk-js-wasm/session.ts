@@ -1,7 +1,10 @@
 import { TkError } from '@go-go-golems/compiler-toolkit'
-import type { HostRuntime } from '../../compiler-toolkit/apps/js/src/browser.ts'
-import { declaredParams } from '../../compiler-toolkit/apps/js/src/ir.ts'
-import { bodyName, checkedName, layout, type Image } from './abi'
+import {
+  HostRuntime,
+  type HostCode,
+} from '../../compiler-toolkit/apps/js/src/browser.ts'
+import { Ign } from '../../compiler-toolkit/apps/js/src/ir.ts'
+import { bodyName, checkedName, type Image } from './abi'
 
 export type CallStats = {
   calls: number
@@ -31,12 +34,18 @@ const int32 = (v: unknown) =>
 // Guest values remain externrefs, including the original closure, receiver,
 // promises, thrown values, and frame carried across suspension points.
 export function linkHosted(
-  runtime: HostRuntime,
   image: Image,
+  globals: object,
   code = new WebAssembly.Module(image.bytes as Uint8Array<ArrayBuffer>),
 ) {
-  const module = runtime.module
-  const { sites, operations } = layout(module)
+  const { attrs, functions, signatures, strict } = image.host
+  const empty = {}
+  const boolean = Ign.opNamed('to_boolean').spec.eval!
+  const declarations = new Map(functions.map((f) => [f.name, f]))
+  const runtime = new HostRuntime<HostCode>(
+    { meta: { strict }, lookup: (name) => declarations.get(name), run },
+    globals,
+  )
   const stats = new Map<string, CallStats>()
   const entries = new Map<
     string,
@@ -45,18 +54,20 @@ export function linkHosted(
       integer?: Function
       argc: number
       cost: number
+      start: number
       counts: CallStats
     }
   >()
   const hooks: { observer?: Observation } = {}
   let live = true
   let fuel = 0
+  let base = 0
   let current: CallStats
   const step = (site: number) => {
     if (--fuel < 0)
       throw new TkError('Wasm execution exceeded the CTK operation budget')
     current.operations++
-    hooks.observer?.step(sites[site].index)
+    hooks.observer?.step(site - base)
   }
   let crossings = 0,
     activeMs = 0
@@ -73,8 +84,7 @@ export function linkHosted(
     testBranch(test: number, branch: number, value: unknown) {
       crossings++
       step(test)
-      const { v } = sites[test]
-      const result = v.op.spec.eval!([value], v.attrs, runtime)
+      const result = boolean([value], attrs[test] ?? empty, runtime)
       step(branch)
       return Number(result)
     },
@@ -84,7 +94,7 @@ export function linkHosted(
     },
     case(id: number, x: unknown) {
       crossings++
-      return (sites[id].v.attrs.cases as unknown[]).indexOf(x)
+      return (attrs[id]!.cases as unknown[]).indexOf(x)
     },
     raise: (x: unknown) => {
       crossings++
@@ -92,20 +102,20 @@ export function linkHosted(
     },
   }
   const ign = Object.fromEntries(
-    [...operations].map(([signature, v]) => {
-      const op = v.op.spec.eval!
+    signatures.map(([signature, kind]) => {
+      const op = Ign.opNamed(kind).spec.eval!
       return [
         signature,
         (site: number, ...args: unknown[]) => {
           crossings++
           step(site)
-          return op(args, sites[site].v.attrs, runtime)
+          return op(args, attrs[site] ?? empty, runtime)
         },
       ]
     }),
   )
   const instance = new WebAssembly.Instance(code, { host, ign })
-  for (const fn of module.fns) {
+  for (const fn of functions) {
     const counts = { calls: 0, integer: 0, bailouts: 0, operations: 0 }
     const body = instance.exports[bodyName(fn.name)]
     const integer = instance.exports[checkedName(fn.name)]
@@ -114,24 +124,26 @@ export function linkHosted(
     entries.set(fn.name, {
       body,
       integer: typeof integer === 'function' ? integer : undefined,
-      argc: declaredParams(fn).length,
+      argc: fn.declared,
+      start: fn.start,
       cost: fn.size,
       counts,
     })
     stats.set(fn.name, counts)
   }
-  // Every session owns its translated module. This one boundary is used by
-  // both HostRuntime.newClosure and the activation driver after await/yield.
-  module.run = (name, args = []) => {
+  // The instance's dispatcher also handles asynchronous resumes.
+  function run(name: string, args: unknown[] = []) {
     // A settled promise can resume an abandoned activation after teardown.
     // Complete that slice without running any more application code.
     if (!live && runtime.currentAsync()) return undefined
     if (!live) throw new TkError('Closed Wasm session')
     const entry = entries.get(name)!
     const saved = current,
+      savedBase = base,
       remaining = fuel
     const leave = hooks.observer?.enter(name)
     fuel = runtime.fuel
+    base = entry.start
     current = entry.counts
     current.calls++
     const parent = frame
@@ -162,12 +174,14 @@ export function linkHosted(
         if (parent) parent.nested += elapsed
       }
       leave?.()
+      base = savedBase
       current = saved
       fuel = remaining
     }
   }
   return {
     id: ++sessionId,
+    runtime,
     image,
     stats,
     get activeMs() {
