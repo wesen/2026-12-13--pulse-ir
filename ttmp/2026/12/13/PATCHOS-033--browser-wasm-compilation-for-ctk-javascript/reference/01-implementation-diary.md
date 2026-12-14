@@ -192,3 +192,7 @@ Run the commands in `scripts/README.md`. Compare the [two captured instances](..
 ### Technical details
 
 Article evidence includes the pinned dependency revision, the exact 2,447-byte module, 20-program corpus report and Chrome version. The production desktop is unchanged at this milestone.
+
+### Publication record
+
+The application evidence is committed at `9a65d6b`. The full article [project report](02-project-report.md) and its illustrations were added to the vault under `Projects/2026/12/13/PROJECT REPORT - PATCHOS-033 - Compiling React callbacks to WebAssembly with CTK.md`. Git accepted the scoped push to main. The published commit is `e7d0665`. I checked the tree for the article and every linked illustration.

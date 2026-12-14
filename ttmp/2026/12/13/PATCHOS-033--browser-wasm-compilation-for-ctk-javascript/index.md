@@ -1,7 +1,7 @@
 ---
 Title: Browser Wasm compilation for CTK JavaScript
 Ticket: PATCHOS-033
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Compile CTK JavaScript functions to persistent host-linked WebAssembly for PatchOS."
-LastUpdated: 2026-12-13T20:36:20.650108954-05:00
+Summary: Compile CTK JavaScript functions to persistent host-linked WebAssembly for PatchOS.
+LastUpdated: 2026-12-13T20:50:22.055359438-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
