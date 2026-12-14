@@ -821,17 +821,7 @@ header b {
   --tok-expr: var(--blue);
   --tok-punc: var(--muted);
 }
-.expression-listing .blockLabel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1em;
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.expression-listing .program-section > button {
+.expression-listing .program-section .ir-expression {
   display: grid;
   grid-template-columns: 6ch 9ch 1ch minmax(0, 1fr);
   gap: 1.5ch;
@@ -1082,21 +1072,48 @@ header b {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.expression-listing .presentation-tools small {
-  overflow-wrap: anywhere;
-}
-.program-section .blockLabel {
+.expression-listing .program-section .blockLabel {
+  display: flex;
+  align-items: baseline;
   position: sticky;
   top: 0;
   z-index: 1;
-  border-block: 1px solid var(--line);
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 6px 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  padding: 8px 12px;
+  white-space: normal;
 }
-.presentation-tools > span,
-.program-section .blockLabel span {
-  font: 12px var(--font-code);
+.expression-listing button.blockLabel:hover {
+  background: color-mix(in srgb, var(--blue) 7%, var(--bg));
+  color: var(--blue);
+}
+.ir-heading,
+.ir-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  min-width: 0;
+}
+.ir-heading {
+  flex: 1;
+  font: 13px/1.5 var(--font-code);
+}
+.ir-heading strong {
+  overflow-wrap: anywhere;
+  margin-right: auto;
+}
+.ir-meta {
+  max-width: 100%;
+  white-space: nowrap;
+  font: 12px/1.5 var(--font-code);
+}
+.ir-meta .ir-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ir-dialect {
   color: var(--violet);
 }
 .program-section .ir-line {

@@ -48,19 +48,17 @@ On a local Slop development server with `--llm fake`, plain text produces an ech
 /tool eval {"code":"const p = await os.apps.open('local.counter'); p.file('app.js').edit('n + 1','n + 2'); const build = await p.build(); return build.preview()"}
 ```
 
-### Mount a live copy
+### Update the local live deployment
 
-Use a dedicated store on the configured development server. The following commands run from `workbench/`. A push replaces the destination store's files. The static release uses its own store.
+Open [PatchOS on the system Slop server](http://apps.localhost:18300/patchos). Guests can browse and compile. Sign in to use member features. The local instance `patchos` owns project data and conversations. Its code comes from the `patchos-live` app store. To update only that code, run these commands from `workbench/`.
 
 ```sh
 pnpm workstation
-slop push dist/workstation-live --store patchos-live
-slop app status patchos-live
-slop mount set apps.localhost /patchos patchos-live
-slop policy ls patchos-live
+slop --server http://slop.localhost:18300 push dist/workstation-live --store patchos-live
+slop --server http://slop.localhost:18300 app status patchos
 ```
 
-For a local server on port 18328 this gives [the development desktop](http://apps.localhost:18328/patchos). The host must allow the mount, guest viewing, member interaction and model calls. Check `slop help llm-access` for member budgets. The live manifest requests `sample` and `agent`. Credentials and model policy stay on Slop.
+The live manifest requests `sample` and `agent`. The app allows member model access under the server’s existing budgets. Check `slop help llm-access` for policy details. The fake-provider scripts in the tickets use a separate disposable server on port 18328. Run them only against that test fixture.
 
 ### Call the host from another package
 
