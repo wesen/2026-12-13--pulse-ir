@@ -159,7 +159,18 @@ export function startProgram({
   const { module } = runtime
   runtime.fuel = policy.work
   const { image, code, compileMs }: Prepared = ready
+  const linkStart = performance.now()
   const wasm = linkHosted(runtime, image, code)
+  const preparation = {
+    key: ready.key,
+    source: ready.source,
+    shared: ready.shared,
+    bytes: image.bytes.length,
+    lookupMs: ready.shared ? undefined : ready.lookupMs,
+    emitMs: ready.shared ? undefined : ready.emitMs,
+    nativeMs: ready.shared ? undefined : ready.nativeMs,
+    linkMs: performance.now() - linkStart,
+  }
   const profile = profileSession(runtime, wasm)
 
   const controller = new AbortController()
@@ -398,6 +409,7 @@ export function startProgram({
     element,
     engine: 'WebAssembly',
     wasm,
+    preparation,
     profile,
     executable,
     activity: () => history.slice(),
@@ -444,7 +456,7 @@ export function startProgram({
       return {
         ign: ir,
         wasm: {
-          bytes: image.bytes.length,
+          ...preparation,
           imports: image.imports,
           functions: image.functions,
           integers: image.integers,

@@ -24,7 +24,8 @@ function remember(theme) {
 }
 import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
-import { desktopApps } from './apps/desktop-apps'
+import { initializeImages, bindImages, sweepImages } from './wasm'
+import { source } from '../os/host'
 import { reviewPrograms } from './programs'
 import { unlock } from './instrument'
 import { Home, Icon } from './Home'
@@ -33,9 +34,8 @@ import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { snapshot, mount, mode, scope } from './files'
-import { connect, author, checkPackage, verify, broker } from './runtime'
+import { connect, checkPackage, verify, broker } from './runtime'
 import { View } from './View'
-import { examples, exampleFiles } from './apps/examples'
 
 const slice = createSlice({
   name: 'desktop',
@@ -299,7 +299,10 @@ async function savePackage(b) {
     throw Error('Service name in use')
   await persist(checked)
   if (prior) taskFor(prior.owner)?.api.close()
-  return register(checked)
+  const generation = register(checked)
+  bindImages(checked)
+  sweepImages(installed())
+  return generation
 }
 function register(b) {
   verify(b)
@@ -773,35 +776,20 @@ function start() {
   )
 }
 async function loadPackages() {
-  const sources = Object.entries(examples)
-  const build = ([title, code]: [string, string]) =>
-    author(code, exampleFiles[title])
-  const list = await Promise.allSettled(sources.map(build))
-  for (const [index, result] of list.entries()) {
-    const source = sources[index]
-    const [title] = source
-    try {
-      // A cold boot races all of the bundled builders for CPU. Give a
-      // timed-out built-in its own slot once that initial batch drains.
-      if (
-        result.status === 'rejected' &&
-        result.reason?.message !== 'Cancelled or timed out'
-      )
-        throw result.reason
-      const bundle =
-        result.status === 'fulfilled' ? result.value : await build(source)
-      if (title === 'App Studio') shippedStudio = bundle
-      if (Object.hasOwn(desktopApps, title) || title === 'Picture Summary')
-        desktopTools.add(bundle)
-      shipped.add(bundle)
-      register(bundle)
-    } catch (error) {
-      console.error(title, error)
-    }
+  const catalog = JSON.parse(await source('catalog'))
+  initializeImages(catalog.compilerId)
+  for (const { title, bundle, tool, headers } of catalog.packages) {
+    register(bundle)
+    bindImages(bundle, headers)
+    if (title === 'App Studio') shippedStudio = bundle
+    if (tool) desktopTools.add(bundle)
+    shipped.add(bundle)
   }
+  sweepImages(installed())
   for (const b of installed()) {
     try {
       register(await checkPackage(b))
+      bindImages(b)
     } catch (e) {
       console.error(e)
     }

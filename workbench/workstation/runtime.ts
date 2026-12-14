@@ -278,14 +278,18 @@ export async function author(
   } finally {
     worker.terminate()
   }
+  finalizeSource(bundle, files)
+  await compileWindows(bundle)
+  return verify(bundle)
+}
+
+export function finalizeSource(bundle, files: Record<string, string>) {
   if (Object.keys(files).length) {
     const included = projectFiles(bundle)
     for (const [path, text] of Object.entries(files))
       check(included[path] === text, 'Add ' + path + ' to a named module entry')
     bundle.project = true
   }
-  await compileWindows(bundle)
-  return verify(bundle)
 }
 
 // Only the author worker evaluates the outer builder. Imported and restored

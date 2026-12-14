@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { singleHtml, packBlob } from '@go-go-golems/ctk-workbench/build'
 
-async function bundle(entry) {
+export async function bundle(entry) {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -34,6 +34,16 @@ export async function documentPage({
   out = 'dist',
   body = '<div id="app"><header></header><main class="dock"></main></div>',
 }) {
+  const scripts = Object.fromEntries(
+    await Promise.all(
+      Object.entries(workers).map(async ([key, path]) => [
+        key,
+        await bundle(path),
+      ]),
+    ),
+  )
+  const assets =
+    typeof resources === 'function' ? await resources(scripts) : resources
   const page = singleHtml({
     title,
     connect: "'none'",
@@ -44,19 +54,12 @@ export async function documentPage({
         '\n',
       ),
     scripts: [await bundle(entry)],
-    blobs: {
-      ...Object.fromEntries(
-        Object.entries(resources).map(([k, t]) => [k, packBlob(t)]),
-      ),
-      ...Object.fromEntries(
-        await Promise.all(
-          Object.entries(workers).map(async ([key, path]) => [
-            key,
-            packBlob(await bundle(path)),
-          ]),
-        ),
-      ),
-    },
+    blobs: Object.fromEntries(
+      Object.entries({ ...assets, ...scripts }).map(([k, t]) => [
+        k,
+        packBlob(t),
+      ]),
+    ),
   })
   // Chrome file URLs require a data URL for the worklet. Only bundled code uses this scheme.
   const html = page.replace(

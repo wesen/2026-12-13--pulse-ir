@@ -128,7 +128,7 @@ publish(app("local.terminal").debug().title("Terminal")
   Settings: `const { app } = PatchSDK
 publish(app("local.settings").title("Settings")
   .window("main",{title:"Settings",width:650,height:455})
-  .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore"]})
+  .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore","clearCache"]})
   .require("files",{iface:"directory/1",source:"builtin:files",rights:["watch","list"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
   .react("main",{entry:"Settings.jsx",files}).build())`,

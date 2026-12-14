@@ -12,6 +12,7 @@ for (const base of paths) {
 }
 for (const file of [
   'ctk-js-wasm/abi.ts',
+  'ctk-js-wasm/artifact.ts',
   'ctk-js-wasm/compile.ts',
   'ctk-js-wasm/session.ts',
   'ctk-js-wasm/worker.ts',
@@ -24,6 +25,26 @@ for (const file of [
   'pulse/processor.worklet.mjs',
 ])
   modules[file] = await readFile(file, 'utf8')
+import { build } from 'esbuild'
+const release = await build({
+  stdin: {
+    contents: `
+    import {catalog} from './workstation/catalog'
+    import {compileHosted} from './ctk-js-wasm/compile'
+    export const releaseCatalog = workers => catalog(workers,compileHosted)
+  `,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  platform: 'browser',
+  nodePaths: ['node_modules'],
+  conditions: ['ctk-source'],
+  format: 'cjs',
+  minify: true,
+})
+const module = { exports: {} }
+new Function('module', release.outputFiles[0].text)(module)
 import { documentPage } from '../document.mjs'
 await documentPage({
   name: 'patchos',
@@ -40,7 +61,10 @@ await documentPage({
     'workstation/explorer.css',
     'workstation/services.css',
   ],
-  resources: { sources: JSON.stringify(modules) },
+  resources: async (workers) => ({
+    sources: JSON.stringify(modules),
+    ...(await module.exports.releaseCatalog(workers)),
+  }),
   workers: {
     hosted: 'ctk-js-wasm/worker.ts',
     model: 'workstation/model-compiler.worker.ts',

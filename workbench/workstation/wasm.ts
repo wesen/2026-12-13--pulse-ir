@@ -2,11 +2,66 @@ import { policy, type Context } from '../os/kernel'
 import { call, spawn } from '../os/host'
 import { decode, type Executable } from '../bytecode'
 import type { Image, CompilerTrace } from '../ctk-js-wasm/abi'
+import {
+  identity,
+  artifact,
+  materialize,
+  type Artifact,
+} from '../ctk-js-wasm/artifact'
+import { readImage, saveImage, pruneImages, clearImages } from './image-store'
+import { unpack } from '@go-go-golems/ctk-workbench'
+import { blobText } from '@go-go-golems/ctk-workbench/page'
+
+type Binding = { debug: boolean; header?: Artifact['header']; slot?: string }
+let compilerId: string
+const bindings = new WeakMap<Executable, Binding>()
+const installed = new Map<string, Executable>()
+let epoch = 0
+export function initializeImages(id: string) {
+  compilerId = id
+  installed.clear()
+}
+export function bindImages(
+  bundle,
+  headers?: Record<string, Artifact['header']>,
+) {
+  for (const p of bundle.programs) {
+    if (p.dialect !== 'ctk-js/1') continue
+    const debug = bundle.manifest.debug === true
+    if (headers) bindings.set(p.wire, { debug, header: headers[p.name] })
+    else {
+      const slot = JSON.stringify([bundle.manifest.id, p.name])
+      installed.set(slot, p.wire)
+      bindings.set(p.wire, { debug, slot })
+    }
+  }
+}
+export function sweepImages(packages: any[]) {
+  const slots = new Set<string>()
+  for (const b of packages)
+    for (const p of b.programs)
+      if (p.dialect === 'ctk-js/1')
+        slots.add(JSON.stringify([b.manifest.id, p.name]))
+  for (const slot of installed.keys())
+    if (!slots.has(slot)) installed.delete(slot)
+  void pruneImages(slots).catch(() => {})
+}
+export async function clearCache() {
+  epoch++
+  await clearImages()
+  return {}
+}
 
 export type Prepared = {
   image: Image
   code: WebAssembly.Module
   compileMs: number
+  key: string
+  source: 'embedded' | 'stored' | 'generated'
+  shared: boolean
+  lookupMs: number
+  emitMs?: number
+  nativeMs: number
 }
 
 async function compile(wire: Executable, fn?: string) {
@@ -29,9 +84,55 @@ async function compile(wire: Executable, fn?: string) {
 
 async function prepare(wire: Executable): Promise<Prepared> {
   const start = performance.now()
+  const { header, slot, debug } = bindings.get(wire) ?? { debug: false }
+  const id = identity(compilerId, wire, debug)
+  const generation = epoch
+  const reused = async (record: Artifact, source: Prepared['source']) => {
+    const lookupMs = performance.now() - start
+    const loaded = await materialize(id, record)
+    return {
+      ...loaded,
+      key: id.key,
+      source,
+      shared: false,
+      lookupMs,
+      compileMs: performance.now() - start,
+    }
+  }
+  if (header) {
+    try {
+      return await reused(
+        { header, bytes: await unpack(blobText(id.key)!) },
+        'embedded',
+      )
+    } catch (error) {
+      console.warn('Rebuilding packaged Wasm', error)
+    }
+  }
+  if (slot) {
+    try {
+      const saved = await readImage(slot)
+      if (saved?.header.key === id.key) return await reused(saved, 'stored')
+    } catch (error) {
+      console.warn('Rebuilding installed Wasm', error)
+    }
+  }
+  const before = performance.now()
   const image: Image = await compile(wire)
-  const code = await WebAssembly.compile(image.bytes as Uint8Array<ArrayBuffer>)
-  return { image, code, compileMs: performance.now() - start }
+  const emitMs = performance.now() - before
+  const record = artifact(id, image)
+  const loaded = await materialize(id, record)
+  if (slot && installed.get(slot) === wire && generation === epoch)
+    await saveImage(slot, record).catch(() => {})
+  return {
+    ...loaded,
+    key: id.key,
+    source: 'generated',
+    shared: false,
+    lookupMs: before - start,
+    emitMs,
+    compileMs: performance.now() - start,
+  }
 }
 
 // Only cache by the checked wire in a bound package, never by a name or
@@ -39,6 +140,7 @@ async function prepare(wire: Executable): Promise<Prepared> {
 const pending = new WeakMap<Executable, Promise<Prepared>>()
 export async function prepareWasm(wire: Executable, context: Context) {
   let result = pending.get(wire)
+  const shared = !!result
   if (!result) {
     result = prepare(wire).catch((error) => {
       pending.delete(wire)
@@ -46,7 +148,8 @@ export async function prepareWasm(wire: Executable, context: Context) {
     })
     pending.set(wire, result)
   }
-  return waitForCompiler(result, context)
+  const prepared = await waitForCompiler(result, context)
+  return { ...prepared, shared }
 }
 
 const latest = new WeakMap<

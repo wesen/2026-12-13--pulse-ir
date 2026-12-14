@@ -317,9 +317,11 @@ function ComponentProgram({ data, source, trace, explore }) {
         />
       )}
       <output>
-        #{data.id} · {data.app} · Wasm · {data.wasm.bytes} B · prepared in{' '}
-        {data.wasm.compileMs.toFixed(1)} ms · {data.calls.length} functions ·{' '}
-        {data.calls.reduce((n, f) => n + f.calls, 0)} entries
+        #{data.id} · {data.app} · Wasm · {data.wasm.bytes} B ·{' '}
+        {data.wasm.source}{' '}
+        {data.wasm.shared ? '· reused' : data.wasm.compileMs.toFixed(1) + ' ms'}{' '}
+        · link {data.wasm.linkMs.toFixed(1)} ms · {data.calls.length} functions
+        · {data.calls.reduce((n, f) => n + f.calls, 0)} entries
       </output>
     </>
   )

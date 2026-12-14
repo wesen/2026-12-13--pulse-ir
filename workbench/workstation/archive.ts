@@ -2,6 +2,7 @@ import { snapshot, restore, quota, installed, records } from './files'
 import { validProject } from './projects'
 import { verify, service, expose } from './runtime'
 import { requireThat as check } from '../os/kernel'
+import { clearCache } from './wasm'
 const format = 'patchos.workspace/1'
 async function hash(blob: Blob) {
   const bytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
@@ -110,6 +111,7 @@ export async function unpack(input: Blob) {
 
 export function registerWorkspace({ theme, toggle, canClose, restart }) {
   service('workspace', {
+    clearCache,
     export: () => archive(theme()),
     async restore({ file }) {
       if (
@@ -129,5 +131,5 @@ export function registerWorkspace({ theme, toggle, canClose, restart }) {
       return { theme: theme() }
     },
   })
-  expose('workspace', 'export', 'restore', 'theme')
+  expose('workspace', 'export', 'restore', 'theme', 'clearCache')
 }
