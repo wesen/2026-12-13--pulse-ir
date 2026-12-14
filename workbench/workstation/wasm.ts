@@ -13,18 +13,29 @@ import { readImage, saveImage, pruneImages, clearImages } from './image-store'
 import { unpack } from '@go-go-golems/ctk-workbench'
 import { blobText } from '@go-go-golems/ctk-workbench/page'
 
-type Binding = { debug: boolean; header?: Artifact['header']; slot?: string }
+type Entry = { id: ReturnType<typeof identity>; job?: Promise<Prepared> }
+type Binding = {
+  debug: boolean
+  header?: Artifact['header']
+  slot?: string
+  entry?: Entry
+}
+// The checked wire owns its binding. The digest index shares code between
+// equal packages but cannot keep old installs or discarded previews alive.
+const registry = new Map<string, WeakRef<Entry>>()
 let compilerId: string
-const bindings = new WeakMap<Executable, Binding>()
+let bindings = new WeakMap<Executable, Binding>()
 const installed = new Map<string, Executable>()
 let epoch = 0
 export function initializeImages(id: string) {
   compilerId = id
+  bindings = new WeakMap()
+  registry.clear()
   installed.clear()
 }
 export function bindImages(
   bundle,
-  headers?: Record<string, Artifact['header']>,
+  headers?: Record<string, Artifact['header']> | 'preview',
 ) {
   if (!headers) {
     for (const slot of installed.keys())
@@ -33,7 +44,8 @@ export function bindImages(
   for (const p of bundle.programs) {
     if (p.dialect !== 'ctk-js/1') continue
     const debug = bundle.manifest.debug === true
-    if (headers) bindings.set(p.wire, { debug, header: headers[p.name] })
+    if (headers === 'preview') bindings.set(p.wire, { debug })
+    else if (headers) bindings.set(p.wire, { debug, header: headers[p.name] })
     else {
       const slot = JSON.stringify([bundle.manifest.id, p.name])
       installed.set(slot, p.wire)
@@ -41,6 +53,32 @@ export function bindImages(
     }
   }
 }
+function registered(wire: Executable): Entry {
+  const binding = bindings.get(wire)
+  if (!binding) throw Error('Unregistered executable')
+  if (binding.entry) return binding.entry
+  const id = identity(compilerId, wire, binding.debug)
+  let entry = registry.get(id.key)?.deref()
+  if (!entry) {
+    for (const [key, ref] of registry) if (!ref.deref()) registry.delete(key)
+    entry = { id }
+    registry.set(id.key, new WeakRef(entry))
+  }
+  binding.entry = entry
+  return entry
+}
+
+export function executableKey(wire: Executable) {
+  return registered(wire).id.key
+}
+
+// A digest never grants access. Resolve only the wire selected by the window.
+export function resolveMount(wire: Executable, key: unknown, c: Context) {
+  if (executableKey(wire) !== key)
+    throw Error('Executable differs from bound window')
+  return prepareWasm(wire, c)
+}
+
 export function sweepImages() {
   void pruneImages(new Set(installed.keys())).catch(() => {})
 }
@@ -87,10 +125,12 @@ async function compile(wire: Executable, fn?: string) {
   }
 }
 
-async function prepare(wire: Executable): Promise<Prepared> {
-  const start = performance.now()
-  const { header, slot, debug } = bindings.get(wire) ?? { debug: false }
-  const id = identity(compilerId, wire, debug)
+async function prepare(
+  wire: Executable,
+  id: Entry['id'],
+  start: number,
+): Promise<Prepared> {
+  const { header, slot } = bindings.get(wire)!
   const generation = epoch
   const plan = modulePlan(wire)
   const reused = async (record: Artifact, source: Prepared['source']) => {
@@ -144,21 +184,17 @@ async function prepare(wire: Executable): Promise<Prepared> {
   }
 }
 
-// Only cache by the checked wire in a bound package, never by a name or
-// a cloned request. Every launch gets fresh imports and a fresh instance.
-const pending = new WeakMap<Executable, Promise<Prepared>>()
+// Service Lab also prepares transient compiler output outside a package.
 export async function prepareWasm(wire: Executable, context: Context) {
-  let result = pending.get(wire)
   const start = performance.now()
-  const shared = !!result
-  if (!result) {
-    result = prepare(wire).catch((error) => {
-      pending.delete(wire)
-      throw error
-    })
-    pending.set(wire, result)
-  }
-  const prepared = await waitForCompiler(result, context)
+  if (!bindings.has(wire)) bindings.set(wire, { debug: false })
+  const entry = registered(wire)
+  const shared = !!entry.job
+  entry.job ??= prepare(wire, entry.id, start).catch((error) => {
+    entry.job = undefined
+    throw error
+  })
+  const prepared = await waitForCompiler(entry.job, context)
   return { ...prepared, shared, waitMs: performance.now() - start }
 }
 
@@ -181,7 +217,7 @@ export async function compilerTrace(
     latest.set(wire, detail)
   }
   const [trace, prepared] = await waitForCompiler(
-    Promise.all([detail.job, pending.get(wire)]),
+    Promise.all([detail.job, bindings.get(wire)?.entry?.job]),
     context,
   )
   const original = prepared?.image.bytes

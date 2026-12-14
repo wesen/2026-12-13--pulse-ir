@@ -19,6 +19,7 @@ export function supervision({ windows, active, bundles, release, launch }) {
   const traffic = trackTraffic(broker)
   const events = () => broker.events.filter(visibleEvent)
   service('telemetry', {
+    mounted: ({ request }) => capture.mounted(request),
     sources: () => (sources ??= source('sources').then(JSON.parse)),
     // The coding tool needs request ancestry, never captures or message details.
     requests: ({ owner }) =>

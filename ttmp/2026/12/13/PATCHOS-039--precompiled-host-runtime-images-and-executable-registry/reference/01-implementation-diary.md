@@ -136,3 +136,59 @@ Against a CTK checkout containing `4fa6c85`, run `git -C compiler-toolkit fetch 
 ### Technical details
 
 The test dispatcher records calls to each module root before `session.run()`. Two opens then return 1, 2 and 1 from a pair of independent namespaces.
+
+## Step 3: Ship runtime descriptors and move compiler IR out of launch
+
+I compiled a compact table alongside the existing Wasm binary. The image records a site's static attributes, while individual sessions own the runtime, dispatch, closure variables and profiling state. The existing compiler graph cache is now consulted only on inspection.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 1.
+
+**Assistant interpretation:** Remove launch translation from both windows and services while retaining existing instrumentation.
+
+**Inferred user intent:** Make opening a second large application inexpensive without losing JS semantics or diagnostics.
+
+**Commit (code):** `fb2487b` — feat(patchos): start hosted Wasm from reusable operation tables and CTK module plans.
+
+### What I did
+
+- In `ctk-js-wasm/abi.ts` and `compile.ts` used the same traversal for import signatures, site constants, span boundaries and closure metadata.
+- In `session.ts` moved dispatch into a private per-instance function and resolved evaluators through `Ign.opNamed`. Restored the previous function's site base when a nested call returns.
+- Stored a checksummed descriptor as a separate compressed asset and in the installed IndexedDB record. Updated scheduler, profiling, Performance and ReactSession.
+
+### Why
+
+Eagerly reading every table during boot would move work into the launcher. The per-key host asset is read with the selected binary. Per-function site spans avoid one stored index per operation.
+
+### What worked
+
+`pnpm typecheck` and `pnpm check:workstation` passed. The isolated image-stage measurement is `sources/images.json`. Repeat launches of Files, Coding Agent and System Inspector took 7.1, 20.6 and 101.1 ms respectively. All four modes had the expected worker counts.
+
+### What didn't work
+
+The first `pnpm typecheck` after updating CTK reported `workstation/ReactSession.tsx(153,5): error TS2322: Type 'HostRuntime<HostModule>' is not assignable`. I removed the consumer's graph assumption. A later run exposed `ctk-js-wasm/abi.ts(63,20): error TS2345` with `not assignable to parameter of type 'never'`. I typed the function header array against HostCode.lookup. An edit helper initially returned `ctk-js-wasm/abi.ts missing import type { HostRuntime }` because a zsh loop used its special path variable. Renaming the variable fixed the helper.
+
+### What I learned
+
+Fused boolean branches need the to_boolean evaluator and two metered sites. The remaining imports select a known evaluator by signature.
+
+### What was tricky to build
+
+The handler can call a closure that enters another function before returning. Saving only the fuel and current counters would charge later steps to the wrong local index. The nested dispatcher restores all three.
+
+### What warrants a second pair of eyes
+
+Review the cold module plan verification and the per-key descriptor digest. The JS program stays in its checked package for on-demand reconstruction.
+
+### What should be done in the future
+
+Compare the same build with compact mount envelopes. Preserve all sample files.
+
+### Code review instructions
+
+Follow `layout` into `linkHosted`. Confirm the branch test records a hit on add and none on sub in `workstation/check.ts`, without requesting the original graph until inspection.
+
+### Technical details
+
+The image-only HTML was 3,721,062 bytes. The ABI is `hosted/3`. Every reopen makes a new WebAssembly.Instance, even when a browser module is already prepared.

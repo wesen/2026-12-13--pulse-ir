@@ -1,0 +1,30 @@
+{
+  "target": "local",
+  "states": [
+    "1",
+    "0"
+  ],
+  "messages": [
+    {
+      "id": 1,
+      "program": "@main/react",
+      "executableKey": "3edbc30256757d582601e8691097adb16fdd597797611c0978340676606b9059"
+    },
+    {
+      "id": 2,
+      "program": "@main/react",
+      "executableKey": "fda6e26d7e0dd52b3266e8a9e03ed8a883f66b439e5fb4193ef3ed0f77441a49"
+    },
+    {
+      "id": 3,
+      "program": "@main/react",
+      "executableKey": "fda6e26d7e0dd52b3266e8a9e03ed8a883f66b439e5fb4193ef3ed0f77441a49"
+    }
+  ],
+  "requestBytes": [
+    115,
+    115,
+    115
+  ],
+  "capturedAfterClose": true
+}

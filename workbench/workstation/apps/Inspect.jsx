@@ -312,9 +312,12 @@ function Programs({ ctx, snapshot, initial }) {
 function MountedProgram({ ctx, windowId, captured }) {
   const [result, set] = useState()
   useEffect(() => {
-    if (captured || !windowId) return
+    if (!captured && !windowId) return
     let live = true
-    ctx.call('ui', 'inspect', { id: windowId }).then(
+    const read = captured
+      ? ctx.call('telemetry', 'mounted', { request: captured })
+      : ctx.call('ui', 'inspect', { id: windowId })
+    read.then(
       ({ view, version }) => {
         if (live) set({ view, version })
       },
@@ -326,7 +329,7 @@ function MountedProgram({ ctx, windowId, captured }) {
       live = false
     }
   }, [windowId, captured, ctx])
-  const program = captured ?? result
+  const program = result
   if (!program?.view)
     return <p>{program?.error ?? 'Reading mounted program…'}</p>
   return (
@@ -531,7 +534,7 @@ function Requests({ ctx, snapshot, go, request, explore }) {
                 <div className="bar mount-path">
                   <small>
                     Window #{mount.id} · PID {mount.owner} → {mount.app} →{' '}
-                    {mount.view?.name ?? mount.program}
+                    {mount.program}
                   </small>
                   <i />
                   <button
@@ -550,7 +553,7 @@ function Requests({ ctx, snapshot, go, request, explore }) {
                   key={current.request}
                   ctx={ctx}
                   windowId={mount.id}
-                  captured={item?.mount}
+                  captured={item?.mount?.request}
                 />
               ) : !item ? (
                 <div className="paper">

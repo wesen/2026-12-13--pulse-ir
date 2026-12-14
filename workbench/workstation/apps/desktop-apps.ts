@@ -78,7 +78,7 @@ publish(app("local.coder").title("Coding Agent")
   'System Inspector': `const { app } = PatchSDK
 publish(app("local.inspector").title("System Inspector")
   .window("main",{title:"System Inspector",width:1080,height:680})
-  .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle"]})
+  .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle","mounted"]})
   .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["live","profile"]})
   .require("debug",{iface:"debug/1",source:"builtin:debug",rights:["attach","step","resume","pause","detach"]})
   .require("process",{iface:"process/1",source:"builtin:process",rights:["start","stop","restart","revoke","list"]})

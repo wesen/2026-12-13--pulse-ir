@@ -1,4 +1,11 @@
-import { modulePlan } from './wasm'
+import {
+  modulePlan,
+  initializeImages,
+  bindImages,
+  executableKey,
+  resolveMount,
+} from './wasm'
+import { artifact, identity, materialize } from '../ctk-js-wasm/artifact'
 import { linkHosted } from '../ctk-js-wasm/session'
 import { profileSession } from './profiling'
 import { translateBuild } from './trace'
@@ -70,6 +77,7 @@ registerNavigation(
   () => {},
 )
 export async function checkExamples(compileHosted) {
+  initializeImages('fixture')
   {
     let wait!: () => Promise<void>,
       ran = false
@@ -188,10 +196,47 @@ export async function checkExamples(compileHosted) {
     }
     const api = connect(name, pkg.manifest.requires)
     const image = compileHosted(translateBuild(executable.wire))
+    const id = identity('fixture', executable.wire, pkg.manifest.debug === true)
+    const record = artifact(id, image)
+    if (name === 'Counter') {
+      bindImages(pkg)
+      const key = executableKey(executable.wire)
+      const preview = structuredClone(pkg)
+      bindImages(preview, 'preview')
+      const copy = preview.programs.find((p) => p.name === executable.name)
+      assert(
+        executableKey(copy.wire) === key && key === id.key,
+        'Equal code has different keys',
+      )
+      const replacement = structuredClone(pkg)
+      const changed = replacement.programs.find(
+        (p) => p.name === executable.name,
+      )
+      changed.wire = compileComponent('publish(function Other(){return null})')
+      bindImages(replacement)
+      assert(
+        executableKey(changed.wire) !== key &&
+          executableKey(executable.wire) === key,
+        'Replacement lost window binding',
+      )
+      let denied = false
+      try {
+        await resolveMount(changed.wire, key, {} as any)
+      } catch (e) {
+        denied = String(e).includes('differs from bound window')
+      }
+      assert(denied, 'Accepted another window’s code')
+      let corrupt = false
+      try {
+        await materialize(id, { ...record, descriptor: '{}' })
+      } catch (e) {
+        corrupt = String(e).includes('does not match')
+      }
+      assert(corrupt, 'Accepted altered host metadata')
+    }
     const ready = {
       plan: modulePlan(executable.wire),
-      image,
-      code: new WebAssembly.Module(image.bytes),
+      ...(await materialize(id, record)),
       compileMs: 0,
     }
     const session = startProgram({

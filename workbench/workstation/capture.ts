@@ -16,8 +16,19 @@ export interface Exchange {
   reply?: any
   phase: string
   previous?: number
-  mount?: { id: number; owner: number; app: string; version: string; view: any }
+  mount?: {
+    id: number
+    owner: number
+    app: string
+    version: string
+    program: string
+    request: number
+  }
 }
+// Keep the checked view out of the periodic telemetry snapshot. Retain it
+// only while its capture is in the bounded history, including after close.
+const views = new Map<number, { view: any; bytes: number }>()
+const sizes = new WeakMap<object, number>()
 const history = new Map<number, Exchange>()
 const encoder = new TextEncoder()
 let used = 0
@@ -42,7 +53,8 @@ function remember(item: Exchange) {
   history.set(item.request, item)
   while (history.size && (used > capacity || history.size > policy.history)) {
     const [key, first] = history.entries().next().value!
-    used -= size(first)
+    used -= size(first) + (views.get(key)?.bytes ?? 0)
+    views.delete(key)
     history.delete(key)
   }
 }
@@ -54,11 +66,25 @@ export const capture = {
     const item = history.get(request)
     if (!capture.enabled || !item || item.redacted) return
     const { id: app, version } = bundle.manifest
-    const view = structuredClone(bundle.programs.find((p) => p.name === name))
-    remember({ ...item, mount: { id, owner, app, version, view } })
+    const view = bundle.programs.find((p) => p.name === name)
+    const bytes = sizes.get(view) ?? size(view)
+    sizes.set(view, bytes)
+    used += bytes - (views.get(request)?.bytes ?? 0)
+    views.set(request, { view, bytes })
+    remember({
+      ...item,
+      mount: { id, owner, app, version, program: name, request },
+    })
+  },
+  mounted(request: number) {
+    const mount = history.get(request)?.mount
+    const saved = views.get(request)
+    if (!mount || !saved) throw Error('Mount capture expired')
+    return { view: structuredClone(saved.view), version: mount.version }
   },
   clear() {
     history.clear()
+    views.clear()
     used = 0
   },
   toggle() {
