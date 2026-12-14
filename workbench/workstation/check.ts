@@ -5,6 +5,7 @@ import { inspectFunction } from './trace'
 import { builtTrace, rememberBuild } from './trace-service'
 import { analyze } from './analysis'
 import { presentations } from './apps/listings'
+import { serviceClient } from './service-client'
 import { renderScore } from './instrument'
 import './files'
 import { PatchSDK } from './sdk'
@@ -341,6 +342,7 @@ pending.then(
     assert(!broker.outstanding, 'Leaked request')
     api.close()
     console.log('Packages, dependency boundary and revocation passed')
+    return checkServices()
   },
 )
 import { compileBrush } from './brush'
@@ -374,3 +376,61 @@ paintFrame(
   { samples: Array(128).fill(0) },
 )
 assert(segments === 127, 'Incomplete scope')
+
+async function checkServices() {
+  const grants = [
+    {
+      name: 'catalog',
+      source: 'builtin:catalog',
+      rights: ['describe', 'list'],
+    },
+    { name: 'synth', source: 'builtin:synth', rights: ['compile', 'simulate'] },
+  ]
+  const a = connect('score preview', grants)
+  const b = connect('separate preview', grants)
+  try {
+    const os = serviceClient(a.send)
+    const ui = (await os.service('ui')).describe()
+    assert(
+      !ui.granted.length && !ui.methods.some((m) => m.name === 'mount'),
+      'Catalog disclosed a private method or granted rights',
+    )
+    const synth = await os.service('synth')
+    assert(
+      synth.describe().granted.join(',') === 'compile,simulate',
+      'Catalog grant mismatch',
+    )
+    const build = await synth
+      .program('score')
+      .source('notes', [69])
+      .use((d) => d.param('gain', (x) => x.slider(0, 1, 0.1, 0.5)))
+      .doc((d) => ({ title: d.language }))
+      .compile()
+    assert(
+      build.ok && build.doc.title === 'notes',
+      'Metadata or score failed to compile',
+    )
+    build.ir().wire.code.length = 0
+    const input = { bpm: 120, tone: 0.2 }
+    const preview = await build.simulate(input)
+    assert(preview.plan.events[0].hz === 440, 'Leaked mutable IR')
+    const denied = await b
+      .send('synth', 'simulate', { build: build.id, input })
+      .then(
+        () => false,
+        () => true,
+      )
+    assert(denied, 'Reused another process build')
+    broker.revoke(a.grant('synth', 'simulate'))
+    assert(
+      !(await os.service('synth')).describe().granted.length,
+      'Catalog listed revoked rights',
+    )
+    console.log(
+      'Discovery, score preview, private receipts and grant refresh passed',
+    )
+  } finally {
+    a.close()
+    b.close()
+  }
+}

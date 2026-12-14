@@ -19,10 +19,14 @@ publish(app("local.writer").title("Score Notes")
  .require("backend",{iface:"actor/1",source:"builtin:actor",rights:["listProjects","saveProject","loadProject"]})
  .require("llm",{iface:"llm/1",source:"builtin:llm",rights:["limits","signIn","generate","json"]})
  .react("main",{entry:"ScoreNotes.jsx",files}).build())`,
-  'Picture Summary': `const { app } = PatchSDK
+  'Picture Summary': `const { app, contract } = PatchSDK
+const description = contract("pictures")
+  .doc({title:"Picture Summary",summary:"Summarize the connected image directory."})
+  .method("summarize", m => m.takes("unit").returns("{serial, count, bytes}")
+    .doc(x => ({title:x.name, summary:"Count images and total their sizes."}))).build()
 publish(app("local.pictures").debug().title("Picture Summary")
  .require("files",{iface:"directory/1",source:"builtin:files",rights:["list"]})
- .service("pictures",{entry:"Pictures.js",files,methods:["summarize"]}).build())`,
+ .service("pictures",{entry:"Pictures.js",files,methods:["summarize"],description}).build())`,
   'Art Tools': viewExamples['Art Tools'],
   'Text Lens': textLens,
   Counter: `const { app } = PatchSDK

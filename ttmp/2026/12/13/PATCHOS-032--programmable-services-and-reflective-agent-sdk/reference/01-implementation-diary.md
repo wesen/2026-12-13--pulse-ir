@@ -87,3 +87,57 @@ Start with `design-doc/01-programming-patchos-services-from-applications-and-age
 ### Technical details
 
 `slop --server f push workbench/dist/workstation-live --store patchos-live` updated the existing code store. `scripts/00-live.cjs` checks the guest mount with Chrome. No user projects or budget settings changed.
+
+## Step 2. Build the catalog and executable program slots
+
+The design and deployment checkpoint is `7b8c136`. I kept service metadata next to registration and separated compile and simulation from approval. The worker can consume a complete finite queue. It cannot publish work to the application broker.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Make programmable services discoverable and usable through fluent JavaScript from PatchOS and Coding Agent.
+
+**Inferred user intent** Let an application or an agent discover real compiler routes, preview service programs and inspect their effects under the caller’s authority.
+
+**Commit (code)** Service and runtime checkpoint, identified by the PATCHOS-032 commit following `7b8c136`.
+
+### What I did
+
+Extended the unused `PatchSDK.contract` declaration in `contracts.ts` and annotated Picture Summary. Added a live catalog, a shared JS client, an isolated CTK selector and two host targets. Connected the desktop permission queue to saved simulations.
+
+### Why
+
+Grant checks belong to the existing broker and activation belongs to the host. A separate set of API tokens or compiler processes would duplicate the identity already present in each request.
+
+### What worked
+
+TypeScript accepted the runtime. The workstation check verified 440 Hz for MIDI 69 even after the caller truncated its local IR. A second owner could not simulate that receipt. Revoking the first grant removed its rights from the next description.
+
+### What didn't work
+
+The initial design assumed a single active build history could serve all consumers. Reading `trace-service.ts` showed that this would evict the staged agent baseline. Program trace now uses the service’s own receipt and the existing function inspector.
+
+### What I learned
+
+`Kernel.send` clones inputs. Handler replies can retain host object references, so the service explicitly clones objects returned from retained builds, previews and histories.
+
+### What was tricky to build
+
+The active synth owns a player while a replacement compiles. Its cleanup captures the old player identity to avoid stopping its successor. A scheduler verifies a permutation again after the worker returns.
+
+### What warrants a second pair of eyes
+
+Check review cancellation during asynchronous startup, the per-process scope of instances and the bounds on score input.
+
+### What should be done in the future
+
+Connect the public SDK to the two callers and test the review path and audio blocks in Chrome.
+
+### Code review instructions
+
+Start at `runtime.ts` describe, then `programs.ts` register, `policy.worker.ts` and `instrument.ts` registerSynth. Run `pnpm check:workstation` from workbench.
+
+### Technical details
+
+The program table holds the latest build and preview separately from a running instance. Both targets use existing kernel budgets. The desktop holds a broker deadline while the user reviews the saved data.

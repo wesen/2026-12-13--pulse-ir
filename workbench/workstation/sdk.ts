@@ -1,3 +1,4 @@
+import { contract } from './contracts'
 // The authoring surface constructs JSON. No callback is retained by the host.
 import * as wire from '../pulse/programs.mjs'
 
@@ -15,16 +16,7 @@ export const t: any = {
     (kind, ...args) => ({ kind, args }),
   ),
 }
-export const contract = (id) => {
-  const methods = {}
-  return {
-    method(name, schema) {
-      methods[name] = schema
-      return this
-    },
-    finish: () => ({ id, methods }),
-  }
-}
+export { contract }
 const E = (op, ...args) =>
   Object.assign(
     { $: op, args },
@@ -241,9 +233,9 @@ export function app(id) {
       bundle.manifest.debug = true
       return api
     },
-    service(name, { entry, files, methods }) {
+    service(name, { entry, files, methods, description }) {
       const program = '@' + name + '/service'
-      bundle.manifest.service = { name, methods, program }
+      bundle.manifest.service = { name, methods, program, description }
       bundle.manifest.background = true
       return api.program(program, {
         dialect: 'ctk-js/1',

@@ -1,4 +1,4 @@
-import { broker, service, services } from './runtime'
+import { broker, service, retireService } from './runtime'
 import { startProgram } from './ReactSession'
 import { requireThat as check } from '../os/kernel'
 
@@ -58,11 +58,11 @@ export function startService(app, api, directory) {
           },
         ]),
       ),
+      bundle.manifest.service.description,
     )
     tasks.set(api.owner.id, task)
     api.cleanup.add(() => {
-      broker.retire(endpoint)
-      services.delete(endpoint)
+      retireService(endpoint)
       tasks.delete(api.owner.id)
     })
     return { api }

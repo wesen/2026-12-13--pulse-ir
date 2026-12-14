@@ -24,6 +24,7 @@ function remember(theme) {
 import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
 import { desktopApps } from './apps/desktop-apps'
+import { reviewPrograms } from './programs'
 import { unlock } from './instrument'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
@@ -314,6 +315,58 @@ let request: (
   input?: any,
   ctx?: import('../os/kernel').Context,
 ) => Promise<{ approved: boolean }>
+function ProgramPermission({ review, finish }) {
+  const ref = React.useRef<HTMLDialogElement>(null)
+  useEffect(() => ref.current!.showModal(), [])
+  const { caller, service, previous, preview } = review
+  const { build, plan, input } = preview
+  const verb = previous ? 'Replace' : 'Install'
+  return (
+    <dialog
+      className="permission program-review"
+      ref={ref}
+      onCancel={() => finish(false)}
+    >
+      <small>PATCHOS / PROGRAM REVIEW</small>
+      <h2>
+        {verb} · {service}
+      </h2>
+      <p>
+        {caller} · Build #{build.id} · {build.language} → {build.ir.dialect}
+      </p>
+      {previous && <p>Replaces installation #{previous} in this process.</p>}
+      {service === 'scheduler' ? (
+        <p>
+          Dispatch every {plan.everyMs} ms
+          <br />
+          <b>{plan.order.join(' → ')}</b>
+        </p>
+      ) : (
+        <p>
+          Play {plan.events.length} notes · {plan.seconds.toFixed(2)} s per loop
+          · {input.bpm} BPM · tone {input.tone}
+        </p>
+      )}
+      <details>
+        <summary>Source and input</summary>
+        <pre>
+          {typeof build.source === 'string'
+            ? build.source
+            : JSON.stringify(build.source, null, 2)}
+          {'\n'}
+          {JSON.stringify(input, null, 2)}
+        </pre>
+      </details>
+      <div className="line">
+        <i />
+        <button onClick={() => finish(false)}>Cancel</button>
+        <button className="primary" onClick={() => finish(true)}>
+          {verb} program
+        </button>
+      </div>
+    </dialog>
+  )
+}
 function Permission({ app, install, finish }) {
   const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
   const need = app.bundle.manifest.requires.some(
@@ -543,15 +596,15 @@ function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
   const [pending, ask] = useState<any>()
   const reviewing = React.useRef(false)
-  request = async (app, install = false, input, ctx) => {
+  async function decide(content, ctx): Promise<Decision> {
     if (reviewing.current) {
       if (ctx) throw Error('Finish the open access request first')
-      return { approved: false }
+      return { allow: false }
     }
     reviewing.current = true
     const resume = ctx?.holdDeadline?.()
     try {
-      const { allow, dir } = await new Promise<Decision>((resolve) => {
+      return await new Promise<Decision>((resolve) => {
         const cancel = () => finish(false)
         function finish(allow, dir?) {
           ctx?.signal.removeEventListener('abort', cancel)
@@ -559,8 +612,21 @@ function Desktop() {
           resolve({ allow, dir })
         }
         ctx?.signal.addEventListener('abort', cancel, { once: true })
-        ask({ app, install, finish })
+        ask({ ...content, finish })
       })
+    } finally {
+      resume?.()
+      reviewing.current = false
+    }
+  }
+  reviewPrograms(async (review, ctx) => {
+    const { allow } = await decide({ review }, ctx)
+    if (allow && review.service === 'synth') await unlock()
+    return allow
+  })
+  request = async (app, install = false, input, ctx) => {
+    try {
+      const { allow, dir } = await decide({ app, install }, ctx)
       if (!allow || ctx?.signal.aborted) return { approved: false }
       if (
         app.bundle.manifest.requires.some((r) => r.source === 'builtin:synth')
@@ -573,9 +639,6 @@ function Desktop() {
       if (ctx) throw e
       problem(e)
       return { approved: false }
-    } finally {
-      resume?.()
-      reviewing.current = false
     }
   }
   const [error, warn] = useState('')
@@ -632,7 +695,12 @@ function Desktop() {
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>
       </header>
-      {pending && <Permission {...pending} />}
+      {pending &&
+        (pending.review ? (
+          <ProgramPermission {...pending} />
+        ) : (
+          <Permission {...pending} />
+        ))}
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>

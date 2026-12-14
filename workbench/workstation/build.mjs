@@ -38,6 +38,7 @@ await documentPage({
   workers: {
     model: 'workstation/model-compiler.worker.ts',
     builder: 'workstation/author.worker.ts',
+    policy: 'workstation/policy.worker.ts',
     coding: 'workstation/coding.worker.ts',
     jsx: 'workstation/jsx.worker.ts',
     echo: 'workstation/echo.worker.ts',

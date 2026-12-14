@@ -1,3 +1,4 @@
+import type { Contract } from './contracts'
 import { integer } from '../os/language'
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
@@ -85,7 +86,19 @@ export function expose(name: string, ...methods: string[]) {
 }
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
-export function service(name: string, methods: Record<string, Function>) {
+const descriptions = new Map<string, Contract>()
+export function service(
+  name: string,
+  methods: Record<string, Function>,
+  description?: Contract,
+) {
+  if (description) {
+    check(
+      description.methods.every((m) => Object.hasOwn(methods, m.name)),
+      'Unknown contract method',
+    )
+    descriptions.set(name, structuredClone(description))
+  }
   services.set(name, methods)
   broker.endpoint(
     name,
@@ -97,6 +110,55 @@ export function service(name: string, methods: Record<string, Function>) {
     ),
   )
 }
+export function retireService(name: string) {
+  broker.retire(name)
+  services.delete(name)
+  descriptions.delete(name)
+}
+
+// Only public built-ins and active package exports are discoverable.
+function describe(name: string, c) {
+  const names =
+    publicMethods.get(name) ??
+    (name.startsWith('service:') && services.has(name)
+      ? new Set(Object.keys(services.get(name)!))
+      : undefined)
+  check(names && broker.available(name), 'Choose a live public service')
+  const spec = descriptions.get(name)
+  const allowed = new Set(
+    broker.grants
+      .filter((g) => g.owner === c.owner && g.to === name && broker.valid(g))
+      .flatMap((g) => g.methods),
+  )
+  return structuredClone({
+    name,
+    doc: spec?.doc,
+    methods: [...names].map(
+      (name) => spec?.methods.find((m) => m.name === name) ?? { name },
+    ),
+    granted: [...names].filter((m) => allowed.has(m)),
+    events: spec?.events ?? [],
+    programs: spec?.programs ?? [],
+  })
+}
+service('catalog', {
+  list: (_, c) =>
+    [...services.keys()]
+      .filter((name) => publicMethods.has(name) || name.startsWith('service:'))
+      .map((key) => {
+        const { name, doc, methods, granted, programs } = describe(key, c)
+        return {
+          name,
+          doc,
+          methods: methods.map((x) => x.name),
+          granted,
+          programs: programs.map((x) => x.name),
+        }
+      }),
+  describe: ({ name }, c) => describe(name, c),
+})
+expose('catalog')
+
 service('echo', {
   local: (x) => x,
   async worker(x, c) {
@@ -627,6 +689,16 @@ export function verify(bundle) {
       'Invalid service entry',
     )
     unique(methods)
+    const spec = m.service.description
+    if (spec)
+      check(
+        spec.name === name &&
+          Array.isArray(spec.methods) &&
+          spec.methods.every((x) => methods.includes(x.name)) &&
+          spec.programs?.length === 0 &&
+          spec.events?.length === 0,
+        'Describe exported package methods only',
+      )
   }
   for (const model of models) {
     check(
