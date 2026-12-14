@@ -1,3 +1,12 @@
+---
+Title: Reproduce the browser Wasm work
+Ticket: PATCHOS-033
+DocType: reference
+Status: complete
+Topics: [patchos, pulse]
+Summary: Run the compiler baseline and browser fixtures.
+---
+
 # Reproduce the browser Wasm work
 
 From the PatchOS repository root, initialize the pinned submodule and install workbench dependencies as described in the root README. Run the following in `workbench/`. The scripts read that directory as the resolution root. Redirect observations to a new path when comparing a different revision.
