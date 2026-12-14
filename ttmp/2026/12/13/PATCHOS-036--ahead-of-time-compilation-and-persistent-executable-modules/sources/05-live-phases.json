@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Counter",
+    "Prepare wait": "4.80 ms",
+    "Lookup": "4.10",
+    "Emit": "—",
+    "Native": "0.40",
+    "Translate": "6.90",
+    "Link": "0.30"
+  },
+  {
+    "title": "Files",
+    "Prepare wait": "5.90 ms",
+    "Lookup": "5.50",
+    "Emit": "—",
+    "Native": "0.20",
+    "Translate": "34.40",
+    "Link": "1.50"
+  },
+  {
+    "title": "Service Lab",
+    "Prepare wait": "8.90 ms",
+    "Lookup": "8.30",
+    "Emit": "—",
+    "Native": "0.30",
+    "Translate": "64.10",
+    "Link": "1.90"
+  },
+  {
+    "title": "Coding Agent",
+    "Prepare wait": "15.00 ms",
+    "Lookup": "11.30",
+    "Emit": "—",
+    "Native": "3.50",
+    "Translate": "111.70",
+    "Link": "2.90"
+  },
+  {
+    "title": "System Inspector",
+    "Prepare wait": "26.50 ms",
+    "Lookup": "25.50",
+    "Emit": "—",
+    "Native": "0.30",
+    "Translate": "111.70",
+    "Link": "5.60"
+  }
+]

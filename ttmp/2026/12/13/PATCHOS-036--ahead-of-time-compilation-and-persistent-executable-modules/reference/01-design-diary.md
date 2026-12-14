@@ -147,3 +147,42 @@ Start with `workbench/workstation/main.tsx`, `wasm.ts` and `ctk-js-wasm/artifact
 ### Technical details
 
 [Launch script](../scripts/02-launch.cjs) · [Chrome observations](../sources/02-launch.json). The file URL query changes force new documents. The test verifies count updates, second-window independence and worker counts, then prevents access only to the derived database.
+
+## Step 3: Measure larger applications on Slop f and in a disposable workspace
+
+The earlier Counter run established state isolation but said little about startup costs for a multi-file app. I used the deployed launcher for the bundled measurements and the matching release catalog for the installed runs.
+
+### Prompt Context
+
+**User prompt (verbatim):** "what about the larger applications, counter is really small"
+
+**Assistant interpretation:** Quantify launch latency and explain remaining costs on the larger desktop programs.
+
+**Inferred user intent:** Decide how much of startup the current cache addresses and what to optimize next.
+
+### Evidence and commits
+
+Release code at `15a1a89`, Slop f version 6. A Node probe unpacked the catalog and confirmed 170 Inspector functions and 85 Coding Agent functions. In workbench execute each script with Node and an installed Playwright module path. The benchmark seeds only a temporary workspace. It sends no chat messages.
+
+Median milliseconds from launch or permission confirmation to the first matching UI element. Each app came first once in five rotated launch orders. Slop f used built-ins in a fresh guest profile. The installed runs used the same packages in an isolated offline workspace. Compare columns within each pair. These intervals exclude desktop boot, installed package verification, permission deliberation and subsequent network or model activity.
+
+| App | Functions | Slop f first | Slop f reopen | Installed miss | Installed hit |
+|---|---:|---:|---:|---:|---:|
+| Counter | 5 | 8.7 | 4.2 | 113.4 | 13.5 |
+| Files | 41 | 48.1 | 32.2 | 320.9 | 64.5 |
+| Service Lab | 52 | 107.5 | 75.3 | 708.9 | 100.4 |
+| Coding Agent | 85 | 190.7 | 135.2 | 998 | 216.5 |
+| System Inspector | 170 | 316.5 | 271.4 | 1316.3 | 383.4 |
+
+Every installed miss started one worker. None of the other 75 launches started a worker. In a separate live snapshot, translation and runtime construction took 111.7 ms for each of Coding Agent and System Inspector. Neither emitted Wasm. Reusing native code still leaves per-session work.
+
+- [Launch script](../scripts/04-application-launch.cjs) · [All 100 measurements](../sources/04-application-launch.json)
+- [Live phase reader](../scripts/05-live-phases.cjs) · [Raw fields](../sources/05-live-phases.json) · [Screenshot](../sources/05-live-phases.png)
+
+### Noteworthy decisions or failures
+
+There were no failed launches. The end marker is DOM insertion. It does not establish when all application data arrived. A separate phase capture avoids running an extra Inspector inside the timed loop. Its timings come from a single session and cannot be subtracted from the medians.
+
+### Remaining requirements and next action
+
+The data supports investigating repeat translation while keeping new state and imports per instance. No additional runtime changes in this measurement.
