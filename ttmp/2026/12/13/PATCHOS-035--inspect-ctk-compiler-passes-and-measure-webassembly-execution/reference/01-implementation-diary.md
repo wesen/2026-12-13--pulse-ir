@@ -192,3 +192,7 @@ From workbench run `node ../ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-pa
 ### Technical details
 
 The standalone HTML is 2,581,010 bytes. The SHA-256 of the Chrome download and PATCHOS-033 counter.wasm is `d08ee25481b02d6e198d9af2194cb7dffb069e3922d5fccddeb30e42bd36574d`. The saved policy and draft screenshots precede the final identity enhancement. Their earlier pass label shows visit counts. The final updater captures include the new step label.
+
+### Publication record
+
+The application evidence is committed at `d4d714f`. The full article [project report](02-project-report.md) and its illustrations were added to the vault under `Projects/2026/12/13/PROJECT REPORT - PATCHOS-035 - Tracing a React updater through CTK passes to WebAssembly.md`. Git accepted the scoped push to main. The published commit is `4d054b5`. I checked the tree for the article and every linked illustration.

@@ -1,7 +1,7 @@
 ---
 Title: Inspect CTK compiler passes and measure WebAssembly execution
 Ticket: PATCHOS-035
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "From ign through typed JavaScript and Mid to the executed WebAssembly module."
-LastUpdated: 2026-12-13T21:09:11.184691781-05:00
+Summary: From ign through typed JavaScript and Mid to the executed WebAssembly module.
+LastUpdated: 2026-12-13T21:25:55.134523486-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
