@@ -1,7 +1,7 @@
 ---
 Title: Programmable services and reflective agent SDK
 Ticket: PATCHOS-032
-Status: active
+Status: complete
 Topics:
     - patchos
     - pulse
@@ -10,8 +10,8 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Discover live service methods and compile, simulate, inspect and activate programs in Service Lab and Coding Agent."
-LastUpdated: 2026-12-13T20:11:20.055434429-05:00
+Summary: Discover live service methods and compile, simulate, inspect and activate programs in Service Lab and Coding Agent.
+LastUpdated: 2026-12-13T20:29:55.897337195-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

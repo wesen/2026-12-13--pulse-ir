@@ -8,9 +8,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/scripts/00-live.cjs
+      Note: Live browser verification
+    - Path: repo://workbench/workstation/apps/ServiceLab.jsx
+      Note: Compiled desktop client
+    - Path: repo://workbench/workstation/programs.ts
+      Note: Program activation and compiler routes
+    - Path: repo://workbench/workstation/service-client.ts
+      Note: Shared client
 ExternalSources: []
-Summary: "Design, release evidence and implementation milestones for PATCHOS-032."
+Summary: Design, release evidence and implementation milestones for PATCHOS-032.
 LastUpdated: 2026-12-13T20:11:38.802751062-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -195,3 +203,57 @@ Run `scripts/02-lab.cjs` and `scripts/03-agent.cjs` from the repository root, pa
 ### Technical details
 
 [Weighted policy](../sources/screenshots/weighted.png) · [CTK trace](../sources/screenshots/trace.png) · [Events](../sources/screenshots/events.png) · [Score](../sources/screenshots/score.png) · [Audio profile](../sources/screenshots/audio.png) · [Agent](../sources/screenshots/agent.png)
+
+## Step 4. Publish the live application and verify both developer tools
+
+The release includes the implementation in `062fdad` and `e2c8462`. Slop f hosts the mounted live application. I checked the same URL a guest follows from the tailnet.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Make programmable services discoverable and usable through fluent JavaScript from PatchOS and Coding Agent.
+
+**Inferred user intent** Let an application or an agent discover real compiler routes, preview service programs and inspect their effects under the caller’s authority.
+
+**Commit (code)** `e2c8462` for the live application. This final checkpoint records the release evidence.
+
+### What I did
+
+Ran `slop --server f push workbench/dist/workstation-live --store patchos-live` and `slop --server f app status patchos`. Extended `scripts/00-live.cjs` to verify both Explorer and the service program.
+
+### Why
+
+Checking the mounted app catches deployment mistakes that a local standalone build cannot reveal. The older static cloud deployment has a separate URL.
+
+### What worked
+
+Slop accepted three files, removed zero, recorded revision 8 and reported app version 4. The manifest was live with no broken field content. Chrome found the setCount constant and the exact mix, render, export ordering on the deployed page.
+
+### What didn't work
+
+No additional release failure. The earlier test fixture and access issues are recorded in Steps 1 and 3.
+
+### What I learned
+
+The guest mount can run the compiler workers and introspection without model credentials. The browser simulation requires no server-side model calls.
+
+### What was tricky to build
+
+The live app lives inside a Slop frame. Browser tests must resolve the frame first. The top-level helper still owns screenshot storage.
+
+### What warrants a second pair of eyes
+
+Review the model-facing operation list when adding new program targets. This release used a deterministic provider to verify the eval tool, so provider-specific behavior remains unmeasured.
+
+### What should be done in the future
+
+Source-level Elixir, persistent scheduling and shader or UI replacement are outside this release. Each needs a target-specific execution contract.
+
+### Code review instructions
+
+Open [PatchOS on f](https://apps.slop.f.scapegoat.dev/patchos). Choose Service Lab, Simulate and Explore. Compare [the live capture](../sources/screenshots/live.png) with the standalone evidence in Step 3.
+
+### Technical details
+
+The code store is `patchos-live`, mounted as `patchos`. The deployment left the instance, user data, grants and budgets in place. The ticket guide and examples were delivered in a single PDF under `/ai/2026/12/13/PATCHOS-032`.

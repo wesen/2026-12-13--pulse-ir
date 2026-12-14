@@ -15,3 +15,11 @@ Added the contract grammar, live discovery, shared JS client, CTK policy and sco
 ## 2026-12-13
 
 Connected Service Lab and Coding Agent to the shared client. Verified the full local lifecycle and real worklet block counts in Chrome.
+
+## 2026-12-13
+
+Published e2c8462 to Slop f revision 8 version 4. Chrome verified the live Counter callback and weighted policy. See the diary for screenshots and command details.
+
+## 2026-12-13
+
+Completed service discovery, programmable scheduler and synth, frontend, agent integration, release and reMarkable delivery.
