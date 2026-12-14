@@ -138,7 +138,7 @@ publish(app("local.greeting").title("Greeting")
   }).build())
 ```
 
-Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins `d15191e` including [CTK PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
+Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins [`1a6f87b`](https://github.com/go-go-golems/compiler-toolkit/commit/1a6f87b) including [CTK PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
 
 ## Who does the work?
 

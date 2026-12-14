@@ -881,7 +881,7 @@ header b {
 .ir .graphPane svg {
   min-width: 100%;
 }
-.ir .graphPane [data-ref] {
+.ir .graphPane [data-line] {
   cursor: pointer;
 }
 .monitor > .editor {

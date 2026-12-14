@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cfgSvg, highlight } from '@go-go-golems/ctk-workbench/page'
+import type { IRLine } from '@go-go-golems/ctk-workbench'
 import type { Row, Report } from './inspection'
 
 export function linkedRows(report: Report, focus?: Row) {
@@ -286,31 +287,31 @@ export function Why({ ctx }) {
 function CFG({ ctx, stage }) {
   const { report, fn, choose, related } = ctx
   const rows = report.rows.filter((x) => x.fn === fn && x.stage === stage)
-  const lines: any[] = [{ text: fn }]
+  const lines: IRLine[] = [{ text: fn }]
   const blocks = report.blocks[stage + '/' + fn].map((b) => {
     const line = lines.length
     lines.push({ text: b.name })
     for (const r of rows.filter((x) => x.block === b.name))
-      lines.push({ text: r.text, ref: String(r.id) })
+      lines.push({ text: r.text, ref: r.ref || String(r.id), id: r.id })
     return { ...b, line }
   })
   lines.push({ text: '}' })
   const hit =
     rows.find((x) => x === ctx.focus) ?? rows.find((x) => related.has(x.id))
-  const html = cfgSvg(
-    { fn, ir: stage, lines, blocks },
-    hit ? String(hit.id) : null,
-  )
+  // CTK indexes the displayed snapshot, including the function and block labels.
+  const selected = hit ? lines.findIndex((line) => line.id === hit.id) : -1
+  const html = cfgSvg({ fn, ir: stage, lines, blocks }, selected < 0 ? null : selected)
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    host.current?.querySelectorAll('[data-ref]').forEach((el) => {
+    host.current?.querySelectorAll('[data-line]').forEach((el) => {
       el.setAttribute('tabindex', '0')
       el.setAttribute('role', 'button')
     })
   }, [html])
   function pick(e) {
-    const key = e.target.getAttribute('data-ref')
-    if (key) choose(report.rows[+key])
+    const line = e.target.closest('[data-line]')?.dataset.line
+    const id = lines[Number(line)]?.id
+    if (id !== undefined) choose(report.rows[id])
   }
   return (
     <div className="graphPane">
