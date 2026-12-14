@@ -138,3 +138,57 @@ Read `abi.ts` first, then `compile.ts` and `session.ts`. Run the saved census an
 ### Technical details
 
 The caller still owns the browser object heap. JavaScript operations are typed imports, with a bound operation kind, a static site index and direct operand references. Code and counts are separate evidence. The census alone cannot establish dynamic coverage.
+
+## Step 3. Execute two Counter roots in Chrome and resume a failing promise
+
+The compiler checkpoint `a6b47c1` produced the same browser-compatible input for a Node scan and a Chrome harness. This step replaces the state fixture with actual React roots in a page that contains no desktop launcher.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Compile the JavaScript used by PatchOS applications to WebAssembly, including interactive callbacks, and preserve the evidence.
+
+**Inferred user intent** Use the existing CTK compiler to produce real browser executables and make the compilation, performance and limitations reproducible.
+
+**Commit (code)** `a6b47c1` for the compiler, with the browser harness committed at this step.
+
+### What I did
+
+Built an esbuild browser bundle from `06-page.ts`. Created two runtimes sharing one compiled module and used Playwright to click the four buttons in the recorded order. Compiled a linked ES module with a generator, class, private field, rejected promise and successful follow-up await.
+
+### Why
+
+A state stub can verify callback calls but cannot demonstrate React's hook lifetime or rerender behavior. A whole JS application includes resumptions with no event listener on the stack.
+
+### What worked
+
+Chrome 138.0.7204.168 showed 2 and 0. The two instances invoked f0 twice and once. The async fixture returned 5. Spin exhausted its budget, and closing the instance prevented further calls. Both TypeScript projects passed.
+
+### What didn't work
+
+No additional harness failure. The first gate for a hypothetical proof by static coverage would have been inadequate. The harness now checks behavior and exact engine counters together.
+
+### What I learned
+
+The generator, module driver and promise resumption all use the same runtime invocation entry. The caller supplies the correct frame even when the original JS stack no longer exists.
+
+### What was tricky to build
+
+An elapsed browser interaction is not an execution-time benchmark. Kept the function counts and events, with latency comparisons reserved for the actual workstation host.
+
+### What warrants a second pair of eyes
+
+Review the host imports under `workbench/ctk-js-wasm/session.ts` and confirm the instance attached before either main or its first callback ran.
+
+### What should be done in the future
+
+Move compilation off the desktop thread and link the artifacts into the actual application start and profile paths.
+
+### Code review instructions
+
+Run the commands in `scripts/README.md`. Compare the [two captured instances](../sources/counter.png) to the counts in `sources/06-browser.json`.
+
+### Technical details
+
+Article evidence includes the pinned dependency revision, the exact 2,447-byte module, 20-program corpus report and Chrome version. The production desktop is unchanged at this milestone.
