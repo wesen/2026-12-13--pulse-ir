@@ -58,7 +58,7 @@ publish(app("local.coder").title("Coding Agent")
   .require("chat", { iface:"agent/1", source:"builtin:agent",
     rights:["limits","signIn","list","open","watch","send","decide","stop","close"] })
   .require("builder", { iface:"builder/1", source:"builtin:builder",
-    rights:["list","project","build","preview"] })
+    rights:["list","project","build","preview","install"] })
   .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["tool"] })
   .require("process", { iface:"process/1", source:"builtin:process", rights:["list"] })
   .require("telemetry", { iface:"telemetry/1", source:"builtin:telemetry", rights:["requests"] })

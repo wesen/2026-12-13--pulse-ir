@@ -87,12 +87,12 @@ require('../../PATCHOS-028--slop-actor-actions-and-model-calls-for-patchos/scrip
     const select = w.getByLabel('Selected project')
     await select.selectOption({ label: 'App Studio' })
     await tool(
-      "const p = await os.apps.open(); p.file('labels.js').write('export const ='); return (await p.build()).diagnostic",
+      "const p = await os.apps.open(); p.file('labels.js').edit('const caption', 'const ='); return (await p.build()).diagnostic",
     )
     await w.locator('.ca-diff [role=alert]').waitFor()
     await snap('diagnostic')
     await tool(
-      "const p=await os.apps.open(); p.file('labels.js').edit('Project files','Workspace files'); return await p.build()",
+      "const p=await os.apps.open(); p.file('labels.js').edit('const =', 'const caption').edit('Project files','Workspace files'); return await p.build()",
     )
     await w.getByText('Build verified').waitFor()
     assert.match(await w.locator('.ca-add').innerText(), /Workspace files/)

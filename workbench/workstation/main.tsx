@@ -141,8 +141,13 @@ registerWorkspace({
 })
 registerSlop()
 registerAgent({ code: codingProfile })
-registerBuilder((bundle, install) =>
-  request({ bundle, title: bundle.manifest.title, preview: !install }, install),
+registerBuilder((bundle, install, ctx) =>
+  request(
+    { bundle, title: bundle.manifest.title, preview: !install },
+    install,
+    undefined,
+    ctx,
+  ),
 )
 registerNavigation(apps, openByTitle, download)
 supervision({
@@ -302,8 +307,14 @@ function register(b) {
   generations.set(b, ++generation)
   return generation
 }
-let request: (app, install?: boolean, input?: any) => void
-function Permission({ app, finish }) {
+type Decision = { allow: boolean; dir?: string }
+let request: (
+  app,
+  install?: boolean,
+  input?: any,
+  ctx?: import('../os/kernel').Context,
+) => Promise<{ approved: boolean }>
+function Permission({ app, install, finish }) {
   const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
   const need = app.bundle.manifest.requires.some(
     (r) => r.source === 'builtin:files',
@@ -315,6 +326,13 @@ function Permission({ app, finish }) {
     <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
+      {install && (
+        <p>
+          {bundles.has(app.bundle.manifest.id) ? 'Replace' : 'Install'}{' '}
+          <strong>{app.bundle.manifest.id}</strong> in this workspace and launch
+          it. Existing windows keep their current code.
+        </p>
+      )}
       {app.preview && <p>Temporary preview · No installation</p>}
       {app.bundle.manifest.service && (
         <p>
@@ -382,7 +400,7 @@ function Permission({ app, finish }) {
           className="primary"
           onClick={() => finish(true, need ? dir : undefined)}
         >
-          Allow and launch
+          {install ? 'Install and launch' : 'Allow and launch'}
         </button>
       </div>
     </dialog>
@@ -521,7 +539,42 @@ function Window({ w, z }) {
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
   const [pending, ask] = useState<any>()
-  request = (app, install = false, input) => ask({ app, install, input })
+  const reviewing = React.useRef(false)
+  request = async (app, install = false, input, ctx) => {
+    if (reviewing.current) {
+      if (ctx) throw Error('Finish the open access request first')
+      return { approved: false }
+    }
+    reviewing.current = true
+    const resume = ctx?.holdDeadline?.()
+    try {
+      const { allow, dir } = await new Promise<Decision>((resolve) => {
+        const cancel = () => finish(false)
+        function finish(allow, dir?) {
+          ctx?.signal.removeEventListener('abort', cancel)
+          ask(null)
+          resolve({ allow, dir })
+        }
+        ctx?.signal.addEventListener('abort', cancel, { once: true })
+        ask({ app, install, finish })
+      })
+      if (!allow || ctx?.signal.aborted) return { approved: false }
+      if (
+        app.bundle.manifest.requires.some((r) => r.source === 'builtin:synth')
+      )
+        void unlock()
+      const { generation } = install ? await manager.install(app.bundle) : app
+      void open({ ...app, generation }, input, dir)
+      return { approved: true }
+    } catch (e) {
+      if (ctx) throw e
+      problem(e)
+      return { approved: false }
+    } finally {
+      resume?.()
+      reviewing.current = false
+    }
+  }
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
@@ -576,33 +629,7 @@ function Desktop() {
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>
       </header>
-      {pending && (
-        <Permission
-          app={pending.app}
-          finish={(allow, dir) => {
-            ask(null)
-            if (allow)
-              try {
-                if (
-                  pending.app.bundle.manifest.requires.some(
-                    (r) => r.source === 'builtin:synth',
-                  )
-                )
-                  void unlock()
-                const launch = ({ generation } = pending.app) =>
-                  open({ ...pending.app, generation }, pending.input, dir)
-                if (pending.install)
-                  manager
-                    .install(pending.app.bundle)
-                    .then(launch)
-                    .catch(problem)
-                else void launch()
-              } catch (e) {
-                warn(String(e))
-              }
-          }}
-        />
-      )}
+      {pending && <Permission {...pending} />}
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>

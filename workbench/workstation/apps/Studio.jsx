@@ -103,7 +103,9 @@ export default function Studio({ os, input }) {
                 result.bundle.manifest.title +
                 ' · ' +
                 result.bundle.programs.length +
-                (result.bundle.programs.length === 1 ? ' program' : ' programs'),
+                (result.bundle.programs.length === 1
+                  ? ' program'
+                  : ' programs'),
             )
         }
       } catch (e) {
@@ -161,11 +163,12 @@ export default function Studio({ os, input }) {
     select(builder)
   }
   async function send(action) {
-    await call(action, { bundle })
+    const result = await call(action, { bundle })
+    if (!result.approved) return note('Cancelled')
     note(
       action === 'install'
-        ? 'Review installation in the desktop'
-        : 'Preview requested',
+        ? 'Installed · ' + bundle.manifest.id
+        : 'Preview approved',
     )
   }
   async function download(filename, data) {

@@ -236,10 +236,11 @@ export default function CodingAgent({ os }) {
   const busy = sending || opening || building || other
   const pending = sending && stream?.pending
   const project = target?.project
-  const source =
-    project && (path === 'app.js' ? project.code : project.files[path])
-  const paths = project ? ['app.js', ...Object.keys(project.files)] : []
   const changed = !!proposal?.changes.length
+  const viewing = changed ? proposal.project : project
+  const source =
+    viewing && (path === 'app.js' ? viewing.code : viewing.files[path])
+  const paths = project ? ['app.js', ...Object.keys(project.files)] : []
   const title = thread?.title || 'New thread'
   const disabled = !ready || busy || (coding && !target?.id)
   const chat = (method, data) => os.call('chat', method, data)
@@ -301,7 +302,11 @@ export default function CodingAgent({ os }) {
     builder('list')
       .then((items) => {
         projects(items)
-        return load(items.includes('Counter') ? 'Counter' : items[0])
+        return load(
+          items.includes('Installed · local.counter')
+            ? 'Installed · local.counter'
+            : 'Counter',
+        )
       })
       .catch(failed)
     connect().catch((e) => {
@@ -331,13 +336,15 @@ export default function CodingAgent({ os }) {
       feed.current.scrollTop = feed.current.scrollHeight
   }, [messages, stream, screen, sending])
 
-  function clearTurn() {
+  function clearTurn(keepDraft = false) {
     latest.current = null
     update(null)
-    propose(null)
     include(false)
     report('')
-    display('Source')
+    if (!keepDraft) {
+      propose(null)
+      display('Source')
+    }
     follow.current = true
   }
 
@@ -374,6 +381,7 @@ export default function CodingAgent({ os }) {
           id: target.id,
           name,
           project,
+          draft: changed ? proposal.project : undefined,
           revision: target.revision,
         }
       : undefined
@@ -383,9 +391,12 @@ export default function CodingAgent({ os }) {
         ' (' +
         target.id +
         ')' +
+        (changed
+          ? '\nContinue from the staged changes. They have not been installed.'
+          : '') +
         (share ? '\nFile ' + path + '\n' + source : '')
       : undefined
-    clearTurn()
+    clearTurn(changed)
     try {
       let session = thread
       if (!session) {
@@ -452,7 +463,7 @@ export default function CodingAgent({ os }) {
   async function handoff(action) {
     compile(true)
     const revision = target.revision
-    const next = changed ? proposal.project : project
+    const next = viewing
     const base = changed ? proposal.base : project
     try {
       report('')
@@ -466,8 +477,9 @@ export default function CodingAgent({ os }) {
       const fresh = await builder('project', { name })
       if (version.current !== revision) return
       if (!sameFiles(fresh, base)) {
-        await load(name)
-        throw Error('The original changed. Review the reloaded project.')
+        throw Error(
+          'The original changed. Select the project again to reload it.',
+        )
       }
       if (action === 'Studio') {
         await tool('App Studio', {
@@ -480,8 +492,22 @@ export default function CodingAgent({ os }) {
       } else {
         const result = await builder('build', next)
         if (version.current !== revision) return
-        if (result.diagnostic) throw Error(result.diagnostic.message)
-        await builder('preview', { bundle: result.bundle })
+        if (result.diagnostic) {
+          if (!changed) throw Error(result.diagnostic.message)
+          propose({ ...proposal, built: false, diagnostic: result.diagnostic })
+          display('Diff')
+          return
+        }
+        const install = action === 'Install'
+        const reply = await builder(install ? 'install' : 'preview', {
+          bundle: result.bundle,
+        })
+        if (install && reply.approved && version.current === revision) {
+          const label = 'Installed · ' + result.bundle.manifest.id
+          projects(await builder('list'))
+          await load(label)
+          note('Installed · New launches use this version.')
+        }
       }
     } catch (e) {
       failed(e)
@@ -529,7 +555,6 @@ export default function CodingAgent({ os }) {
     display(next)
     view('Project')
   }
-  const viewing = changed ? proposal.project : project
   const actionBlocked = !target?.id || busy
   const lines = sending
     ? [
@@ -770,7 +795,7 @@ export default function CodingAgent({ os }) {
                   {other
                     ? 'Running in another window'
                     : changed
-                      ? 'Sending clears this review'
+                      ? 'Continuing from draft'
                       : !coding
                         ? 'Chat only'
                         : share
@@ -848,7 +873,10 @@ export default function CodingAgent({ os }) {
             </select>
           )}
           {changed && tab !== 'Diff' && (
-            <small className="ca-base">Original · review edits in Diff</small>
+            <small className="ca-base">
+              {tab === 'Source' ? 'Proposed source' : 'Original bytecode'} ·
+              review edits in Diff
+            </small>
           )}
           <div className="ca-view">
             {tab === 'Source' && project && <Code js value={source} />}
@@ -858,7 +886,24 @@ export default function CodingAgent({ os }) {
             {tab === 'Diff' && <Review proposal={proposal} inspect={inspect} />}
           </div>
           <div className="ca-actions">
-            <small>{changed ? 'Proposed copy' : 'Original project'}</small>
+            {changed ? (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  propose(null)
+                  display('Source')
+                  include(false)
+                }}
+              >
+                Discard
+              </button>
+            ) : (
+              <small>
+                {name.startsWith('Installed · ')
+                  ? 'Installed'
+                  : 'Original project'}
+              </small>
+            )}
             <button
               onClick={() => handoff('Studio')}
               disabled={!viewing || busy}
@@ -866,12 +911,21 @@ export default function CodingAgent({ os }) {
               Open Studio ↗
             </button>
             <button
-              className="primary"
+              className={changed ? '' : 'primary'}
               onClick={() => handoff('Preview')}
               disabled={actionBlocked}
             >
-              {building ? 'Working…' : 'Preview'}
+              Preview
             </button>
+            {changed && (
+              <button
+                className="primary"
+                onClick={() => handoff('Install')}
+                disabled={actionBlocked}
+              >
+                Apply &amp; Install
+              </button>
+            )}
           </div>
         </aside>
       </div>
