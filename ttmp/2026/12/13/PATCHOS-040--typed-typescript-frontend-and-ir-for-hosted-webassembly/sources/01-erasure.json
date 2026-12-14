@@ -1,0 +1,7 @@
+{
+  "api": "undefined",
+  "version": "7.0.2",
+  "i32": "function mix(a, b) { return a + b }",
+  "f32": "function mix(a, b) { return a + b }",
+  "same": true
+}

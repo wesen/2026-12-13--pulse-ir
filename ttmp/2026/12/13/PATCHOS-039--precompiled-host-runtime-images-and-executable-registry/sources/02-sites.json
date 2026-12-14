@@ -1,0 +1,142 @@
+[
+  {
+    "name": "Service Lab",
+    "sites": 4188,
+    "empty": 1478,
+    "kinds": 48,
+    "odd": []
+  },
+  {
+    "name": "Coding Agent",
+    "sites": 6679,
+    "empty": 2537,
+    "kinds": 47,
+    "odd": []
+  },
+  {
+    "name": "System Inspector",
+    "sites": 10094,
+    "empty": 3148,
+    "kinds": 55,
+    "odd": []
+  },
+  {
+    "name": "IR Studio",
+    "sites": 1306,
+    "empty": 571,
+    "kinds": 42,
+    "odd": []
+  },
+  {
+    "name": "App Studio",
+    "sites": 3290,
+    "empty": 1217,
+    "kinds": 45,
+    "odd": []
+  },
+  {
+    "name": "Paint",
+    "sites": 2119,
+    "empty": 832,
+    "kinds": 45,
+    "odd": []
+  },
+  {
+    "name": "Image Viewer",
+    "sites": 706,
+    "empty": 290,
+    "kinds": 39,
+    "odd": []
+  },
+  {
+    "name": "Terminal",
+    "sites": 1598,
+    "empty": 562,
+    "kinds": 43,
+    "odd": []
+  },
+  {
+    "name": "Settings",
+    "sites": 464,
+    "empty": 141,
+    "kinds": 37,
+    "odd": []
+  },
+  {
+    "name": "Files",
+    "sites": 1840,
+    "empty": 653,
+    "kinds": 40,
+    "odd": []
+  },
+  {
+    "name": "Markdown",
+    "sites": 2130,
+    "empty": 836,
+    "kinds": 43,
+    "odd": []
+  },
+  {
+    "name": "Code Editor",
+    "sites": 2130,
+    "empty": 836,
+    "kinds": 43,
+    "odd": []
+  },
+  {
+    "name": "Music Player",
+    "sites": 680,
+    "empty": 269,
+    "kinds": 41,
+    "odd": []
+  },
+  {
+    "name": "Browser",
+    "sites": 1128,
+    "empty": 393,
+    "kinds": 42,
+    "odd": []
+  },
+  {
+    "name": "Score Notes",
+    "sites": 1456,
+    "empty": 610,
+    "kinds": 41,
+    "odd": []
+  },
+  {
+    "name": "Picture Summary",
+    "sites": 273,
+    "empty": 64,
+    "kinds": 28,
+    "odd": []
+  },
+  {
+    "name": "Text Lens",
+    "sites": 1872,
+    "empty": 668,
+    "kinds": 50,
+    "odd": []
+  },
+  {
+    "name": "Counter",
+    "sites": 155,
+    "empty": 63,
+    "kinds": 27,
+    "odd": []
+  },
+  {
+    "name": "Inventory",
+    "sites": 1201,
+    "empty": 439,
+    "kinds": 44,
+    "odd": []
+  },
+  {
+    "name": "Synth Studio",
+    "sites": 986,
+    "empty": 350,
+    "kinds": 35,
+    "odd": []
+  }
+]

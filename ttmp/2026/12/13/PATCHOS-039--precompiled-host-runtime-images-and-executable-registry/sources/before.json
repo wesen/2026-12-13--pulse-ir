@@ -1,0 +1,891 @@
+{
+  "chrome": "138.0.7204.168",
+  "compilerId": "1ee563f2518d77c6407facead6c179660ea40761da8ea099e289b867cb7d00dc",
+  "live": "file:///home/manuel/code/wesen/2026-12-13--pulse-ir/workbench/workstation/dist/patchos.html",
+  "apps": [
+    {
+      "title": "Counter",
+      "functions": 5,
+      "wireBytes": 7449,
+      "wasmBytes": 2405,
+      "key": "f58f544d364cfdde4d2b8a0e76d4c457baceb71c5b06bc60cbf61e7b7a2a35ff"
+    },
+    {
+      "title": "Files",
+      "functions": 41,
+      "wireBytes": 101769,
+      "wasmBytes": 17652,
+      "key": "33ab045d7ae49675d971d9e8495306b5eef4772c8f50054f939f2993e703a504"
+    },
+    {
+      "title": "Coding Agent",
+      "functions": 85,
+      "wireBytes": 339455,
+      "wasmBytes": 58983,
+      "key": "efb47c4eadb05d1661cdd535c67f92d74fa6ca277dcde67aff7b80fdeda7e190"
+    },
+    {
+      "title": "System Inspector",
+      "functions": 170,
+      "wireBytes": 580114,
+      "wasmBytes": 87373,
+      "key": "37e77bdd1e83c324f81e0511957ebcef808851a49a6a8531e0a2d0543f02b84b"
+    },
+    {
+      "title": "Service Lab",
+      "functions": 52,
+      "wireBytes": 211594,
+      "wasmBytes": 37310,
+      "key": "52667e6ed8a2210caafec6e5d09aefa93b4674a56986eb05d93cabad8197db63"
+    }
+  ],
+  "summary": [
+    {
+      "title": "Counter",
+      "functions": 5,
+      "wasmBytes": 2405,
+      "embedded": 10.3,
+      "reuse": 8.1,
+      "miss": 209.4,
+      "stored": 15.7
+    },
+    {
+      "title": "Files",
+      "functions": 41,
+      "wasmBytes": 17652,
+      "embedded": 89.7,
+      "reuse": 59.9,
+      "miss": 635.7,
+      "stored": 111.2
+    },
+    {
+      "title": "Coding Agent",
+      "functions": 85,
+      "wasmBytes": 58983,
+      "embedded": 300.3,
+      "reuse": 268.9,
+      "miss": 1392.6,
+      "stored": 414
+    },
+    {
+      "title": "System Inspector",
+      "functions": 170,
+      "wasmBytes": 87373,
+      "embedded": 489.3,
+      "reuse": 409.3,
+      "miss": 2415.6,
+      "stored": 703.6
+    },
+    {
+      "title": "Service Lab",
+      "functions": 52,
+      "wasmBytes": 37310,
+      "embedded": 151.4,
+      "reuse": 126.9,
+      "miss": 1128,
+      "stored": 203
+    }
+  ],
+  "samples": [
+    {
+      "title": "Counter",
+      "round": 0,
+      "mode": "embedded",
+      "ms": 19.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 0,
+      "mode": "embedded",
+      "ms": 94.39999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 0,
+      "mode": "embedded",
+      "ms": 279.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 0,
+      "mode": "embedded",
+      "ms": 439.40000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 0,
+      "mode": "embedded",
+      "ms": 163.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 0,
+      "mode": "reuse",
+      "ms": 8.099999994039536,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 0,
+      "mode": "reuse",
+      "ms": 39.80000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 0,
+      "mode": "reuse",
+      "ms": 268.90000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 0,
+      "mode": "reuse",
+      "ms": 392.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 0,
+      "mode": "reuse",
+      "ms": 97.40000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 1,
+      "mode": "embedded",
+      "ms": 89.69999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 1,
+      "mode": "embedded",
+      "ms": 300.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 1,
+      "mode": "embedded",
+      "ms": 394.59999999403954,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 1,
+      "mode": "embedded",
+      "ms": 121.59999999403954,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 1,
+      "mode": "embedded",
+      "ms": 7.200000017881393,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 1,
+      "mode": "reuse",
+      "ms": 64.40000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 1,
+      "mode": "reuse",
+      "ms": 216.69999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 1,
+      "mode": "reuse",
+      "ms": 409.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 1,
+      "mode": "reuse",
+      "ms": 125.69999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 1,
+      "mode": "reuse",
+      "ms": 5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 2,
+      "mode": "embedded",
+      "ms": 391.89999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 2,
+      "mode": "embedded",
+      "ms": 489.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 2,
+      "mode": "embedded",
+      "ms": 151.39999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 2,
+      "mode": "embedded",
+      "ms": 10.299999982118607,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 2,
+      "mode": "embedded",
+      "ms": 94.80000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 2,
+      "mode": "reuse",
+      "ms": 302.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 2,
+      "mode": "reuse",
+      "ms": 429.19999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 2,
+      "mode": "reuse",
+      "ms": 176.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 2,
+      "mode": "reuse",
+      "ms": 8.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 2,
+      "mode": "reuse",
+      "ms": 38.599999994039536,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 3,
+      "mode": "embedded",
+      "ms": 547.4000000059605,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 3,
+      "mode": "embedded",
+      "ms": 135,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 3,
+      "mode": "embedded",
+      "ms": 9.099999994039536,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 3,
+      "mode": "embedded",
+      "ms": 62,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 3,
+      "mode": "embedded",
+      "ms": 246.80000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 3,
+      "mode": "reuse",
+      "ms": 326.7000000178814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 3,
+      "mode": "reuse",
+      "ms": 154.19999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 3,
+      "mode": "reuse",
+      "ms": 7.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 3,
+      "mode": "reuse",
+      "ms": 59.89999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 3,
+      "mode": "reuse",
+      "ms": 245.89999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 4,
+      "mode": "embedded",
+      "ms": 236.40000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 4,
+      "mode": "embedded",
+      "ms": 14.400000005960464,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 4,
+      "mode": "embedded",
+      "ms": 84.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 4,
+      "mode": "embedded",
+      "ms": 331.19999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 4,
+      "mode": "embedded",
+      "ms": 501.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 4,
+      "mode": "reuse",
+      "ms": 126.90000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 4,
+      "mode": "reuse",
+      "ms": 8.299999982118607,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 4,
+      "mode": "reuse",
+      "ms": 82.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 4,
+      "mode": "reuse",
+      "ms": 311.19999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 4,
+      "mode": "reuse",
+      "ms": 554.8999999761581,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 0,
+      "mode": "miss",
+      "ms": 330.59999999403954,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 0,
+      "mode": "miss",
+      "ms": 1190,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 0,
+      "mode": "miss",
+      "ms": 3589,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 0,
+      "mode": "miss",
+      "ms": 3076.5,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 0,
+      "mode": "miss",
+      "ms": 1128,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 0,
+      "mode": "stored",
+      "ms": 32.89999997615814,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 0,
+      "mode": "stored",
+      "ms": 112,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 0,
+      "mode": "stored",
+      "ms": 414,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 0,
+      "mode": "stored",
+      "ms": 713.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 0,
+      "mode": "stored",
+      "ms": 208.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 1,
+      "mode": "miss",
+      "ms": 635.7000000178814,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 1,
+      "mode": "miss",
+      "ms": 1780.5,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 1,
+      "mode": "miss",
+      "ms": 2845.300000011921,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 1,
+      "mode": "miss",
+      "ms": 1409.5999999940395,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 1,
+      "mode": "miss",
+      "ms": 209.40000000596046,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 1,
+      "mode": "stored",
+      "ms": 219.90000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 1,
+      "mode": "stored",
+      "ms": 508.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 1,
+      "mode": "stored",
+      "ms": 703.5999999940395,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 1,
+      "mode": "stored",
+      "ms": 174.90000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 1,
+      "mode": "stored",
+      "ms": 25.30000001192093,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 2,
+      "mode": "miss",
+      "ms": 1222.9000000059605,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 2,
+      "mode": "miss",
+      "ms": 2415.5999999940395,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 2,
+      "mode": "miss",
+      "ms": 1678,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 2,
+      "mode": "miss",
+      "ms": 282.69999998807907,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 2,
+      "mode": "miss",
+      "ms": 1015.7999999821186,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 2,
+      "mode": "stored",
+      "ms": 484.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 2,
+      "mode": "stored",
+      "ms": 723.7999999821186,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 2,
+      "mode": "stored",
+      "ms": 214.09999999403954,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 2,
+      "mode": "stored",
+      "ms": 12.600000023841858,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 2,
+      "mode": "stored",
+      "ms": 111.19999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 3,
+      "mode": "miss",
+      "ms": 2025.8999999761581,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 3,
+      "mode": "miss",
+      "ms": 795.2000000178814,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 3,
+      "mode": "miss",
+      "ms": 134.2999999821186,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 3,
+      "mode": "miss",
+      "ms": 467.40000000596046,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 3,
+      "mode": "miss",
+      "ms": 1354.199999988079,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 3,
+      "mode": "stored",
+      "ms": 542.1999999880791,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 3,
+      "mode": "stored",
+      "ms": 164,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 3,
+      "mode": "stored",
+      "ms": 13.400000005960464,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 3,
+      "mode": "stored",
+      "ms": 71.59999999403954,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 3,
+      "mode": "stored",
+      "ms": 255.5,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 4,
+      "mode": "miss",
+      "ms": 979.4000000059605,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 4,
+      "mode": "miss",
+      "ms": 151.19999998807907,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 4,
+      "mode": "miss",
+      "ms": 441.40000000596046,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 4,
+      "mode": "miss",
+      "ms": 1392.5999999940395,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 4,
+      "mode": "miss",
+      "ms": 1957.1000000238419,
+      "workers": 1,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Service Lab",
+      "round": 4,
+      "mode": "stored",
+      "ms": 203,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Counter",
+      "round": 4,
+      "mode": "stored",
+      "ms": 15.700000017881393,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Files",
+      "round": 4,
+      "mode": "stored",
+      "ms": 103.90000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "Coding Agent",
+      "round": 4,
+      "mode": "stored",
+      "ms": 320.69999998807907,
+      "workers": 0,
+      "engine": "WebAssembly"
+    },
+    {
+      "title": "System Inspector",
+      "round": 4,
+      "mode": "stored",
+      "ms": 442.40000000596046,
+      "workers": 0,
+      "engine": "WebAssembly"
+    }
+  ]
+}
