@@ -84,3 +84,57 @@ Read `scripts/README.md` and compare the stored results. Review the branch and b
 ### Technical details
 
 The archive includes the original application census, the original refusal strings, the callback fixture and all probe sources. These are static or functional observations. They are not speed comparisons.
+
+## Step 2. Compile browser values and typed arithmetic into one Wasm instance
+
+The reference ABI described in `faf8b25` became a small compiler under `workbench/ctk-js-wasm/`. The module owns real branches, parameters and return values. Its imports invoke existing ign semantics at the exact site emitted by the compiler.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Compile the JavaScript used by PatchOS applications to WebAssembly, including interactive callbacks, and preserve the evidence.
+
+**Inferred user intent** Use the existing CTK compiler to produce real browser executables and make the compilation, performance and limitations reproducible.
+
+**Commit (code)** Compiler checkpoint after `faf8b25`.
+
+### What I did
+
+Implemented shared site layout, typed imports, reverse-postorder block emission, Mid verification, optimization and Wasm emission. Embedded CTK's checked TJS leaf functions in the same module. Linked a fresh instance into a single runtime. Added `05-compile.mjs` and saved Counter's bytes.
+
+### Why
+
+Reference values and checked integers require different signatures. The CTK RuntimeModule extends ProgramBuilder, so a single binary and the existing code generator can express both.
+
+### What worked
+
+20 bundled programs produced 690 general exports covering 42,863 static operation sites. WebAssembly.Module accepted 417,457 bytes across the corpus. The 2,447-byte Counter image exercised every general export as well as f0's int32 specialization. Inputs 0 and 2147483647 produced 1 and 2147483648 respectively.
+
+### What didn't work
+
+`pnpm typecheck` initially reported `rtq/syntax.ts(225,21) ... not assignable to parameter of type 'never'`. CTK uses strict inference for an initially empty array. The workstation relaxes noImplicitAny. The compiler now has its own strict project and the common typecheck command runs both. Removed an impossible phi check after TypeScript identified ign's edges-only shape.
+
+### What I learned
+
+A shared instance can host both forms of a function. The check-based version has no general side effects. Its overflow trap can enter the generic Wasm export without replaying the setter.
+
+### What was tricky to build
+
+The value-to-site mapping must agree with profiling. The static numbering follows original block order while code generation uses reverse postorder. A nested invocation must restore the parent counter and fuel allowance.
+
+### What warrants a second pair of eyes
+
+Verify the numeric candidate filter against loops and direct calls. The host import must not dispatch a function body through the old interpreter.
+
+### What should be done in the future
+
+Test browser hooks, reentrancy, caught values, resumptions and shared-code isolation. Wire the compiler into the workstation in the next ticket.
+
+### Code review instructions
+
+Read `abi.ts` first, then `compile.ts` and `session.ts`. Run the saved census and inspect `sources/05-compile.json`. The artifact is `sources/counter.wasm`.
+
+### Technical details
+
+The caller still owns the browser object heap. JavaScript operations are typed imports, with a bound operation kind, a static site index and direct operand references. Code and counts are separate evidence. The census alone cannot establish dynamic coverage.

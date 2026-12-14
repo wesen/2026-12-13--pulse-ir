@@ -11,3 +11,7 @@ Reproduced 9 eligible bodies across 690 functions. Preserved the Counter baselin
 ## 2026-12-13
 
 Uploaded the implementation guide to reMarkable and preserved the decision to use a reference ABI with typed numeric specializations.
+
+## 2026-12-13
+
+Compiled every ign body through CTK Mid and the Wasm backend. Counter exercised all five exports, including an exact overflow recovery inside the updater.

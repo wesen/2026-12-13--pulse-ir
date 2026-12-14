@@ -1,0 +1,224 @@
+[
+  {
+    "name": "Service Lab",
+    "functions": 52,
+    "exports": 52,
+    "integer": [],
+    "sites": 4174,
+    "imports": 61,
+    "bytes": 39057
+  },
+  {
+    "name": "Coding Agent",
+    "functions": 85,
+    "exports": 85,
+    "integer": [],
+    "sites": 6679,
+    "imports": 64,
+    "bytes": 62597
+  },
+  {
+    "name": "System Inspector",
+    "functions": 151,
+    "exports": 151,
+    "integer": [],
+    "sites": 8726,
+    "imports": 67,
+    "bytes": 78860
+  },
+  {
+    "name": "IR Studio",
+    "functions": 16,
+    "exports": 16,
+    "integer": [],
+    "sites": 1306,
+    "imports": 49,
+    "bytes": 13114
+  },
+  {
+    "name": "App Studio",
+    "functions": 47,
+    "exports": 47,
+    "integer": [
+      "Studio.jsx:f2"
+    ],
+    "sites": 3290,
+    "imports": 57,
+    "bytes": 31513
+  },
+  {
+    "name": "Paint",
+    "functions": 33,
+    "exports": 33,
+    "integer": [],
+    "sites": 2119,
+    "imports": 55,
+    "bytes": 20824
+  },
+  {
+    "name": "Image Viewer",
+    "functions": 15,
+    "exports": 15,
+    "integer": [],
+    "sites": 706,
+    "imports": 43,
+    "bytes": 7911
+  },
+  {
+    "name": "Terminal",
+    "functions": 19,
+    "exports": 19,
+    "integer": [],
+    "sites": 1598,
+    "imports": 50,
+    "bytes": 15604
+  },
+  {
+    "name": "Settings",
+    "functions": 9,
+    "exports": 9,
+    "integer": [],
+    "sites": 414,
+    "imports": 44,
+    "bytes": 5260
+  },
+  {
+    "name": "Files",
+    "functions": 41,
+    "exports": 41,
+    "integer": [],
+    "sites": 1840,
+    "imports": 49,
+    "bytes": 18439
+  },
+  {
+    "name": "Markdown",
+    "functions": 37,
+    "exports": 37,
+    "integer": [
+      "Document.jsx:f4"
+    ],
+    "sites": 2130,
+    "imports": 51,
+    "bytes": 21208
+  },
+  {
+    "name": "Code Editor",
+    "functions": 37,
+    "exports": 37,
+    "integer": [
+      "Document.jsx:f4"
+    ],
+    "sites": 2130,
+    "imports": 51,
+    "bytes": 21208
+  },
+  {
+    "name": "Music Player",
+    "functions": 15,
+    "exports": 15,
+    "integer": [],
+    "sites": 680,
+    "imports": 48,
+    "bytes": 7893
+  },
+  {
+    "name": "Browser",
+    "functions": 25,
+    "exports": 25,
+    "integer": [],
+    "sites": 1128,
+    "imports": 47,
+    "bytes": 11758
+  },
+  {
+    "name": "Score Notes",
+    "functions": 25,
+    "exports": 25,
+    "integer": [],
+    "sites": 1456,
+    "imports": 49,
+    "bytes": 15107
+  },
+  {
+    "name": "Picture Summary",
+    "functions": 6,
+    "exports": 6,
+    "integer": [],
+    "sites": 273,
+    "imports": 32,
+    "bytes": 3740
+  },
+  {
+    "name": "Text Lens",
+    "functions": 31,
+    "exports": 31,
+    "integer": [],
+    "sites": 1872,
+    "imports": 62,
+    "bytes": 19191
+  },
+  {
+    "name": "Counter",
+    "functions": 5,
+    "exports": 5,
+    "integer": [
+      "f0"
+    ],
+    "sites": 155,
+    "imports": 31,
+    "bytes": 2447,
+    "calls": {
+      "main": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "Counter": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 99
+      },
+      "onClick": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "onClick#2": {
+        "calls": 2,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 16
+      },
+      "f0": {
+        "calls": 2,
+        "integer": 1,
+        "bailouts": 1,
+        "operations": 5
+      }
+    }
+  },
+  {
+    "name": "Inventory",
+    "functions": 19,
+    "exports": 19,
+    "integer": [
+      "f2"
+    ],
+    "sites": 1201,
+    "imports": 51,
+    "bytes": 11961
+  },
+  {
+    "name": "Synth Studio",
+    "functions": 22,
+    "exports": 22,
+    "integer": [],
+    "sites": 986,
+    "imports": 43,
+    "bytes": 9765
+  }
+]
