@@ -15,3 +15,7 @@ Validated the guide and delivered PATCHOS-030 Coding Agent and the JavaScript Ev
 ## 2026-12-13
 
 019920a implements the reviewable Coding Agent. Verified the Counter change, named modules, isolated evaluation, offline compilation and separate Studio draft.
+
+## 2026-12-13
+
+44e70c9 and 5430ba0 update CTK, fix shared bytecode layout and publish the live app on the system Slop server. See diary step 5.

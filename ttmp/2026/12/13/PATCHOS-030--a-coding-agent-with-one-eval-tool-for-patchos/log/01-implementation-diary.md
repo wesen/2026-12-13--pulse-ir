@@ -233,3 +233,63 @@ Build with `pnpm workstation`. Run Node on `scripts/03-live-agent.cjs` and `scri
 ### Technical details
 
 The live deployment used the temporary `patchos-live` development store, snapshot 4, with no broken manifest field. The shared test browser used a 1480 × 944 viewport. These tests did not publish the application to the cloud.
+
+## Step 5. Update CTK, repair both bytecode views and publish to the system server
+
+The submodule’s local origin and upstream GitHub main agreed on `1a6f87b`. The previous pin was 155 commits behind and had no unique commits. I rebased the detached checkout and updated the parent repository. The live application now runs at [PatchOS](http://apps.localhost:18300/patchos).
+
+### Prompt Context
+
+**User prompt (verbatim)** — “also pull rebase compiler-toolkit to the latest main, there's been a fair amount of refactoring.”
+
+“also the bytecode listing view is garb [Image #1] (I had noticed in the inspector earlier)”
+
+“can we publish to the system running slop computer instead of running our own instance? or is running our own easier?”
+
+**Assistant interpretation** — Update CTK, fix shared listings, and publish the live result on the system Slop server.
+
+**Inferred user intent** — Use the normal desktop URL and read Counter bytecode comfortably at the width shown in the screenshot.
+
+**Commit (code)** — `44e70c9` updates CTK and CFG navigation. `5430ba0` fixes the shared listing and records the deployment recipe.
+
+### What I did
+
+- Followed the new CTK `cfgSvg` signature to its implementation. Indexed the rendered snapshot including labels, kept the row identity on each instruction and mapped `data-line` back to the report.
+- Scoped the expression grid to actual CTK expressions. Kept the function name, dialect, path, counts and execution badge in flexible groups. Tested the shared heading in two windows.
+- Created the local app store `patchos-live` and instance `patchos`. Pushed the three files and mounted the instance on the live host. Enabled guest viewing, member interaction and member model policy. Kept the existing server budget. Stopped the temporary fake server.
+
+### Why
+
+The screenshot showed the dialect stacked one letter per row. The shared CSS assigned every button directly under a section the expression layout, including the one-character column for the equals sign. A class on the intended rows resolves the conflict in every consumer.
+
+### What worked
+
+At 443 CSS pixels [Coding Agent](../sources/screenshots/listing-agent.png) fit five rows at 57 pixels each. At 798 pixels [Inspector](../sources/screenshots/listing-inspector.png) fit one-line rows at 36 pixels each. Both [the agent detail](../sources/screenshots/listing-agent-detail.png) and [live detail](../sources/screenshots/listing-inspector-detail.png) showed the updater. Selecting Mid CFG line 15 highlighted that exact instruction. Pulse checks, workstation compilation, package checks and type checking passed.
+
+### What didn't work
+
+Initial type checking found TS2345 at Trace.tsx line 302. The old API expected a value reference string and matched `data-ref`. The new SVG uses numeric line indices. Coercing the string to a number alone would still select the wrong row.
+
+### What I learned
+
+Slop matches the external hostname including its port. The regular local live host is `apps.localhost:18300`. Separating the instance from the app keeps saved projects and conversations independent of code pushes.
+
+### What was tricky to build
+
+The CLI default can target a different server. I explicitly selected `http://slop.localhost:18300` and checked the app status, policy and grants. The mounted page exposed the guest state. The system deployment did not spend tokens or verify a paid response.
+
+### What warrants a second pair of eyes
+
+Check that the header wraps in meaningful groups and instruction columns still align. Review the `IRLine.id` mapping when changing CFG construction.
+
+### What should be done in the future
+
+Keep the disposable provider for deterministic tests. The README explains the routine push to the persistent service. Port 443 and TLS routing were investigated separately and left unchanged.
+
+### Code review instructions
+
+Run `pnpm build` and `pnpm workstation` from workbench. From the repository root invoke Node on this ticket’s `scripts/05-listing.cjs` with the Playwright module path followed by the local live URL. It uses an anonymous browser session.
+
+### Technical details
+
+Snapshot 1 of the system app contains the page, actor and manifest. The standalone HTML measured 2,136,714 bytes. The instance has no reported manifest errors. Cloud deployments are unchanged.
