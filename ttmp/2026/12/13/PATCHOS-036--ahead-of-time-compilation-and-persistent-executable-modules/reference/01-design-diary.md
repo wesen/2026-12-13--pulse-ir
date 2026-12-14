@@ -186,3 +186,67 @@ There were no failed launches. The end marker is DOM insertion. It does not esta
 ### Remaining requirements and next action
 
 The data supports investigating repeat translation while keeping new state and imports per instance. No additional runtime changes in this measurement.
+
+## Step 4: Compare the same React workload with direct JavaScript in V8
+
+I built a temporary workstation page with two execution paths for the five shipped programs from Step 3. One executes prebundled JavaScript. The other prepares the existing CTK release image and links a fresh hosted Wasm instance. Both run inside Chrome 138.0.7204.168, V8 13.8.258.29. The release and its service contracts remain unchanged.
+
+### Prompt Context
+
+**User prompt (verbatim):** "can you compare numbers to raw JS (v8?)"
+
+**Assistant interpretation:** Run the same five applications in the same browser and distinguish launch time from repeated application work.
+
+**Inferred user intent:** Estimate how much the current execution model costs compared with ordinary bundled React code.
+
+**Commit (code):** Measured the workstation at `b5275b5`. The ticket contains the experiment and measurements.
+
+### What I did
+
+- Extracted the original JSX from the shipped catalog. A small esbuild transform confirmed that classic JSX produced `React.createElement` and external React imports. Bundled each module graph into a per-instance factory.
+- Kept the real launcher, package transfer and validation, UI server, React renderer, host libraries, service grants and watches. The JavaScript arm uses the same OS interface without CTK profiles, bytecode execution, activation bookkeeping or metering. Services outside the measured window continue to run normally.
+- Timed insertion of the same app-specific DOM markers used in Step 3. Five rotations per engine place each app first once. Alternated engine order between rounds. Reopened each program in the same document. Measured repeated synchronous React commits separately with `flushSync`.
+
+### Why
+
+Keeping the desktop constant isolates the practical cost of the hosted app path. A standalone React component without the launcher and broker would measure a different job. The test page includes both implementations so it does not compare download or desktop boot costs. A JavaScript-only product could also avoid carrying the large CTK package through the broker.
+
+### What worked
+
+All times below are medians in milliseconds. Launch uses five observations per cell. Each action result uses five timed batches with even iteration counts. Both arms reached the same visible states in the action checks.
+
+| Application | First JS | First CTK | Reopen JS | Reopen CTK | UI action | JS per action | CTK per action |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Counter | 3.3 | 21.3 | 4 | 9.8 | Increment | 0.042 | 0.104 |
+| Files | 17.5 | 136.7 | 13.5 | 80.3 | Filter file list | 0.182 | 0.863 |
+| Service Lab | 22.5 | 327.3 | 17.8 | 175.4 | Filter services | 1.881 | 6.475 |
+| Coding Agent | 43.7 | 526.4 | 34.9 | 332.7 | Switch panels | 0.366 | 2.650 |
+| System Inspector | 173.6 | 632.6 | 227.3 | 594.1 | Switch tabs | 0.619 | 2.200 |
+
+### What didn't work
+
+The first temporary page omitted the workstation frame policy. Chrome reported `Refused to frame '' because it violates the following Content Security Policy directive: "default-src 'none'". Note that 'frame-src' was not explicitly set, so 'default-src' is used as a fallback.` I discarded those timings, reused the release CSP substitution in `workbench/document.mjs` and made console errors fail the comparison.
+
+### What I learned
+
+Direct JavaScript still pays for copying and comparing the portable program and for the app's initial service work. Reopening a CTK window avoids emission and reuses native code but still decodes, translates, links and mounts a new session. Use the absolute differences within this run, not ratios to the separate Slop f run in Step 3.
+
+### What was tricky to build
+
+The fixture obtains the UI library bindings and OS API from the existing ReactSession source. It injects only at build time, using a Playwright route for the file URL. This keeps the alternative runtime out of the release and preserves a fresh module scope per window. The test depends on the specific source layout and should be reviewed after session refactors.
+
+### What warrants a second pair of eyes
+
+Inspect the two adapters and the DOM end markers. In particular the agent marker means its UI is present, not that a model answered. The interaction loop includes React reconciliation and DOM changes, excludes painting and network waits, and uses the paused Inspector to avoid unrelated periodic refreshes. Different batch sizes are calibrated to keep two timer ticks within one percent of batch duration. System load and JIT warm-up can still affect these small samples.
+
+### What should be done in the future
+
+Measure preparation and render costs separately before choosing a compiler optimization. Preserve per-instance state and source links if translation is moved out of the launch path.
+
+### Code review instructions
+
+From `workbench` run `pnpm workstation`, then `node ../ttmp/2026/12/13/PATCHOS-036--ahead-of-time-compilation-and-persistent-executable-modules/scripts/06-v8.cjs /path/to/playwright`. Use an installed Chrome channel. The fixture writes the JSON result only.
+
+### Technical details
+
+[Fixture](../scripts/06-v8.cjs) · [Raw launch times, action checks and batches](../sources/06-v8.json). Counter increments, Files and Service Lab alternate matching and empty results, Coding Agent switches Threads and Chat, and System Inspector switches Processes and Requests. No model requests are needed.

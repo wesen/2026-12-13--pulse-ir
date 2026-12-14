@@ -15,3 +15,7 @@ Saved the intern guide and reproducible evidence on Counter image persistence an
 ## 2026-12-13
 
 Ticket closed
+
+## 2026-12-13
+
+Compared direct React JavaScript and hosted CTK/Wasm across 100 launches and five interaction workloads. Saved the browser fixture, timings and caveats in the diary.
