@@ -5,4 +5,4 @@
 - [x] Implement trace snapshots, build ownership and live recording <!-- t:hcm4 -->
 - [x] Integrate docked explorer, runtime navigation and agent queries <!-- t:b8wn -->
 - [x] Verify builds and browser flows, collect screenshots <!-- t:f82t -->
-- [ ] Publish deep dive to go-go-parc and close the ticket <!-- t:eorh -->
+- [x] Publish deep dive to go-go-parc and close the ticket <!-- t:eorh -->

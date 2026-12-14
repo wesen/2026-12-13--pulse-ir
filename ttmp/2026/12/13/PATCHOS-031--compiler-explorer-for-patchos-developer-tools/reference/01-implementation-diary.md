@@ -197,3 +197,111 @@ Read `Explorer.tsx` from `mountDock` and `read` through the selection join. Comp
 ### Technical details
 
 One Counter click executed 8 handler operations, 5 updater operations and 99 component operations. Picture Summary entered its async function twice for a single logical request. Screenshots show [the callback graph](../sources/screenshots/graph.png), [the actual insertions](../sources/screenshots/pass.png), [recording](../sources/screenshots/recording.png), [draft change](../sources/screenshots/draft.png), [Studio](../sources/screenshots/studio.png), [IPC](../sources/screenshots/service.png) and [the pause](../sources/screenshots/paused.png).
+
+## Step 4. Review the account of the experiments before publication
+
+The natural starting point is the observation that a single increment used 112 interpreted operations. I drafted a standalone vault report in the ticket and reviewed it against the screenshots, the source and the three browser checks.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Integrate the workbench into the tools that compile and run PatchOS applications.
+
+**Inferred user intent** Make it possible to explain a running application from source through interpreter activity, then publish reproducible technical guidance.
+
+**Commit (code)** `74d54c3` contains the explorer, application changes, checks and seven screenshots.
+
+### What I did
+
+Wrote a project report following Counter through bytecode, ign, probes and a real click. Added a second worked example of a background service and an agent comparison. Checked the previous PATCHOS-027 article and the dated vault asset convention.
+
+### Why
+
+The report needs to teach the reader how to interpret the results without access to the implementation diary. This is a project account grounded in local code and observed measurements.
+
+### What worked
+
+The final HTML was 2,202,817 bytes. `pnpm typecheck` passed after the declaration fix. `pnpm check:workstation` covered the branch and two-runtime case. All three browser paths passed at their affected boundaries.
+
+### What didn't work
+
+The first draft introduces a closure before defining its environment. The API example assumes readers can find the appropriate service alias. The measurement section could explain the denominator and the effect of a stopped profile more concretely. Add those explanations before publication.
+
+### What I learned
+
+A value can survive a pass even when its row number changes. Figure 3 provides a direct observation, from displayed row 6 to row 9. The request example gives an independent reason to distinguish execution slices and logical calls.
+
+### What was tricky to build
+
+Keeping each screenshot meaningful requires the caption to specify the selected program, location and lifetime. The debugger image includes an earlier stopped sample. It must not be interpreted as a fresh profile of the suspended request.
+
+### What warrants a second pair of eyes
+
+Check that the copied PNGs resolve from the published note. The vault already had untracked research artifacts. Leave those untouched.
+
+### What should be done in the future
+
+Publish only the new project report and the seven colocated figures. Compare each tracked file against its source and check the remote branch.
+
+### Code review instructions
+
+Open [the complete report](02-following-an-update-through-the-patchos-compiler-and-runtime.md) and match the figures to `scripts/02-explorer.cjs`, `03-agent.cjs` and `04-service.cjs`.
+
+### Technical details
+
+The article draws from the local repository and the CTK submodule at `1a6f87b`. The model response in the agent exercise is synthetic. No provider tokens or external deployment were needed.
+
+## Step 5. Publish the verified article and figures
+
+I filled the gaps in the article, copied the complete text into the dated project directory, and published the note with its seven figures. GitHub returned the same main revision as the local vault.
+
+### Prompt Context
+
+**User prompt (verbatim)** See Step 1.
+
+**Assistant interpretation** Integrate the workbench into the tools that compile and run PatchOS applications.
+
+**Inferred user intent** Make it possible to explain a running application from source through interpreter activity, then publish reproducible technical guidance.
+
+**Commit (code)** Vault `3c79fa741bb4fb382ac7621757e11d031e9dc813` — “PATCHOS-031 Follow a React update through CTK, the profiler and IPC”.
+
+### What I did
+
+Defined the closure environment, showed the inspector manifest requirement, and explained the 112-operation denominator. Wrote the [report in go-go-parc](https://github.com/go-go-golems/go-go-parc/blob/3c79fa741bb4fb382ac7621757e11d031e9dc813/Projects/2026/12/13/PROJECT%20REPORT%20-%20PATCHOS-031%20-%20Following%20an%20update%20through%20the%20PatchOS%20compiler%20and%20runtime.md) with seven relative Markdown image references. Compared the rendered Markdown source with the intended text and checked the files with `cmp`.
+
+### Why
+
+The note must remain readable without the PatchOS repository. Obsidian and GitHub both resolve the adjacent `_assets` directory.
+
+### What worked
+
+`git push origin HEAD:main` advanced the vault from `940ab4c` to `3c79fa7`. `git ls-remote origin refs/heads/main` returned the full commit above. `git ls-tree -r --name-only HEAD` listed the report and every referenced PNG. The note is 38,062 bytes.
+
+### What didn't work
+
+No publication failure occurred. Existing untracked research files remained outside the commit.
+
+### What I learned
+
+Verifying the text and image paths in the committed tree checks publication independently of any downstream note renderer.
+
+### What was tricky to build
+
+The ticket and vault have different relative image paths and frontmatter. The complete body was preserved when the references changed.
+
+### What warrants a second pair of eyes
+
+The evidence covers the local standalone workstation and Git publication. Slop deployment and web index refresh were outside this request.
+
+### What should be done in the future
+
+If another execution target is added, supply the compiler stages and measurements appropriate to that target.
+
+### Code review instructions
+
+Open the pinned vault link and follow the Counter and Picture Summary examples. Review the source changes in `90db95c` and `74d54c3`.
+
+### Technical details
+
+The vault uses `Projects/2026/12/13/_assets/patchos-031-*.png`. The local report uses `../sources/screenshots/`. No model credentials, session data or generated application binaries were committed.
