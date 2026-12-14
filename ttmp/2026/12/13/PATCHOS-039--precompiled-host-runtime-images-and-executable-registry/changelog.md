@@ -15,3 +15,11 @@ CTK 127d515 separates module planning and dispatch. Hosted ABI 3 now carries ope
 ## 2026-12-14
 
 Scoped mounts and content registry verified locally. Captured IR survives close. Repeated larger-app launch samples and both cache paths are recorded.
+
+## 2026-12-14
+
+Published 8fd91d1 to Slop f snapshot 7 and yolo snapshot 5. Verified SHA-256 and guest capture on both. See the index for all measurements.
+
+## 2026-12-14
+
+Ticket closed

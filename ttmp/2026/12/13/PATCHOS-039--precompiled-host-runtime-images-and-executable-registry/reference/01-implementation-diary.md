@@ -192,3 +192,117 @@ Follow `layout` into `linkHosted`. Confirm the branch test records a hit on add 
 ### Technical details
 
 The image-only HTML was 3,721,062 bytes. The ABI is `hosted/3`. Every reopen makes a new WebAssembly.Instance, even when a browser module is already prepared.
+
+## Step 4: Resolve a window's registered executable and retrieve a captured program by request
+
+I replaced the mounted executable copy with a content key and associated each checked program with a weakly held shared preparation. A capture retains the original checked view independently of the request. The periodic telemetry snapshot now contains only its identifying metadata. After closing both Counter windows I could still navigate from a selected request to the exact updater.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 1.
+
+**Assistant interpretation:** Implement the second launch optimization and keep request inspection meaningful.
+
+**Inferred user intent:** Keep code out of the mount envelope, preserve isolation and make the actual transport visible.
+
+**Commit (code):** `8fd91d1` — feat(patchos): mount checked executables by content key and resolve captured IR on demand.
+
+### What I did
+
+- Added lazy digest registration to `wasm.ts`. Installed, shipped and temporary preview bindings have different persistence rules. A failed job clears its own promise. A stale wire retains its checked version while it lives.
+- Added the UI grant and scoped key checks in `desktop.ts`. Broker structured cloning is unchanged. The input now contains `id`, `program` and `executableKey`.
+- Added `telemetry.mounted` to the Inspector's rights. Bounded capture stores charge the retained view's size, evict it with the record and clone only on an explicit read.
+- Extended `check.ts` with equal-content preview, replacement, mismatched key and descriptor corruption checks. Exercised real artifact serialization for all 20 apps.
+
+### Why
+
+A request can identify a program without having authority to launch it. The server selects the checked package from the window before comparing the key. A live inspector can therefore distinguish actual input from the resolved code.
+
+### What worked
+
+Both workstation commands passed. `scripts/03-mount.cjs` observed three 115-byte inputs, two distinct keys, Counter values 1 and 0, and `AddSmi` after both closes. The registry-only difference on repeat launches is recorded in the ticket index.
+
+### What didn't work
+
+The initial `node ../ttmp/2026/12/13/PATCHOS-039--precompiled-host-runtime-images-and-executable-registry/scripts/03-mount.cjs <playwright> local` ended with `locator.waitFor: Timeout 12000ms exceeded.` It looked for Increment in a collapsed function index. The UI showed five sections. I selected `/ f0` and checked `AddSmi` in the actual listing.
+
+### What I learned
+
+The current JS realm supports WeakRef. I checked a live dereference in Node and used the same registry in Chrome. Keys remain usable while a checked program owns an entry. Dead entries are purged when creating the next one.
+
+### What was tricky to build
+
+Capturing the actual wire in every telemetry update could reintroduce the copy cost. Separating retained private views from snapshot metadata avoids a repeated clone and lets a historical capture survive window close.
+
+### What warrants a second pair of eyes
+
+Review `capture.clear`, eviction and redacted calls. Verify a preview cannot replace the installed storage slot with the same name.
+
+### What should be done in the future
+
+Inspect the larger System Inspector's initial telemetry snapshot separately if launch latency still matters. This change does not optimize package enumeration.
+
+### Code review instructions
+
+Compare `sources/local-mount.png` and `sources/local-resolved.png`. Run the browser script from workbench with local, f or yolo as the final argument.
+
+### Technical details
+
+The Inspector bytecode wire in the final build is 580,691 bytes. Actual JSON mount size depends on the numeric ID and program name. All 100 final launch samples had one worker for installed misses and zero for embedded, repeat and stored paths.
+
+## Step 5: Publish the checked build to both Slop mounts
+
+I inspected the two mounted data stores and their associated application stores. The f deployment has an actor and live model capabilities. The existing yolo deployment serves the static build. Both use the same compiled catalog with different connection policies.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 1.
+
+**Assistant interpretation:** The user added “once done publish to slop f and slop yolo with `slop`”.
+
+**Inferred user intent:** Make the new workstation available on both existing URLs without changing app authority or replacing store data.
+
+**Commit (code):** Release bytes from `8fd91d1`, CTK `127d515`.
+
+### What I did
+
+- Checked `slop help --all`, `slop push --help` and each server's `app status patchos`, `files ls`, `mount ls` and `ref ls`. The local manifests and the live actor matched the remote files exactly.
+- Ran `slop --server f push workbench/dist/workstation-live --store patchos-live --ifAt 6 --message 'PatchOS 039 runtime images and scoped mounts 8fd91d1' -o json`.
+- Ran `slop --server yolo push workbench/dist/workstation-slop --store patchos-app --ifAt 4 --message 'PatchOS 039 runtime images and scoped mounts 8fd91d1' -o json`.
+- Compared the post-push SHA-256 digests to disk using `scripts/04-release.cjs`. Opened the actual mounts in disposable Chrome guest contexts.
+
+### Why
+
+Slop push replaces an app tree. A checked base snapshot and matching file lists prevent a concurrent edit or an unrelated file from being overwritten. Deploying to the app stores keeps the data stores intact.
+
+### What worked
+
+Slop f returned snapshot 7 and revision 14, three files and zero removals. Yolo returned snapshot 5 and revision 10, two files and zero removals. Neither application reported a broken field. Both browser runs passed. The mounted modules have identical keys across local, f and yolo.
+
+### What didn't work
+
+No deployment or post-release check failed. An earlier directory lookup `ls -l workbench/dist/workstation` returned `ls: cannot access 'workbench/dist/workstation': No such file or directory`. The actual output names are set by `workstation/build.mjs`.
+
+### What I learned
+
+Slop's ref snapshot number is distinct from the per-file revision. Use the former with `--ifAt`.
+
+### What was tricky to build
+
+The apps use different top-level origins and capability manifests. I kept the static build on yolo and the live build on f, and verified each independently.
+
+### What warrants a second pair of eyes
+
+Review `sources/releases.json` against the selected build directories before reproducing the two pushes.
+
+### What should be done in the future
+
+For a subsequent release read the current refs again. No remote Git branch was modified as part of the Slop release.
+
+### Code review instructions
+
+Inspect `sources/f-mount.json` and `sources/yolo-mount.json` with the paired screenshots. Run `node ttmp/2026/12/13/PATCHOS-039--precompiled-host-runtime-images-and-executable-registry/scripts/04-release.cjs` at repository root to verify store status and file digests.
+
+### Technical details
+
+The release HTML is 3,723,019 bytes on both servers. The f bundle permits same-origin requests while the static yolo bundle embeds the standalone connection policy. Grants and model budgets were unchanged.

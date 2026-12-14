@@ -1,0 +1,60 @@
+[
+  {
+    "server": "f",
+    "app": "patchos-live",
+    "ref": "main",
+    "snapshot": 7,
+    "live": true,
+    "files": [
+      {
+        "path": "actor.js",
+        "rev": 2,
+        "sha256": "5d400b8cb3f21c809763cdadcca8ad859fbf608abed80ef871bbd00fc2938eea",
+        "size": 2104,
+        "type": "text/javascript; charset=utf-8",
+        "zone": "tree"
+      },
+      {
+        "path": "app.json",
+        "rev": 2,
+        "sha256": "7ab26c348388981082d8532dd39fec764edfb784210ddd7105f08709d2827cae",
+        "size": 137,
+        "type": "application/json",
+        "zone": "tree"
+      },
+      {
+        "path": "patchos.html",
+        "rev": 14,
+        "sha256": "ef7ef04f9e52b9980023011c872074cb51189e90c54616376894603c92ee5130",
+        "size": 3723019,
+        "type": "text/html; charset=utf-8",
+        "zone": "tree"
+      }
+    ]
+  },
+  {
+    "server": "yolo",
+    "app": "patchos-app",
+    "ref": "main",
+    "snapshot": 5,
+    "live": false,
+    "files": [
+      {
+        "path": "app.json",
+        "rev": 2,
+        "sha256": "d6d88bf1f418ece596f1fe20bfa7ba72154b0177beb8fa905243617181d83e73",
+        "size": 65,
+        "type": "application/json",
+        "zone": "tree"
+      },
+      {
+        "path": "patchos.html",
+        "rev": 10,
+        "sha256": "06877c0a71af6562e09a3bdf214dbb0d43b863b1a39de46616386d3559ab7546",
+        "size": 3723019,
+        "type": "text/html; charset=utf-8",
+        "zone": "tree"
+      }
+    ]
+  }
+]
