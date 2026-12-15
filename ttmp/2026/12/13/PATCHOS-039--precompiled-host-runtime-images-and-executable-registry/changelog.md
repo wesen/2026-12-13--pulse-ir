@@ -23,3 +23,7 @@ Published 8fd91d1 to Slop f snapshot 7 and yolo snapshot 5. Verified SHA-256 and
 ## 2026-12-14
 
 Ticket closed
+
+## 2026-12-14
+
+After CTK PR 121 merged, a4547da pinned main through PR 125. All 20 app images matched the previous release. See Step 6 for the updated API and comparison.

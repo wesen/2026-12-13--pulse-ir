@@ -1,0 +1,374 @@
+{
+  "before": {
+    "bytes": 3723019,
+    "sha256": "06877c0a71af6562e09a3bdf214dbb0d43b863b1a39de46616386d3559ab7546",
+    "compilerId": "85d7e766ac91fa74513e12d58b5b24a74ce98fab0141b0afa8a987167f032c3c"
+  },
+  "after": {
+    "bytes": 3745652,
+    "sha256": "77f9baf307c59965139647907223b1afa40cd900f12ddc92dfba818551d2ee87",
+    "compilerId": "50c13d527dc3e80db3df4841ca3d0fc071426497e52c5278d77e7b718b80f453"
+  },
+  "rows": [
+    {
+      "id": "local.services/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Service Lab",
+        "wasm": "35ae84030952dac8fe5ba2db1b16a0a4f5246ad126523f43a9b5fcf933df49de",
+        "host": "3994dde774151354eb343d0484eecdd49c2a09e6d05e29a5f4b865dcf756d551",
+        "wire": "c357d317a965208cb46e3d30a9e298a280a459cd6723e27e56d63e0409947db3",
+        "bytes": 37310
+      },
+      "after": {
+        "title": "Service Lab",
+        "wasm": "35ae84030952dac8fe5ba2db1b16a0a4f5246ad126523f43a9b5fcf933df49de",
+        "host": "3994dde774151354eb343d0484eecdd49c2a09e6d05e29a5f4b865dcf756d551",
+        "wire": "c357d317a965208cb46e3d30a9e298a280a459cd6723e27e56d63e0409947db3",
+        "bytes": 37310
+      }
+    },
+    {
+      "id": "local.coder/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Coding Agent",
+        "wasm": "43bc7e41e28c34c7b59b602cbd45846dfa518df29e19a35024c22c7feeea0b4b",
+        "host": "9f42903220659ef41f15af295214575b18b0965a7c8e5ef81d77150898281661",
+        "wire": "d88376ae1c0c494d77e2bbc0d12e77db383f566c0183aace4320b545c5b13051",
+        "bytes": 58983
+      },
+      "after": {
+        "title": "Coding Agent",
+        "wasm": "43bc7e41e28c34c7b59b602cbd45846dfa518df29e19a35024c22c7feeea0b4b",
+        "host": "9f42903220659ef41f15af295214575b18b0965a7c8e5ef81d77150898281661",
+        "wire": "d88376ae1c0c494d77e2bbc0d12e77db383f566c0183aace4320b545c5b13051",
+        "bytes": 58983
+      }
+    },
+    {
+      "id": "local.inspector/@main/react",
+      "changed": [],
+      "before": {
+        "title": "System Inspector",
+        "wasm": "caf9de80ba2b80792f0ed40532592ae30ef910524142acb753b15d0d4acaac9f",
+        "host": "867a425efc3734639f67501175149ace5a9b1c1e730ee3663b1c777834676a16",
+        "wire": "dfedd1d0f345eb18886206669630c486cc72562594e946531add9f96a9b878fd",
+        "bytes": 87325
+      },
+      "after": {
+        "title": "System Inspector",
+        "wasm": "caf9de80ba2b80792f0ed40532592ae30ef910524142acb753b15d0d4acaac9f",
+        "host": "867a425efc3734639f67501175149ace5a9b1c1e730ee3663b1c777834676a16",
+        "wire": "dfedd1d0f345eb18886206669630c486cc72562594e946531add9f96a9b878fd",
+        "bytes": 87325
+      }
+    },
+    {
+      "id": "local.ir/@main/react",
+      "changed": [],
+      "before": {
+        "title": "IR Studio",
+        "wasm": "f14b0c7d4dc34d7a2cbcb2f32450bc377ffd9d6bcfe7db161ae32d02c7c16d03",
+        "host": "9b15f71bbe17d88452c4c2ad6e8ff333aa3d712c3056814b81071b87bbc30645",
+        "wire": "ef0be45cea686cd474c4bc56913aec184686f6ce89b7bde8f0f9772fd490c489",
+        "bytes": 12396
+      },
+      "after": {
+        "title": "IR Studio",
+        "wasm": "f14b0c7d4dc34d7a2cbcb2f32450bc377ffd9d6bcfe7db161ae32d02c7c16d03",
+        "host": "9b15f71bbe17d88452c4c2ad6e8ff333aa3d712c3056814b81071b87bbc30645",
+        "wire": "ef0be45cea686cd474c4bc56913aec184686f6ce89b7bde8f0f9772fd490c489",
+        "bytes": 12396
+      }
+    },
+    {
+      "id": "local.builder/@main/react",
+      "changed": [],
+      "before": {
+        "title": "App Studio",
+        "wasm": "7a3cd8f2020f95e4fc07fbe2f0fb867b6b020c329e617807cf1b452fea582e0d",
+        "host": "4bd8284cd74c0dae6e70076143747098772b8d174fa24d864dde02a0a2c9ea41",
+        "wire": "7bc8d9068d4ae1427be2cb26649f003caaebaa12eb4a915e6af64662252ff7c8",
+        "bytes": 29841
+      },
+      "after": {
+        "title": "App Studio",
+        "wasm": "7a3cd8f2020f95e4fc07fbe2f0fb867b6b020c329e617807cf1b452fea582e0d",
+        "host": "4bd8284cd74c0dae6e70076143747098772b8d174fa24d864dde02a0a2c9ea41",
+        "wire": "7bc8d9068d4ae1427be2cb26649f003caaebaa12eb4a915e6af64662252ff7c8",
+        "bytes": 29841
+      }
+    },
+    {
+      "id": "local.paint/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Paint",
+        "wasm": "99e449190c91c8879ab828a5535207c8f55ed2320fd47bcad3a92eb561536661",
+        "host": "a2b93f3e6bdc27b97d050c624664dd50f2c3c2e6ecffb8d227c5b70fc7ad7d13",
+        "wire": "b926f96c612d72d95df98864ac675d59ca01b8d7c7af3419e303e22528d8e957",
+        "bytes": 19735
+      },
+      "after": {
+        "title": "Paint",
+        "wasm": "99e449190c91c8879ab828a5535207c8f55ed2320fd47bcad3a92eb561536661",
+        "host": "a2b93f3e6bdc27b97d050c624664dd50f2c3c2e6ecffb8d227c5b70fc7ad7d13",
+        "wire": "b926f96c612d72d95df98864ac675d59ca01b8d7c7af3419e303e22528d8e957",
+        "bytes": 19735
+      }
+    },
+    {
+      "id": "local.viewer/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Image Viewer",
+        "wasm": "92582d42817cd46621a970da32146944711e7dc8d00becb4ade3d7e0a863164f",
+        "host": "fd7d9847b8c481ed6f08f0e12f0f934e0d6566e48f2d975dd60dd8ed3f223eb5",
+        "wire": "ee1f2e7d4fb36faa7ea30851811e586edf40d5a12a3dea7d13ad091d78921453",
+        "bytes": 7533
+      },
+      "after": {
+        "title": "Image Viewer",
+        "wasm": "92582d42817cd46621a970da32146944711e7dc8d00becb4ade3d7e0a863164f",
+        "host": "fd7d9847b8c481ed6f08f0e12f0f934e0d6566e48f2d975dd60dd8ed3f223eb5",
+        "wire": "ee1f2e7d4fb36faa7ea30851811e586edf40d5a12a3dea7d13ad091d78921453",
+        "bytes": 7533
+      }
+    },
+    {
+      "id": "local.terminal/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Terminal",
+        "wasm": "4e588e1a3b58e6a30972fb4e89e4a1777377620bd6d70ba4c9b8bc1545a615b1",
+        "host": "1d76eb47c5ba8caf7987720dab90b6db9adaaefc42b2f6b13e4f7d58531ae232",
+        "wire": "d6bc45bfcfa4e7aa6ac4af8fabb67ed8d5635ccd8aa7c010bd978b7a215dcc0c",
+        "bytes": 14882
+      },
+      "after": {
+        "title": "Terminal",
+        "wasm": "4e588e1a3b58e6a30972fb4e89e4a1777377620bd6d70ba4c9b8bc1545a615b1",
+        "host": "1d76eb47c5ba8caf7987720dab90b6db9adaaefc42b2f6b13e4f7d58531ae232",
+        "wire": "d6bc45bfcfa4e7aa6ac4af8fabb67ed8d5635ccd8aa7c010bd978b7a215dcc0c",
+        "bytes": 14882
+      }
+    },
+    {
+      "id": "local.settings/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Settings",
+        "wasm": "4a512058b79f72139756ed8000c05fd1cce4ae83d1172f20bb8585e1ec54fc7d",
+        "host": "2a5f9527f61a893e318964cdd9aef3b943040efce62183ab971622f2afcf6ab0",
+        "wire": "9a5ceebf9aca5c5cdc3081a27672745eb6fe18a05d1879a7208e552b2f259a3b",
+        "bytes": 5685
+      },
+      "after": {
+        "title": "Settings",
+        "wasm": "4a512058b79f72139756ed8000c05fd1cce4ae83d1172f20bb8585e1ec54fc7d",
+        "host": "2a5f9527f61a893e318964cdd9aef3b943040efce62183ab971622f2afcf6ab0",
+        "wire": "9a5ceebf9aca5c5cdc3081a27672745eb6fe18a05d1879a7208e552b2f259a3b",
+        "bytes": 5685
+      }
+    },
+    {
+      "id": "local.files/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Files",
+        "wasm": "acdb1a15439f9210521661f724d0a614c4b902aa25e1cad35bfb757eb73eb5c6",
+        "host": "e05b3aab99f4bfa15b79511a6e90e06bcd1ccc842ad3eb8e5f584db4fa294aaa",
+        "wire": "f572d27b167ed5987b31189df4570a6bd90939cd144572bc0c48523164b00505",
+        "bytes": 17652
+      },
+      "after": {
+        "title": "Files",
+        "wasm": "acdb1a15439f9210521661f724d0a614c4b902aa25e1cad35bfb757eb73eb5c6",
+        "host": "e05b3aab99f4bfa15b79511a6e90e06bcd1ccc842ad3eb8e5f584db4fa294aaa",
+        "wire": "f572d27b167ed5987b31189df4570a6bd90939cd144572bc0c48523164b00505",
+        "bytes": 17652
+      }
+    },
+    {
+      "id": "local.markdown/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Markdown",
+        "wasm": "e3067ec7a17c20521930fefac2e47c459bd055ab095152767911332f3fb102ae",
+        "host": "b9870c8c4cf61a1005ff08d501862dd8b9ed6864d24d24ec4f05a522b1a4622f",
+        "wire": "cbbd2675400b2b19ddf3b8b96a8c5850a8e8d7631db59f2fddb42bc4da3895b6",
+        "bytes": 20166
+      },
+      "after": {
+        "title": "Markdown",
+        "wasm": "e3067ec7a17c20521930fefac2e47c459bd055ab095152767911332f3fb102ae",
+        "host": "b9870c8c4cf61a1005ff08d501862dd8b9ed6864d24d24ec4f05a522b1a4622f",
+        "wire": "cbbd2675400b2b19ddf3b8b96a8c5850a8e8d7631db59f2fddb42bc4da3895b6",
+        "bytes": 20166
+      }
+    },
+    {
+      "id": "local.code/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Code Editor",
+        "wasm": "e3067ec7a17c20521930fefac2e47c459bd055ab095152767911332f3fb102ae",
+        "host": "8d01763ec1a299fffa7946e6b4554475708eee5fffed8ad00c535fb0b055ca9d",
+        "wire": "7543046fcf738f65792d7e216a5085983b4d32a990cd9e0afde75b0922b716ea",
+        "bytes": 20166
+      },
+      "after": {
+        "title": "Code Editor",
+        "wasm": "e3067ec7a17c20521930fefac2e47c459bd055ab095152767911332f3fb102ae",
+        "host": "8d01763ec1a299fffa7946e6b4554475708eee5fffed8ad00c535fb0b055ca9d",
+        "wire": "7543046fcf738f65792d7e216a5085983b4d32a990cd9e0afde75b0922b716ea",
+        "bytes": 20166
+      }
+    },
+    {
+      "id": "local.music/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Music Player",
+        "wasm": "d96ff900402f8ebcb35f6685df2dc58aff34fd04b45c261c1bd211a5cf841a54",
+        "host": "049ca99aacf7a907e59b1d9c5b796877bf5c923ea03e0f14904cea6b8884b5f8",
+        "wire": "f0471cf1b6aff0269c760b3a8e9920befd0b5f8bc91c5774a8136e5338cbd5e4",
+        "bytes": 7615
+      },
+      "after": {
+        "title": "Music Player",
+        "wasm": "d96ff900402f8ebcb35f6685df2dc58aff34fd04b45c261c1bd211a5cf841a54",
+        "host": "049ca99aacf7a907e59b1d9c5b796877bf5c923ea03e0f14904cea6b8884b5f8",
+        "wire": "f0471cf1b6aff0269c760b3a8e9920befd0b5f8bc91c5774a8136e5338cbd5e4",
+        "bytes": 7615
+      }
+    },
+    {
+      "id": "local.browser/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Browser",
+        "wasm": "ee378201b682d55bad79d3ffa0e47e39a7ebc02df191910b44ed64c92f0f1175",
+        "host": "581f9f89256f019306888f61d89129620f4ffac3c642752a968f2118aba42705",
+        "wire": "ced71b8594d5e1be5c6715a79edfd41e48f084b87b6804d4fe9ffddedbe5b18a",
+        "bytes": 11256
+      },
+      "after": {
+        "title": "Browser",
+        "wasm": "ee378201b682d55bad79d3ffa0e47e39a7ebc02df191910b44ed64c92f0f1175",
+        "host": "581f9f89256f019306888f61d89129620f4ffac3c642752a968f2118aba42705",
+        "wire": "ced71b8594d5e1be5c6715a79edfd41e48f084b87b6804d4fe9ffddedbe5b18a",
+        "bytes": 11256
+      }
+    },
+    {
+      "id": "local.writer/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Score Notes",
+        "wasm": "a0acdb6c30625ba5916d842f66540b9303b3a017aec71dafcaaf19b9dc62d2d0",
+        "host": "76aa5fc9a95071e6ea5e5d4ac83a3e4af31f6ef0f07778410494586ee25dfe0d",
+        "wire": "8af58e724abb1b61a1e2aff2bdc2d69168ea413877642ef9b5b5d9dd06efac22",
+        "bytes": 14297
+      },
+      "after": {
+        "title": "Score Notes",
+        "wasm": "a0acdb6c30625ba5916d842f66540b9303b3a017aec71dafcaaf19b9dc62d2d0",
+        "host": "76aa5fc9a95071e6ea5e5d4ac83a3e4af31f6ef0f07778410494586ee25dfe0d",
+        "wire": "8af58e724abb1b61a1e2aff2bdc2d69168ea413877642ef9b5b5d9dd06efac22",
+        "bytes": 14297
+      }
+    },
+    {
+      "id": "local.pictures/@pictures/service",
+      "changed": [],
+      "before": {
+        "title": "Picture Summary",
+        "wasm": "0a3235fc3d80db9e291c588d5603199e959edefd33d4d8ee836d5b18228daa7d",
+        "host": "74ed1460b26c3c8e3398c0e1eaeac4fe2bee3e86c5d6ec462dcfb4a69653dd0f",
+        "wire": "b51d6174b785e43b24e9318a149c4b4a8aa342552929baeffccd442b1386e419",
+        "bytes": 3694
+      },
+      "after": {
+        "title": "Picture Summary",
+        "wasm": "0a3235fc3d80db9e291c588d5603199e959edefd33d4d8ee836d5b18228daa7d",
+        "host": "74ed1460b26c3c8e3398c0e1eaeac4fe2bee3e86c5d6ec462dcfb4a69653dd0f",
+        "wire": "b51d6174b785e43b24e9318a149c4b4a8aa342552929baeffccd442b1386e419",
+        "bytes": 3694
+      }
+    },
+    {
+      "id": "local.text-lens/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Text Lens",
+        "wasm": "d23e4aeb33ead2d16f43bebbd9938630a2f1c94ad7e41c0d8beac49962b498b5",
+        "host": "e8fcfc0560e5150bedc70e4103b33e9ed337c18b5758153b3bf2d65bc38236c1",
+        "wire": "10f7d17feb93eb714431e425fc773156f436c95cf346b404e00fdd61d6a6a7b3",
+        "bytes": 18391
+      },
+      "after": {
+        "title": "Text Lens",
+        "wasm": "d23e4aeb33ead2d16f43bebbd9938630a2f1c94ad7e41c0d8beac49962b498b5",
+        "host": "e8fcfc0560e5150bedc70e4103b33e9ed337c18b5758153b3bf2d65bc38236c1",
+        "wire": "10f7d17feb93eb714431e425fc773156f436c95cf346b404e00fdd61d6a6a7b3",
+        "bytes": 18391
+      }
+    },
+    {
+      "id": "local.counter/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Counter",
+        "wasm": "5f5fd69f04d6c4cced59677675f9105814631944f8e385d113f3f8756812f2cc",
+        "host": "2f7e6ca99d92f2720e40633edc3eb642158b39276db3c5a72202e486057e9005",
+        "wire": "26974284542b04dc12cc51fc0a509ccfb8489ecbbed434188010a1bdde24f181",
+        "bytes": 2405
+      },
+      "after": {
+        "title": "Counter",
+        "wasm": "5f5fd69f04d6c4cced59677675f9105814631944f8e385d113f3f8756812f2cc",
+        "host": "2f7e6ca99d92f2720e40633edc3eb642158b39276db3c5a72202e486057e9005",
+        "wire": "26974284542b04dc12cc51fc0a509ccfb8489ecbbed434188010a1bdde24f181",
+        "bytes": 2405
+      }
+    },
+    {
+      "id": "local.inventory/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Inventory",
+        "wasm": "5a476694faefd12e86e80d9d2e735b3bfef223737b2ba827c6ec5064bbbc70b9",
+        "host": "044fe0d8dfe0c3a5252702c8ddc426312eabb6a79be2ae255bf2d4e0d805fd70",
+        "wire": "d3ec2edf1d2195f7f7298f5e3cadf7c7d7c7ca76ca8268151e8a6d9392854c7c",
+        "bytes": 11491
+      },
+      "after": {
+        "title": "Inventory",
+        "wasm": "5a476694faefd12e86e80d9d2e735b3bfef223737b2ba827c6ec5064bbbc70b9",
+        "host": "044fe0d8dfe0c3a5252702c8ddc426312eabb6a79be2ae255bf2d4e0d805fd70",
+        "wire": "d3ec2edf1d2195f7f7298f5e3cadf7c7d7c7ca76ca8268151e8a6d9392854c7c",
+        "bytes": 11491
+      }
+    },
+    {
+      "id": "local.studio/@main/react",
+      "changed": [],
+      "before": {
+        "title": "Synth Studio",
+        "wasm": "4a4fb8d6fa49d41ca561aac470be4422b818677c3a6bc7c7e8c9a40c2508c398",
+        "host": "6dda637491ee4cf4258b0e6a8a1055ac24e218882afe2decdd91e322a208a2d5",
+        "wire": "28a502b9e59a9380b63ffba3fd5c7ef6fdf41f5e8a79d652419c7ba88e0a0a77",
+        "bytes": 9333
+      },
+      "after": {
+        "title": "Synth Studio",
+        "wasm": "4a4fb8d6fa49d41ca561aac470be4422b818677c3a6bc7c7e8c9a40c2508c398",
+        "host": "6dda637491ee4cf4258b0e6a8a1055ac24e218882afe2decdd91e322a208a2d5",
+        "wire": "28a502b9e59a9380b63ffba3fd5c7ef6fdf41f5e8a79d652419c7ba88e0a0a77",
+        "bytes": 9333
+      }
+    }
+  ]
+}

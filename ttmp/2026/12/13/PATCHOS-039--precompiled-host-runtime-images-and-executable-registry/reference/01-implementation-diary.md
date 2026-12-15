@@ -306,3 +306,59 @@ Inspect `sources/f-mount.json` and `sources/yolo-mount.json` with the paired scr
 ### Technical details
 
 The release HTML is 3,723,019 bytes on both servers. The f bundle permits same-origin requests while the static yolo bundle embeds the standalone connection policy. Grants and model budgets were unchanged.
+
+## Step 6: Follow upstream main after the shared dispatcher merged
+
+GitHub merged compiler-toolkit PR #121 as `35cf41b1`. Upstream main now contains the original dispatcher commit. The requested rebase could fast-forward the feature checkout by 183 commits. I migrated PatchOS to the new operation collection and standard optimization plan, then compared the actual packaged code against the previous release.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, rebase compiler-toolkit, tell me what changed"
+
+**Assistant interpretation:** Update the CTK submodule to current GitHub main, keep the open PatchOS branch buildable and identify consequential changes.
+
+**Inferred user intent:** Distinguish newly available compiler facilities from changes in the code executed by the workstation.
+
+**Commit (code):** `a4547da` — chore(patchos): follow CTK main through 125 and adopt operation views and the standard Mid plan.
+
+### What I did
+
+- Fetched GitHub main directly since the submodule's configured origin is a second local checkout. `git -C compiler-toolkit rev-list --left-right --count HEAD...FETCH_HEAD` returned 0 and 183. Ran `git -C compiler-toolkit rebase FETCH_HEAD` and checked that `127d515` is an ancestor of `6c90fb06`.
+- Read the new `packages/toolkit/docs/api-design.md` and the Mid and Workbench examples. Migrated `ctk-js-wasm/session.ts`, `workstation/trace.ts` and `ctk-js-wasm/compile.ts` without introducing adapters.
+- Recorded an image comparison using the static Slop yolo release at snapshot 5 as the baseline.
+
+### Why
+
+Both the app linker and instrumentation code need the updated operation view. The standard Mid plan is also the new JS compiler default. It preserves the existing choice to optimize before Wasm emission.
+
+### What worked
+
+`pnpm typecheck && pnpm check:workstation && pnpm workstation` passed in workbench. All 20 image pairs have equal Wasm, host and wire digests. The public baseline's SHA-256 agrees with the prior release record.
+
+### What didn't work
+
+The first `pnpm typecheck` reported `TS2339: Property 'opNamed' does not exist` at session.ts lines 43 and 106 and `Property 'has' does not exist on type '() => Collection<string, Op>'` at trace.ts line 20. After replacing the operation accessors the dedicated Wasm typecheck exposed `ctk-js-wasm/compile.ts(10,3): error TS2305: Module '"@go-go-golems/ctk-mid"' has no exported member 'optimizeMid'.` I replaced that import and call with `mid.standard.run(program.ir)`.
+
+### What I learned
+
+Probing `Ign.ops()` found the built-in to_boolean evaluator, returned true for 1 and found no patch_hit before instrumentation. Running the standard Mid plan on an empty module succeeded. Its step IDs distinguish cleanup, initial value numbering and loop motion.
+
+### What was tricky to build
+
+A compiler identity change invalidates stored keys even when all program bytes agree. I joined the two catalogs by package ID and program name, then unpacked the blobs and checked their contents against each catalog's own hashes.
+
+### What warrants a second pair of eyes
+
+Future measurements should separate cold installed rebuilds from repeat launches. The workstation still uses the standard plan rather than exposing the new CTK Lab editing UI.
+
+### What should be done in the future
+
+Consider the new pass handles and checkpoint replay in a separate Inspector experiment. The existing Slop deployments remain at the release recorded in Step 5.
+
+### Code review instructions
+
+From workbench run `slop --server yolo files cat patchos-app patchos.html --at 5 | node ../ttmp/2026/12/13/PATCHOS-039--precompiled-host-runtime-images-and-executable-registry/scripts/05-compare-images.cjs` after the build. See `sources/05-compare-images.json`. The script reports changed fields without requiring byte-identical code for future compiler revisions.
+
+### Technical details
+
+The static distribution grew from 3,723,019 to 3,745,652 bytes. All 20 app binaries were unchanged in this comparison. Upstream now includes ordered stage and operation views, stable occurrence IDs, editable optimization plans, a browser lab for Typed and five other language projects, and additional experimental compilers.
