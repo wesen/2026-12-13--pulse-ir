@@ -1,3 +1,4 @@
+import { registerSynth } from './programs'
 import { broker, stream } from './runtime'
 import { Player } from '../audio'
 import { filter } from '../os/score'
@@ -91,6 +92,7 @@ type Voice = {
   active?: Player
   pending?: Player
   stats?: any
+  receivedMs?: number
   tone: number
   artifact?: any
   error?: string
@@ -174,7 +176,10 @@ async function play(x, c, file?: File) {
     initial: [],
     values: { tone: v.tone },
     stats: (data) => {
-      if (v.active === player) v.stats = data
+      if (v.active === player) {
+        v.stats = data
+        v.receivedMs = performance.now()
+      }
     },
   })
   v.pending = player
@@ -189,6 +194,8 @@ async function play(x, c, file?: File) {
     })
     check(live(), 'Superseded')
     v.active?.stop()
+    v.stats = undefined
+    v.receivedMs = undefined
     v.active = player
     v.pending = undefined
     v.error = ''
@@ -215,12 +222,45 @@ const controls = {
     return {}
   },
 }
-service('synth', {
-  ...controls,
-  scope: scopeStream('synth'),
-  play: (x, c) => play(x, c),
-})
-expose('synth')
+registerSynth(
+  {
+    ...controls,
+    scope: scopeStream('synth'),
+    play: (x, c) => play(x, c),
+  },
+  renderScore,
+  async ({ build, input }, c, emit) => {
+    const result = await play(
+      {
+        score: build.ir,
+        params: input.params,
+        bpm: input.bpm,
+        tone: input.tone,
+      },
+      c,
+    )
+    const v = get(c),
+      player = v.active!
+    const timer = setInterval(
+      () =>
+        player.node?.port.postMessage({ type: 'stats', id: player.revision }),
+      1000 / policy.telemetry,
+    )
+    emit({ at: Date.now(), ...result })
+    return {
+      stop() {
+        clearInterval(timer)
+        if (v.active === player) stop(v)
+      },
+      stats: () => ({
+        playing: v.active === player,
+        wasmBytes: result.bytes,
+        blocks: v.active === player ? (v.stats?.blocks ?? 0) : 0,
+        error: v.error,
+      }),
+    }
+  },
+)
 service('player', {
   ...controls,
   scope: scopeStream('player'),
@@ -237,6 +277,8 @@ export const instruments = () =>
     owner,
     live: !!v.active,
     stats: v.stats,
+    revision: v.active?.revision,
+    receivedMs: v.receivedMs,
     bytes: v.artifact?.bytes.length,
     error: v.error,
   }))

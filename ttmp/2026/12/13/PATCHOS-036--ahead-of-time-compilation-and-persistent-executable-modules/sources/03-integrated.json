@@ -1,0 +1,74 @@
+{
+  "chrome": "138.0.7204.168",
+  "bytes": 3551968,
+  "runs": [
+    {
+      "mode": "embedded",
+      "bootMs": 626,
+      "launchMs": 88.69999998807907,
+      "firstUpdateMs": 61.69999998807907,
+      "startWorkers": 0,
+      "launchWorkers": 0,
+      "counts": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "mode": "installed",
+      "bootMs": 578,
+      "launchMs": 259.10000002384186,
+      "firstUpdateMs": 22.899999976158142,
+      "startWorkers": 1,
+      "launchWorkers": 1,
+      "counts": [
+        "2",
+        "0"
+      ]
+    },
+    {
+      "mode": "reload",
+      "bootMs": 562.3999999761581,
+      "launchMs": 86.30000001192093,
+      "firstUpdateMs": 46,
+      "startWorkers": 1,
+      "launchWorkers": 0,
+      "counts": [
+        "2"
+      ]
+    },
+    {
+      "mode": "stale",
+      "bootMs": 578.2000000178814,
+      "launchMs": 240.69999998807907,
+      "firstUpdateMs": 25,
+      "startWorkers": 1,
+      "launchWorkers": 1,
+      "counts": [
+        "2"
+      ]
+    },
+    {
+      "mode": "edited",
+      "bootMs": 602.7000000178814,
+      "launchMs": 230,
+      "firstUpdateMs": 23.900000005960464,
+      "startWorkers": 1,
+      "launchWorkers": 1,
+      "counts": [
+        "3"
+      ]
+    },
+    {
+      "mode": "storage-off",
+      "bootMs": 552.3999999761581,
+      "launchMs": 256.80000001192093,
+      "firstUpdateMs": 36.099999994039536,
+      "startWorkers": 1,
+      "launchWorkers": 1,
+      "counts": [
+        "3"
+      ]
+    }
+  ]
+}

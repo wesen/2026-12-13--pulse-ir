@@ -1,0 +1,24 @@
+Counter Profile
+Entries · operations · inclusive ms
+Counter
+1 · 99 · 0.20 ms
+onClick#2
+1 · 8 · 0.60 ms
+f0
+1 · 5 · 0.10 ms
+Recorded activity · oldest first
+200.4
+enter
+onClick#2
+200.7
+setState
+onClick#2
+200.8
+enter
+f0
+201.0
+enter
+Counter
+201.1
+useState
+Counter

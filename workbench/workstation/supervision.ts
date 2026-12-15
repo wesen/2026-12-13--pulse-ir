@@ -1,20 +1,43 @@
 import { service, stream, expose, broker } from './runtime'
 import { backgroundRows, taskFor } from './background'
+import { registerTraces } from './trace-service'
 import { registerDebug, debugView } from './debug'
 import { capture } from './capture'
 import { source } from '../os/host'
+import { visibleEvent, trackTraffic, sampler } from './performance'
+import { watchExecution } from '../ctk-js-wasm/session'
 import { instruments, releaseAudio } from './instrument'
 
 export function supervision({ windows, active, bundles, release, launch }) {
-  registerDebug(
-    (owner) =>
-      taskFor(owner) ??
-      [...active.values()].find((w) => w.api.owner.id === owner),
+  const find = (owner) =>
+    taskFor(owner) ?? [...active.values()].find((w) => w.api.owner.id === owner)
+  registerDebug(find)
+  registerTraces((owner, id) =>
+    id === undefined ? find(owner) : active.get(id),
   )
   let sources: Promise<any> | undefined
+  const traffic = trackTraffic(broker)
+  const events = () => broker.events.filter(visibleEvent)
   service('telemetry', {
+    mounted: ({ request }) => capture.mounted(request),
     sources: () => (sources ??= source('sources').then(JSON.parse)),
+    // The coding tool needs request ancestry, never captures or message details.
+    requests: ({ owner }) =>
+      events()
+        .filter((row) => row.owner === owner)
+        .map((row) => ({
+          seq: row.seq,
+          owner: row.owner,
+          request: row.request,
+          parentRequest: row.parentRequest,
+          root: row.root,
+          from: row.from,
+          to: row.to,
+          method: row.method,
+          phase: row.phase,
+        })),
     watch: stream('telemetry', 'watch', (observer, notify) => {
+      const measure = sampler(traffic)
       let last, packages, programs
       const sample = () => {
         const current = [...bundles.values()]
@@ -27,19 +50,23 @@ export function supervision({ windows, active, bundles, release, launch }) {
           packages = structuredClone(current)
           programs = packages.flatMap((b) => b.programs)
         }
+        const background = backgroundRows()
+        const audio = instruments()
         notify({
           ...structuredClone({
             enabled: capture.enabled,
             debug: debugView(observer.id),
             windows: windows(),
-            background: backgroundRows(),
-            messages: capture.items(),
-            events: broker.events.filter(
-              (row) =>
-                row.to !== 'telemetry' &&
-                !(row.to === 'ui' && row.method === 'inspect'),
+            background,
+            performance: measure(
+              active.values(),
+              background.map((b) => taskFor(b.owner)),
+              audio,
+              broker.owners,
             ),
-            instruments: instruments(),
+            messages: capture.items(),
+            events: events(),
+            instruments: audio,
             grants: broker.grants.map((g) => ({
               owner: g.owner.id,
               from: g.from,
@@ -54,8 +81,12 @@ export function supervision({ windows, active, bundles, release, launch }) {
         })
       }
       sample()
+      const endTiming = watchExecution()
       const timer = setInterval(sample, 500) // Inspector's existing refresh cadence
-      return () => clearInterval(timer)
+      return () => {
+        clearInterval(timer)
+        endTiming()
+      }
     }),
     clear: () => {
       capture.clear()

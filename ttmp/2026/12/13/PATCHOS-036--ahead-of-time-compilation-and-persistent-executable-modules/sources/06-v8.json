@@ -1,0 +1,916 @@
+{
+  "compilerId": "1ee563f2518d77c6407facead6c179660ea40761da8ea099e289b867cb7d00dc",
+  "chrome": "138.0.7204.168",
+  "v8": "13.8.258.29",
+  "summary": [
+    {
+      "title": "Counter",
+      "JavaScriptfirst": 3.3,
+      "JavaScriptreopen": 4,
+      "JavaScriptActionUs": 41.99,
+      "WebAssemblyfirst": 21.3,
+      "WebAssemblyreopen": 9.8,
+      "WebAssemblyActionUs": 103.91
+    },
+    {
+      "title": "Files",
+      "JavaScriptfirst": 17.5,
+      "JavaScriptreopen": 13.5,
+      "JavaScriptActionUs": 182.03,
+      "WebAssemblyfirst": 136.7,
+      "WebAssemblyreopen": 80.3,
+      "WebAssemblyActionUs": 862.5
+    },
+    {
+      "title": "Service Lab",
+      "JavaScriptfirst": 22.5,
+      "JavaScriptreopen": 17.8,
+      "JavaScriptActionUs": 1881.25,
+      "WebAssemblyfirst": 327.3,
+      "WebAssemblyreopen": 175.4,
+      "WebAssemblyActionUs": 6475
+    },
+    {
+      "title": "Coding Agent",
+      "JavaScriptfirst": 43.7,
+      "JavaScriptreopen": 34.9,
+      "JavaScriptActionUs": 365.63,
+      "WebAssemblyfirst": 526.4,
+      "WebAssemblyreopen": 332.7,
+      "WebAssemblyActionUs": 2650
+    },
+    {
+      "title": "System Inspector",
+      "JavaScriptfirst": 173.6,
+      "JavaScriptreopen": 227.3,
+      "JavaScriptActionUs": 618.75,
+      "WebAssemblyfirst": 632.6,
+      "WebAssemblyreopen": 594.1,
+      "WebAssemblyActionUs": 2200
+    }
+  ],
+  "samples": [
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 22.19999998807907,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Files",
+      "ms": 20.200000017881393,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 31.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 94.40000000596046,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 243.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 5.700000017881393,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 22.200000017881393,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 34.900000005960464,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 57.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 305.2000000178814,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 35.400000005960464,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Files",
+      "ms": 166.90000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 327.30000001192093,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 621.3000000119209,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 739.2999999821186,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 11.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 80.89999997615814,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 175.40000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 332.69999998807907,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 0,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 632.0999999940395,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Files",
+      "ms": 136.69999998807907,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 360.10000002384186,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 393.90000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 582.3000000119209,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 21.30000001192093,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 92.7999999821186,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 163.30000001192093,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 381.40000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 530.1000000238419,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 9.799999982118607,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Files",
+      "ms": 15.599999994039536,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 20.099999994039536,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 43.69999998807907,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 238.59999999403954,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 3.2999999821186066,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 13.099999994039536,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 13.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 34.900000005960464,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 190.2000000178814,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 1,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 3.9000000059604645,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 22.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 31,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 164.09999999403954,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 4.0999999940395355,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Files",
+      "ms": 17.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 29.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 38.79999998211861,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 178.2999999821186,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 2.0999999940395355,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 13.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 367.59999999403954,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 526.4000000059605,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 632.5999999940395,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 26.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "first",
+      "title": "Files",
+      "ms": 143.19999998807907,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 224.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 338.59999999403954,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 594.0999999940395,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 11.099999994039536,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 2,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 80.30000001192093,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 675.8000000119209,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 604.4000000059605,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 9.699999988079071,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Files",
+      "ms": 71,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 173.7000000178814,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 330.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 493.09999999403954,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 9.099999994039536,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 62.599999994039536,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 195.7999999821186,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 27.900000005960464,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 148.39999997615814,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 2.800000011920929,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Files",
+      "ms": 39.599999994039536,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 24.099999994039536,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 31.900000005960464,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 300,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 4,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 19.5,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 3,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 17.80000001192093,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 173.59999999403954,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 3.0999999940395355,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Files",
+      "ms": 12,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 14.300000011920929,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 50.79999998211861,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 227.30000001192093,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 4.4000000059604645,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 9.799999982118607,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 12.699999988079071,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 27.69999998807907,
+      "engine": "JavaScript"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "System Inspector",
+      "ms": 663,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Counter",
+      "ms": 15.799999982118607,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Files",
+      "ms": 113.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Service Lab",
+      "ms": 189.69999998807907,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "first",
+      "title": "Coding Agent",
+      "ms": 300.80000001192093,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "System Inspector",
+      "ms": 674.4000000059605,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Counter",
+      "ms": 9.5,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Files",
+      "ms": 71.90000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Service Lab",
+      "ms": 145.40000000596046,
+      "engine": "WebAssembly"
+    },
+    {
+      "round": 4,
+      "phase": "reopen",
+      "title": "Coding Agent",
+      "ms": 299.5,
+      "engine": "WebAssembly"
+    }
+  ],
+  "actions": [
+    {
+      "title": "Counter",
+      "engine": "JavaScript",
+      "first": 1,
+      "second": 2,
+      "n": 512,
+      "ms": [
+        20.400000005960464,
+        24.69999998807907,
+        21.5,
+        22.799999982118607,
+        17.400000005960464
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 41.9921875
+    },
+    {
+      "title": "Files",
+      "engine": "JavaScript",
+      "first": 0,
+      "second": 4,
+      "n": 128,
+      "ms": [
+        23.30000001192093,
+        28.19999998807907,
+        46.400000005960464,
+        22.69999998807907,
+        18.200000017881393
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 182.03125009313226
+    },
+    {
+      "title": "Service Lab",
+      "engine": "JavaScript",
+      "first": 0,
+      "second": 27,
+      "n": 16,
+      "ms": [
+        33.099999994039536,
+        31.80000001192093,
+        27.099999994039536,
+        27.400000005960464,
+        30.099999994039536
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 1881.249999627471
+    },
+    {
+      "title": "Coding Agent",
+      "engine": "JavaScript",
+      "first": "Threads",
+      "second": "Chat",
+      "n": 64,
+      "ms": [
+        29.69999998807907,
+        24.30000001192093,
+        23.400000005960464,
+        17.799999982118607,
+        16.599999994039536
+      ],
+      "tick": 0.10000002384185791,
+      "usPerAction": 365.62500009313226
+    },
+    {
+      "title": "System Inspector",
+      "engine": "JavaScript",
+      "first": "processes",
+      "second": "requests",
+      "n": 32,
+      "ms": [
+        19.80000001192093,
+        20.400000005960464,
+        21.899999976158142,
+        18.900000005960464,
+        18.700000017881393
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 618.750000372529
+    },
+    {
+      "title": "Counter",
+      "engine": "WebAssembly",
+      "first": 1,
+      "second": 2,
+      "n": 128,
+      "ms": [
+        14.300000011920929,
+        16.5,
+        11.300000011920929,
+        13.299999982118607,
+        11.900000005960464
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 103.90624986030161
+    },
+    {
+      "title": "Files",
+      "engine": "WebAssembly",
+      "first": 0,
+      "second": 4,
+      "n": 16,
+      "ms": [
+        22.399999976158142,
+        16.400000005960464,
+        12.700000017881393,
+        13.799999982118607,
+        12.100000023841858
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 862.4999988824129
+    },
+    {
+      "title": "Service Lab",
+      "engine": "WebAssembly",
+      "first": 0,
+      "second": 27,
+      "n": 4,
+      "ms": [
+        28.5,
+        25.900000005960464,
+        23.399999976158142,
+        25.600000023841858,
+        29.69999998807907
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 6475.000001490116
+    },
+    {
+      "title": "Coding Agent",
+      "engine": "WebAssembly",
+      "first": "Threads",
+      "second": "Chat",
+      "n": 4,
+      "ms": [
+        18.80000001192093,
+        13.400000005960464,
+        10.599999994039536,
+        8.5,
+        9.800000011920929
+      ],
+      "tick": 0.09999999403953552,
+      "usPerAction": 2649.999998509884
+    },
+    {
+      "title": "System Inspector",
+      "engine": "WebAssembly",
+      "first": "processes",
+      "second": "requests",
+      "n": 8,
+      "ms": [
+        37.69999998807907,
+        19.5,
+        17.599999994039536,
+        16.700000017881393,
+        16.099999994039536
+      ],
+      "tick": 0.10000002384185791,
+      "usPerAction": 2199.999999254942
+    }
+  ]
+}

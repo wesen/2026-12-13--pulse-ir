@@ -1,5 +1,19 @@
+import {
+  modulePlan,
+  initializeImages,
+  bindImages,
+  executableKey,
+  resolveMount,
+} from './wasm'
+import { artifact, identity, materialize } from '../ctk-js-wasm/artifact'
+import { linkHosted } from '../ctk-js-wasm/session'
+import { profileSession } from './profiling'
+import { translateBuild } from './trace'
+import { inspectFunction } from './trace'
+import { builtTrace, rememberBuild } from './trace-service'
 import { analyze } from './analysis'
 import { presentations } from './apps/listings'
+import { serviceClient } from './service-client'
 import { renderScore } from './instrument'
 import './files'
 import { PatchSDK } from './sdk'
@@ -20,6 +34,9 @@ import { registerNavigation } from './navigation'
 import { desktop } from './desktop'
 import './workflow'
 import { registerBuilder } from './projects'
+import { registerSlop } from './slop'
+import { registerAgent } from './agent'
+import { codingProfile } from './coding'
 import { registerWorkspace } from './archive'
 // Register the real service contracts, without mounting a DOM in this check.
 const unused = () => {
@@ -33,6 +50,8 @@ supervision({
   release: unused,
   launch: unused,
 })
+registerSlop()
+registerAgent({ code: codingProfile })
 registerBuilder(unused)
 registerWorkspace({
   theme: unused,
@@ -57,86 +76,265 @@ registerNavigation(
   () => {},
   () => {},
 )
-for (const [name, code] of Object.entries(examples)) {
-  let bundle
-  new Function('PatchSDK', 'publish', 'files', code)(
-    PatchSDK,
-    (b) => (bundle = b),
-    exampleFiles[name] ?? {},
-  )
-  const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
-  if (!component) continue
-  component.wire = compileComponent(
-    componentSource(component.wire),
-    bundle.manifest.debug === true,
-  )
-  const pkg = verify(JSON.parse(JSON.stringify(bundle)))
-  const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
-  if (name === 'Terminal') {
-    for (const [key, method] of [
-      ['registry', 'install'],
-      ['ui', 'mount'],
-    ]) {
-      const bad = structuredClone(pkg)
-      bad.manifest.requires.find((r) => r.name === key).rights.push(method)
-      let rejected = false
-      try {
-        verify(bad)
-      } catch (e) {
-        rejected = String(e).includes('Unknown service rights')
-      }
-      assert(rejected, 'Unexpected permission ' + key + '.' + method)
-    }
-  }
-  const api = connect(name, pkg.manifest.requires)
-  const session = startProgram({ executable, bundle: pkg, input: null, api })
-  const compiled = session.inspect()
-  assert(
-    compiled.calls.length === component.wire.functions.length,
-    'Missing translated function',
-  )
-  const bytecode = presentations(executable)
-  const ign = presentations(compiled.ign)
-  assert(
-    bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
-    'Missing JS listing',
-  )
-  assert(ign.length === compiled.calls.length, 'Missing ign listing')
-  for (const sections of [bytecode, ign]) {
-    const ids = new Set(sections.map((s) => s.fn))
-    for (const s of sections)
-      for (const line of s.lines)
-        if (line.closure)
-          assert(ids.has(line.closure), 'Missing target ' + line.closure)
-    if (name === 'Counter') {
-      const handler = sections.find((s) => s.fn === 'onClick#2')!
-      assert(
-        handler.lines.some((l) => l.binding === 'setCount'),
-        'Unnamed state setter',
-      )
-      const updater = handler.lines.find(
-        (l) => !l.constant && l.closure,
-      )?.closure
-      assert(
-        !!updater &&
-          sections.some(
-            (s) =>
-              s.fn === updater &&
-              s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+export async function checkExamples(compileHosted) {
+  initializeImages('fixture')
+  {
+    let wait!: () => Promise<void>,
+      ran = false
+    const session = linkHosted(
+      compileHosted(
+        translateBuild(
+          compileComponent(
+            'async function wait(){await Promise.resolve(1);afterClose()} publish(wait)',
           ),
-        'Wrong updater reference',
-      )
-    }
+        ),
+      ),
+      {
+        Promise,
+        publish(fn) {
+          wait = fn
+        },
+        afterClose() {
+          ran = true
+        },
+      },
+    )
+    session.runtime.main()
+    const pending = wait()
+    session.close()
+    await pending
+    assert(!ran, 'Closed session re-entered application code')
   }
-  console.log(
-    name,
-    compiled.calls.length,
-    'functions',
-    size(component.wire),
-    'wire bytes',
-  )
-  session.close()
-  api.close()
+  // Reuse a live closure across profile start and stop. The unselected arm
+  // and another instance of the same code must keep zero hits.
+  {
+    const wire = compileComponent(
+      'function choose(n){return n ? n + 1 : n - 1} publish(choose)',
+    )
+    const original = translateBuild(wire)
+    const image = compileHosted(original)
+    let inspections = 0
+    function launch() {
+      let handler
+      const wasm = linkHosted(image, {
+        publish(f) {
+          handler = f
+        },
+      })
+      const profile = profileSession(wasm, () => {
+        inspections++
+        return original
+      })
+      wasm.runtime.main()
+      return {
+        run: handler as unknown as (n: number) => number,
+        profile,
+      }
+    }
+    const a = launch(),
+      b = launch()
+    let released = false
+    a.profile.start(() => (released = true))
+    assert(b.run(0) === -1 && a.run(1) === 2, 'Conditional result changed')
+    assert(
+      inspections === 0,
+      'Execution or recording requested the compiler graph',
+    )
+    const trace = inspectFunction(wire, a.profile.original, { fn: 'choose' })
+    const sites = a.profile.read('choose').sites!
+    const hit = (operation: string) =>
+      sites[
+        trace.sites.find((s) =>
+          trace.steps[0].snap.lines[s.line].text.includes(
+            ' = ' + operation + ' ',
+          ),
+        )!.index
+      ]
+    assert(
+      hit('add') === 1 && hit('sub') === 0 && !b.profile.read('choose').sites,
+      'Branch or session counters mixed',
+    )
+    a.profile.stop()
+    assert(
+      released &&
+        original === a.profile.original &&
+        a.run(0) === -1 &&
+        hit('sub') === 0,
+      'Failed to detach recorder',
+    )
+  }
+  for (const [name, code] of Object.entries(examples)) {
+    let bundle
+    new Function('PatchSDK', 'publish', 'files', code)(
+      PatchSDK,
+      (b) => (bundle = b),
+      exampleFiles[name] ?? {},
+    )
+    const component = bundle.programs.find((p) => p.dialect === 'ctk-js/1')
+    if (!component) continue
+    component.wire = compileComponent(
+      componentSource(component.wire),
+      bundle.manifest.debug === true,
+    )
+    const pkg = verify(JSON.parse(JSON.stringify(bundle)))
+    const executable = pkg.programs.find((p) => p.dialect === 'ctk-js/1')
+    if (name === 'Terminal') {
+      for (const [key, method] of [
+        ['registry', 'install'],
+        ['ui', 'mount'],
+      ]) {
+        const bad = structuredClone(pkg)
+        bad.manifest.requires.find((r) => r.name === key).rights.push(method)
+        let rejected = false
+        try {
+          verify(bad)
+        } catch (e) {
+          rejected = String(e).includes('Unknown service rights')
+        }
+        assert(rejected, 'Unexpected permission ' + key + '.' + method)
+      }
+    }
+    const api = connect(name, pkg.manifest.requires)
+    const image = compileHosted(translateBuild(executable.wire))
+    const id = identity('fixture', executable.wire, pkg.manifest.debug === true)
+    const record = artifact(id, image)
+    if (name === 'Counter') {
+      bindImages(pkg)
+      const key = executableKey(executable.wire)
+      const preview = structuredClone(pkg)
+      bindImages(preview, 'preview')
+      const copy = preview.programs.find((p) => p.name === executable.name)
+      assert(
+        executableKey(copy.wire) === key && key === id.key,
+        'Equal code has different keys',
+      )
+      const replacement = structuredClone(pkg)
+      const changed = replacement.programs.find(
+        (p) => p.name === executable.name,
+      )
+      changed.wire = compileComponent('publish(function Other(){return null})')
+      bindImages(replacement)
+      assert(
+        executableKey(changed.wire) !== key &&
+          executableKey(executable.wire) === key,
+        'Replacement lost window binding',
+      )
+      let denied = false
+      try {
+        await resolveMount(changed.wire, key, {} as any)
+      } catch (e) {
+        denied = String(e).includes('differs from bound window')
+      }
+      assert(denied, 'Accepted another window’s code')
+      let corrupt = false
+      try {
+        await materialize(id, { ...record, descriptor: '{}' })
+      } catch (e) {
+        corrupt = String(e).includes('does not match')
+      }
+      assert(corrupt, 'Accepted altered host metadata')
+    }
+    const ready = {
+      plan: modulePlan(executable.wire),
+      ...(await materialize(id, record)),
+      compileMs: 0,
+    }
+    const session = startProgram({
+      ready,
+      executable,
+      bundle: pkg,
+      input: null,
+      api,
+    })
+    if (name === 'Counter' || name === 'Terminal') {
+      const ctx = { owner: api.owner, request: api.owner.id } as any
+      const build = rememberBuild(ctx, pkg, false)
+      const data = structuredClone(
+        builtTrace(
+          { build, fn: name === 'Counter' ? 'onClick#2' : undefined },
+          ctx,
+        ),
+      )
+      assert(
+        data.pass.counts.added === data.sites.length && data.pass.recorded,
+        'Lost profile lineage',
+      )
+      assert(
+        data.sites.some((s) => s.offset !== undefined),
+        'Missing bytecode anchor',
+      )
+      let denied = false
+      try {
+        builtTrace({ build }, { ...ctx, owner: { ...api.owner } })
+      } catch {
+        denied = true
+      }
+      assert(denied, 'Trace belongs to another caller')
+      if (name === 'Counter') {
+        const updater = data.code.find((l) => l.closure)?.closure
+        const trace = inspectFunction(
+          executable.wire,
+          session.profile.original,
+          {
+            fn: updater,
+          },
+        )
+        assert(
+          trace.steps[0].snap.lines.some(
+            (l) => l.text.includes(' = add ') && l.lineage?.args.length === 2,
+          ),
+          'Missing add provenance',
+        )
+      }
+    }
+    const compiled = session.inspect()
+    assert(
+      compiled.calls.length === component.wire.functions.length,
+      'Missing translated function',
+    )
+    const bytecode = presentations(executable)
+    const ign = presentations(compiled.ign)
+    assert(
+      bytecode[0].lines.some((l) => l.text.includes('CreateClosure')),
+      'Missing JS listing',
+    )
+    assert(ign.length === compiled.calls.length, 'Missing ign listing')
+    for (const sections of [bytecode, ign]) {
+      const ids = new Set(sections.map((s) => s.fn))
+      for (const s of sections)
+        for (const line of s.lines)
+          if (line.closure)
+            assert(ids.has(line.closure), 'Missing target ' + line.closure)
+      if (name === 'Counter') {
+        const handler = sections.find((s) => s.fn === 'onClick#2')!
+        assert(
+          handler.lines.some((l) => l.binding === 'setCount'),
+          'Unnamed state setter',
+        )
+        const updater = handler.lines.find(
+          (l) => !l.constant && l.closure,
+        )?.closure
+        assert(
+          !!updater &&
+            sections.some(
+              (s) =>
+                s.fn === updater &&
+                s.lines.some((l) => /AddSmi| = add /.test(l.text)),
+            ),
+          'Wrong updater reference',
+        )
+      }
+    }
+    console.log(
+      name,
+      compiled.calls.length,
+      'functions',
+      size(component.wire),
+      'wire bytes',
+    )
+    session.close()
+    api.close()
+  }
 }
 for (const [name, code] of Object.entries(viewExamples)) {
   let bundle: any
@@ -245,6 +443,7 @@ pending.then(
     assert(!broker.outstanding, 'Leaked request')
     api.close()
     console.log('Packages, dependency boundary and revocation passed')
+    return checkServices()
   },
 )
 import { compileBrush } from './brush'
@@ -278,3 +477,61 @@ paintFrame(
   { samples: Array(128).fill(0) },
 )
 assert(segments === 127, 'Incomplete scope')
+
+async function checkServices() {
+  const grants = [
+    {
+      name: 'catalog',
+      source: 'builtin:catalog',
+      rights: ['describe', 'list'],
+    },
+    { name: 'synth', source: 'builtin:synth', rights: ['compile', 'simulate'] },
+  ]
+  const a = connect('score preview', grants)
+  const b = connect('separate preview', grants)
+  try {
+    const os = serviceClient(a.send)
+    const ui = (await os.service('ui')).describe()
+    assert(
+      !ui.granted.length && !ui.methods.some((m) => m.name === 'mount'),
+      'Catalog disclosed a private method or granted rights',
+    )
+    const synth = await os.service('synth')
+    assert(
+      synth.describe().granted.join(',') === 'compile,simulate',
+      'Catalog grant mismatch',
+    )
+    const build = await synth
+      .program('score')
+      .source('notes', [69])
+      .use((d) => d.param('gain', (x) => x.slider(0, 1, 0.1, 0.5)))
+      .doc((d) => ({ title: d.language }))
+      .compile()
+    assert(
+      build.ok && build.doc.title === 'notes',
+      'Metadata or score failed to compile',
+    )
+    build.ir().wire.code.length = 0
+    const input = { bpm: 120, tone: 0.2 }
+    const preview = await build.simulate(input)
+    assert(preview.plan.events[0].hz === 440, 'Leaked mutable IR')
+    const denied = await b
+      .send('synth', 'simulate', { build: build.id, input })
+      .then(
+        () => false,
+        () => true,
+      )
+    assert(denied, 'Reused another process build')
+    broker.revoke(a.grant('synth', 'simulate'))
+    assert(
+      !(await os.service('synth')).describe().granted.length,
+      'Catalog listed revoked rights',
+    )
+    console.log(
+      'Discovery, score preview, private receipts and grant refresh passed',
+    )
+  } finally {
+    a.close()
+    b.close()
+  }
+}

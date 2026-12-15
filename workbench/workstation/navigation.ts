@@ -61,7 +61,7 @@ export function registerNavigation(apps, open, download) {
 
   service('launcher', {
     async tool({ title, input }) {
-      if (title !== 'IR Studio' && title !== 'App Studio')
+      if (!['IR Studio', 'App Studio', 'System Inspector'].includes(title))
         throw Error('Unknown tool')
       await open(title, input)
       return { title }

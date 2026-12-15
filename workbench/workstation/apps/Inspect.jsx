@@ -1,9 +1,10 @@
+import Performance from './Performance.jsx'
 import Debug from './Debug.jsx'
 import { Live } from './Live.jsx'
 import { isProgram, changes, summarize } from 'patchos/ui'
 import { useState, useEffect, useRef } from 'react'
-import { Code, PackageData } from 'patchos/ui'
-function Processes({ snapshot, ctx, refresh }) {
+import { Code, PackageData, Explorer } from 'patchos/ui'
+function Processes({ snapshot, ctx, refresh, explore }) {
   const workers = snapshot.windows.filter((w) => w.realm === 'Worker').length
   const owners = [...new Set(snapshot.windows.map((w) => w.owner))]
   const [error, note] = useState('')
@@ -73,7 +74,7 @@ function Processes({ snapshot, ctx, refresh }) {
                   <br />
                   <small>service:{m.service.name}</small>
                 </td>
-                <td>CTK · background</td>
+                <td>{bg.engine} · service</td>
                 <td>
                   {bg
                     ? bg.pending + ' pending · ' + bg.calls + ' calls'
@@ -83,6 +84,9 @@ function Processes({ snapshot, ctx, refresh }) {
                 <td>
                   {bg ? (
                     <>
+                      <button onClick={() => explore({ owner: bg.owner })}>
+                        Explore ↗
+                      </button>
                       <button
                         onClick={() => control('restart', { owner: bg.owner })}
                       >
@@ -126,7 +130,7 @@ function Processes({ snapshot, ctx, refresh }) {
                       .join(', ')}
                   </small>
                 </td>
-                <td>{rows[0].realm}</td>
+                <td>{rows[0].engine || rows[0].realm}</td>
                 <td>
                   {voice?.live ? '● Playing · ' : ''}
                   {rows[0].subscriptions}{' '}
@@ -138,6 +142,18 @@ function Processes({ snapshot, ctx, refresh }) {
                     <small>SELF</small>
                   ) : (
                     <>
+                      {rows
+                        .filter((w) => w.renderer === 'ctk-js/1')
+                        .map((w) => (
+                          <button
+                            key={w.id}
+                            onClick={() =>
+                              explore({ owner: id, windowId: w.id })
+                            }
+                          >
+                            {rows.length > 1 ? w.title + ' ' : ''}Explore ↗
+                          </button>
+                        ))}
                       <button
                         aria-label={'Restart ' + rows[0].title}
                         onClick={() =>
@@ -296,9 +312,12 @@ function Programs({ ctx, snapshot, initial }) {
 function MountedProgram({ ctx, windowId, captured }) {
   const [result, set] = useState()
   useEffect(() => {
-    if (captured || !windowId) return
+    if (!captured && !windowId) return
     let live = true
-    ctx.call('ui', 'inspect', { id: windowId }).then(
+    const read = captured
+      ? ctx.call('telemetry', 'mounted', { request: captured })
+      : ctx.call('ui', 'inspect', { id: windowId })
+    read.then(
       ({ view, version }) => {
         if (live) set({ view, version })
       },
@@ -310,7 +329,7 @@ function MountedProgram({ ctx, windowId, captured }) {
       live = false
     }
   }, [windowId, captured, ctx])
-  const program = captured ?? result
+  const program = result
   if (!program?.view)
     return <p>{program?.error ?? 'Reading mounted program…'}</p>
   return (
@@ -325,7 +344,7 @@ function MountedProgram({ ctx, windowId, captured }) {
     />
   )
 }
-function Requests({ ctx, snapshot, go, request }) {
+function Requests({ ctx, snapshot, go, request, explore }) {
   const [id, choose] = useState(request),
     [tab, select] = useState('Input'),
     [search, find] = useState(''),
@@ -364,6 +383,12 @@ function Requests({ ctx, snapshot, go, request }) {
     (current?.to === 'ui' && current.method === 'mount'
       ? snapshot.windows.find((w) => w.mountRequest === current.request)
       : void 0)
+  const origin = [...snapshot.windows, ...snapshot.background].find(
+    (w) =>
+      w.owner === (mount?.owner ?? current?.owner) &&
+      (w.renderer === 'ctk-js/1' || w.endpoint) &&
+      w.owner !== ctx.owner,
+  )
   function jump(request) {
     find('')
     choose(request)
@@ -479,6 +504,19 @@ function Requests({ ctx, snapshot, go, request }) {
                   </small>
                 ))}
                 <i />
+                {origin && (
+                  <button
+                    onClick={() =>
+                      explore({
+                        owner: origin.owner,
+                        windowId: origin.id,
+                        request: current.request,
+                      })
+                    }
+                  >
+                    Explore ↗
+                  </button>
+                )}
                 {pkg && (
                   <button
                     onClick={() =>
@@ -496,7 +534,7 @@ function Requests({ ctx, snapshot, go, request }) {
                 <div className="bar mount-path">
                   <small>
                     Window #{mount.id} · PID {mount.owner} → {mount.app} →{' '}
-                    {mount.view?.name ?? mount.program}
+                    {mount.program}
                   </small>
                   <i />
                   <button
@@ -515,7 +553,7 @@ function Requests({ ctx, snapshot, go, request }) {
                   key={current.request}
                   ctx={ctx}
                   windowId={mount.id}
-                  captured={item?.mount}
+                  captured={item?.mount?.request}
                 />
               ) : !item ? (
                 <div className="paper">
@@ -601,7 +639,8 @@ function Requests({ ctx, snapshot, go, request }) {
   )
 }
 export default function Inspector({ os: ctx, input }) {
-  const [request, focus] = useState()
+  const [request, focus] = useState(input?.request)
+  const [selection, explore] = useState(null)
   const [session, save] = useState(null)
   function trace(id) {
     focus(id)
@@ -616,12 +655,25 @@ export default function Inspector({ os: ctx, input }) {
   const latest = useRef(null)
   const refresh = () => set(latest.current)
   useEffect(() => {
-    if (!paused)
+    if (!paused && !selection)
       return ctx.watch('telemetry', 'watch', (v) => {
         latest.current = v
         set(v)
       })
-  }, [paused])
+  }, [paused, selection])
+  if (selection)
+    return (
+      <Explorer
+        os={ctx}
+        owner={selection.owner}
+        initial={selection}
+        onClose={() => explore(null)}
+        onRequest={(id) => {
+          explore(null)
+          trace(id)
+        }}
+      />
+    )
   if (!snapshot) return <p>Connecting to telemetry…</p>
   const command = (method) =>
     ctx
@@ -640,6 +692,7 @@ export default function Inspector({ os: ctx, input }) {
         {[
           'Requests',
           'Processes',
+          'Performance',
           'Live UI',
           'Debug',
           'Programs',
@@ -681,16 +734,30 @@ export default function Inspector({ os: ctx, input }) {
       <div className="fill monitor">
         {tab === 'Debug' ? (
           <Debug
+            explore={explore}
             ctx={ctx}
             session={session}
             save={save}
             trace={trace}
             snapshot={snapshot}
           />
+        ) : tab === 'Performance' ? (
+          <Performance
+            snapshot={snapshot}
+            explore={explore}
+            trace={trace}
+            paused={paused}
+          />
         ) : tab === 'Processes' ? (
-          <Processes snapshot={snapshot} ctx={ctx} refresh={refresh} />
+          <Processes
+            explore={explore}
+            snapshot={snapshot}
+            ctx={ctx}
+            refresh={refresh}
+          />
         ) : tab === 'Live UI' ? (
           <Live
+            explore={explore}
             trace={trace}
             input={input}
             ctx={ctx}
@@ -698,6 +765,7 @@ export default function Inspector({ os: ctx, input }) {
           />
         ) : tab === 'Requests' ? (
           <Requests
+            explore={explore}
             request={request}
             ctx={ctx}
             snapshot={snapshot}

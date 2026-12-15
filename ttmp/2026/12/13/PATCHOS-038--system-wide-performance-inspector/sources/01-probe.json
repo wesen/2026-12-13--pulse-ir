@@ -1,0 +1,87 @@
+{
+  "answer": 7,
+  "routes": [
+    {
+      "request": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "window",
+      "to": "reader",
+      "phase": "queued",
+      "ms": 1.7516650000000027
+    },
+    {
+      "request": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "window",
+      "to": "reader",
+      "phase": "dispatch",
+      "ms": 3.4488959999999906
+    },
+    {
+      "request": 6,
+      "parent": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "reader",
+      "to": "data",
+      "phase": "queued",
+      "ms": 3.8950450000000103
+    },
+    {
+      "request": 6,
+      "parent": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "reader",
+      "to": "data",
+      "phase": "dispatch",
+      "ms": 5.109228999999999
+    },
+    {
+      "request": 6,
+      "parent": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "reader",
+      "to": "data",
+      "phase": "reply",
+      "ms": 5.504379
+    },
+    {
+      "request": 4,
+      "root": 5,
+      "owner": 1,
+      "from": "window",
+      "to": "reader",
+      "phase": "reply",
+      "ms": 5.568800999999979
+    },
+    {
+      "request": 7,
+      "root": 8,
+      "owner": 1,
+      "from": "reader",
+      "to": "data",
+      "phase": "queued",
+      "ms": 5.721100000000007
+    },
+    {
+      "request": 7,
+      "root": 8,
+      "owner": 1,
+      "from": "reader",
+      "to": "data",
+      "phase": "denied",
+      "ms": 7.198573999999979
+    }
+  ],
+  "totals": {
+    "queued": 3,
+    "dispatch": 2,
+    "reply": 2,
+    "denied": 1
+  },
+  "distinct": 3
+}

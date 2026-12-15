@@ -1,4 +1,5 @@
 import { broker, service, expose } from './runtime'
+import { bindImages, executableKey, prepareWasm, resolveMount } from './wasm'
 import { startProgram } from './ReactSession'
 import { startProcess } from './process'
 import { capture } from './capture'
@@ -46,7 +47,21 @@ export function desktop({
         : resolve(appId)
       check(app, 'Application unavailable')
       check(app.generation === generation, 'Package changed. Launch it again.')
-      const proc = allocate(app, input, directory)
+      if (preview) bindImages(app.bundle, 'preview')
+      const service = app.bundle.manifest.service
+      const ready = service
+        ? await prepareWasm(
+            app.bundle.programs.find((p) => p.name === service.program).wire,
+            c,
+          )
+        : undefined
+      c.signal.throwIfAborted()
+      if (service && !preview)
+        check(
+          resolve(appId)?.bundle === app.bundle,
+          'Package changed. Launch it again.',
+        )
+      const proc = allocate(app, input, directory, ready)
       const owner = proc.api.owner.id
       pending.set(owner, proc)
       const ids: number[] = []
@@ -94,7 +109,7 @@ export function desktop({
           {
             id: spec.id,
             program: model.view,
-            ...(js ? { executable: view } : {}),
+            ...(js ? { executableKey: executableKey(view.wire) } : {}),
           },
           c,
         )
@@ -139,18 +154,18 @@ export function desktop({
   service('ui', {
     list: windows,
     inspect,
-    mount: async ({ id, program, executable }, c) => {
+    mount: async ({ id, program, executableKey }, c) => {
+      check(c.grantId === uiGrant.id, 'Mount requires the window manager')
       const w = entry(id)
       check(!w.session && w.model?.view === program, 'Invalid mount')
       const bundle = w.app.bundle
       const bound = bundle.programs.find((p) => p.name === program)
       if (bound.dialect === 'ctk-js/1') {
-        check(
-          JSON.stringify(executable) === JSON.stringify(bound),
-          'Executable differs from bound window',
-        )
+        const ready = await resolveMount(bound.wire, executableKey, c)
+        check(entry(id) === w && !w.session, 'Invalid mount')
         w.session = startProgram({
-          executable,
+          ready,
+          executable: bound,
           bundle,
           input: w.ctx.input,
           directory: w.ctx.directory,

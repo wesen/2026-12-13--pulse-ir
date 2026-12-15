@@ -299,7 +299,7 @@ h4 {
   display: block;
   margin: auto;
 }
-.graphPane [data-ref] {
+.graphPane [data-line] {
   cursor: pointer;
 }
 .parameters {

@@ -1,0 +1,4 @@
+{
+  "blocks": 375,
+  "detail": "Music Player\n#11 · Window\nRequest #20 ↗\nOpen program ↗\nPreparation in ms · Session totals\n@main/react\nembedded\n#2 · f158efcfae23\nPrepare wait\n8.20 ms\nLookup\n6.30\nEmit\n—\nNative\n1.70\nTranslate\n24.80\nLink\n0.80\nCalls\n25\nInteger\n0\nBailouts\n0\nOperations\n1456\nImports\n1495\nLinear\n64.0 KiB\nSERVICE TRAFFIC · LIFETIME COUNTS AND INTERVAL MEANS\nRequests\n5\nDispatched\n5\nReplies\n5\nDenied\n0\nQueue ms\n—\nRoot ms\n—\nAUDIO · PLAYING · 180 B\nRevision\n1\nBlocks\n536\nClips\n0\nInvalid\n0\nTraps\n0\nAge (ms)\n21"
+}

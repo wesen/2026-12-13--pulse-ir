@@ -1,6 +1,9 @@
 // The desktop and App Studio receive the same editable PatchSDK program.
 // The JSX files are input to the compiler worker, never native React imports.
+import serviceLab from './ServiceLab.jsx' with { type: 'text' }
 import debugSource from './Debug.jsx' with { type: 'text' }
+import codingAgent from './CodingAgent.jsx' with { type: 'text' }
+import performanceSource from './Performance.jsx' with { type: 'text' }
 import inspector from './Inspect.jsx' with { type: 'text' }
 // @ts-expect-error Text loader supplies the module source.
 import live from './Live.jsx' with { type: 'text' }
@@ -32,8 +35,11 @@ publish(app("${id}").title("${title}")
 }
 
 export const desktopFiles = {
+  'Service Lab': { 'ServiceLab.jsx': serviceLab },
+  'Coding Agent': { 'CodingAgent.jsx': codingAgent },
   'System Inspector': {
     'Inspect.jsx': inspector,
+    'Performance.jsx': performanceSource,
     'Debug.jsx': debugSource,
     'Live.jsx': live,
   },
@@ -50,10 +56,30 @@ export const desktopFiles = {
   Browser: { 'Browser.jsx': browser },
 } as unknown as Record<string, Record<string, string>>
 export const desktopApps = {
+  'Service Lab': `const { app } = PatchSDK
+publish(app("local.services").title("Service Lab")
+  .window("main",{title:"Service Lab",width:1130,height:688})
+  .use(PatchSDK.serviceAccess)
+  .require("schedulerEvents",{iface:"scheduler/1",source:"builtin:scheduler",rights:["scheduled"]})
+  .react("main",{entry:"ServiceLab.jsx",files}).build())`,
+  'Coding Agent': `const { app } = PatchSDK
+publish(app("local.coder").title("Coding Agent")
+  .use(PatchSDK.serviceAccess)
+  .window("main", { title:"Coding Agent", width:1140, height:690 })
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["built"]})
+  .require("chat", { iface:"agent/1", source:"builtin:agent",
+    rights:["limits","signIn","list","open","watch","send","decide","stop","close"] })
+  .require("builder", { iface:"builder/1", source:"builtin:builder",
+    rights:["list","project","build","preview","install"] })
+  .require("launcher", { iface:"launcher/1", source:"builtin:launcher", rights:["tool"] })
+  .require("process", { iface:"process/1", source:"builtin:process", rights:["list"] })
+  .require("telemetry", { iface:"telemetry/1", source:"builtin:telemetry", rights:["requests"] })
+  .react("main", { entry:"CodingAgent.jsx", files }).build())`,
   'System Inspector': `const { app } = PatchSDK
 publish(app("local.inspector").title("System Inspector")
   .window("main",{title:"System Inspector",width:1080,height:680})
-  .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle"]})
+  .require("telemetry",{iface:"telemetry/1",source:"builtin:telemetry",rights:["watch","sources","clear","toggle","mounted"]})
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["live","profile"]})
   .require("debug",{iface:"debug/1",source:"builtin:debug",rights:["attach","step","resume","pause","detach"]})
   .require("process",{iface:"process/1",source:"builtin:process",rights:["start","stop","restart","revoke","list"]})
   .require("ui",{iface:"ui/1",source:"builtin:ui",rights:["list","inspect"]})
@@ -68,6 +94,7 @@ publish(app("local.ir").title("IR Studio")
   'App Studio': `const { app } = PatchSDK
 publish(app("local.builder").title("App Studio")
   .window("main",{title:"App Studio",width:1020,height:654})
+  .require("trace",{iface:"trace/1",source:"builtin:trace",rights:["built"]})
   .require("builder",{iface:"builder/1",source:"builtin:builder",
     rights:["list","project","build","verify","preview","install","draft"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
@@ -103,7 +130,7 @@ publish(app("local.terminal").debug().title("Terminal")
   Settings: `const { app } = PatchSDK
 publish(app("local.settings").title("Settings")
   .window("main",{title:"Settings",width:650,height:455})
-  .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore"]})
+  .require("workspace",{iface:"workspace/1",source:"builtin:workspace",rights:["theme","export","restore","clearCache"]})
   .require("files",{iface:"directory/1",source:"builtin:files",rights:["watch","list"]})
   .require("launcher",{iface:"launcher/1",source:"builtin:launcher",rights:["download"]})
   .react("main",{entry:"Settings.jsx",files}).build())`,

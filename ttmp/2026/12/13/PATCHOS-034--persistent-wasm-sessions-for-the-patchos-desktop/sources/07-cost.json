@@ -1,0 +1,66 @@
+{
+  "browser": "138.0.7204.168",
+  "unit": "ms",
+  "rows": [
+    {
+      "cache": "fresh",
+      "name": "System Inspector",
+      "translate": 1034.8999999761581,
+      "lower": 438.5,
+      "optimize": 572.9000000059605,
+      "emit": 988.7000000178814,
+      "native": 6.5999999940395355,
+      "bytes": 79334
+    },
+    {
+      "cache": "warm compiler",
+      "name": "System Inspector",
+      "translate": 540.9000000059605,
+      "lower": 310.7999999821186,
+      "optimize": 353,
+      "emit": 848.5,
+      "native": 3.4000000059604645,
+      "bytes": 79334
+    },
+    {
+      "cache": "fresh",
+      "name": "Coding Agent",
+      "translate": 717.8000000119209,
+      "lower": 322.2999999821186,
+      "optimize": 316,
+      "emit": 788.1000000238419,
+      "native": 8,
+      "bytes": 62597
+    },
+    {
+      "cache": "warm compiler",
+      "name": "Coding Agent",
+      "translate": 416.80000001192093,
+      "lower": 230.80000001192093,
+      "optimize": 232.5,
+      "emit": 625.5999999940395,
+      "native": 1.5999999940395355,
+      "bytes": 62597
+    },
+    {
+      "cache": "fresh",
+      "name": "Counter",
+      "translate": 33.599999994039536,
+      "lower": 37.5,
+      "optimize": 33.099999994039536,
+      "emit": 54.69999998807907,
+      "native": 1.9000000059604645,
+      "bytes": 2447
+    },
+    {
+      "cache": "warm compiler",
+      "name": "Counter",
+      "translate": 17.5,
+      "lower": 14,
+      "optimize": 15.200000017881393,
+      "emit": 50.19999998807907,
+      "native": 11.5,
+      "bytes": 2447
+    }
+  ]
+}

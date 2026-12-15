@@ -1,0 +1,23 @@
+refused 0 skipped 0 [ 'main', 'Counter', 'onClick', 'onClick#2', 'f0' ]
+wasm [ 'f0' ] {
+  int32: Map(4) {
+    'main' => 'main@0 CreateClosure [0], [0], #2: closure is outside the integer subset',
+    'Counter' => 'Counter@0 CreateFunctionContext [0], [1]: ctx_new is outside the integer subset',
+    'onClick' => 'onClick@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function',
+    'onClick#2' => 'onClick#2@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function'
+  },
+  generic: Map(4) {
+    'main' => 'main@0 CreateClosure [0], [0], #2: closure is outside the number world',
+    'Counter' => 'Counter@0 CreateFunctionContext [0], [1]: ctx_new is outside the number world',
+    'onClick' => 'onClick@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function (contexts: CTK-JS-003)',
+    'onClick#2' => 'onClick#2@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function (contexts: CTK-JS-003)'
+  }
+}
+button [ 'Increment' ] 0
+after click 1 1 {
+  int32Calls: 1,
+  int32Bailouts: Map(0) {},
+  genericCalls: 0,
+  declined: 0,
+  aborts: Map(0) {}
+} Map(3) { 'main' => 1, 'Counter' => 1, 'onClick#2' => 1 }

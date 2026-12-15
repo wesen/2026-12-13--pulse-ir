@@ -1,0 +1,58 @@
+PatchOS
+Applications ▾
+WORKSTATION / 03
+IndexedDB · file
+◐ Theme
+9:17:50 PM
+APPLICATIONS
+Service Lab
+Coding Agent
+System Inspector
+IR Studio
+App Studio
+Paint
+Image Viewer
+Terminal
+Settings
+Files
+Markdown
+Code Editor
+Music Player
+Browser
+Score Notes
+Art Tools
+Text Lens
+Counter
+Inventory
+Synth Studio
+Counter
+#1
+Wasm
+</>
+−
+□
+×
+COUNT
+1
+Reset
+Increment
+Error: Error: Error: Error: Cancelled or timed out
+TASKS / 1
+Counter
+0 pending
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('section.window[aria-label="System Inspector"]').last().getByRole('button', { name: 'Explore ↗', exact: true }).last()[22m
+
+    at main (/home/manuel/code/wesen/2026-12-13--pulse-ir/ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts/03-explorer.cjs:28:37) {
+  log: [
+    `  - waiting for locator('section.window[aria-label="System Inspector"]').last().getByRole('button', { name: 'Explore ↗', exact: true }).last()`
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.18.0

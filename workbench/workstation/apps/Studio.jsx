@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { SourceEditor, PackageData } from 'patchos/ui'
+import { SourceEditor, PackageData, Explorer } from 'patchos/ui'
 import { caption, builder, help } from './labels.js'
 
 export default function Studio({ os, input }) {
@@ -7,6 +7,8 @@ export default function Studio({ os, input }) {
     [name, choose] = useState('Counter')
   const [project, replace] = useState(null),
     [path, select] = useState(builder)
+  const [receipt, saveTrace] = useState(),
+    [exploring, explore] = useState(false)
   const [bundle, set] = useState(null),
     [wire, toggle] = useState(false)
   const [problem, report] = useState(null),
@@ -33,6 +35,7 @@ export default function Studio({ os, input }) {
     choose(label)
     replace(p)
     mark(recovered)
+    saveTrace(undefined)
     set(null)
     report(null)
     form('')
@@ -64,8 +67,14 @@ export default function Studio({ os, input }) {
   }
   async function init() {
     list(await call('list'))
-    if (input?.draft) load('Recovered', input.draft.project, true)
-    else if (input?.bundle)
+    if (input?.draft) {
+      const { fromAgent, project } = input.draft
+      load(fromAgent ? 'Agent copy' : 'Recovered', project, true)
+      if (fromAgent) {
+        await call('draft', { key, project })
+        note('Draft from Coding Agent · ' + fromAgent)
+      }
+    } else if (input?.bundle)
       load('Copy', (await call('verify', { bundle: input.bundle })).project)
     else await open('Counter')
   }
@@ -83,6 +92,7 @@ export default function Studio({ os, input }) {
       try {
         const result = await call('build', request.project)
         if (request.id === version.current) {
+          saveTrace(result.trace)
           set(result.bundle)
           report(result.diagnostic)
           if (result.diagnostic) {
@@ -97,7 +107,9 @@ export default function Studio({ os, input }) {
                 result.bundle.manifest.title +
                 ' · ' +
                 result.bundle.programs.length +
-                (result.bundle.programs.length === 1 ? ' program' : ' programs'),
+                (result.bundle.programs.length === 1
+                  ? ' program'
+                  : ' programs'),
             )
         }
       } catch (e) {
@@ -155,11 +167,12 @@ export default function Studio({ os, input }) {
     select(builder)
   }
   async function send(action) {
-    await call(action, { bundle })
+    const result = await call(action, { bundle })
+    if (!result.approved) return note('Cancelled')
     note(
       action === 'install'
-        ? 'Review installation in the desktop'
-        : 'Preview requested',
+        ? 'Installed · ' + bundle.manifest.id
+        : 'Preview approved',
     )
   }
   async function download(filename, data) {
@@ -185,6 +198,8 @@ export default function Studio({ os, input }) {
     name: pair[0],
     info: { summary: pair[1] },
   }))
+  if (exploring && bundle && receipt)
+    return <Explorer os={os} build={receipt} onClose={() => explore(false)} />
   return (
     <div className="page studio">
       <div className="bar">
@@ -214,6 +229,9 @@ export default function Studio({ os, input }) {
         >
           Live build
         </button>
+        {bundle && receipt && (
+          <button onClick={() => explore(true)}>Explore ↗</button>
+        )}
         <button disabled={!bundle} onClick={() => toggle(!wire)}>
           {wire ? 'Source' : 'Package IR'}
         </button>

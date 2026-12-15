@@ -12,9 +12,12 @@ export async function spawn(name: string, suffix = '') {
   return worker
 }
 export function call(
-  worker: Worker,
+  worker: EventTarget & {
+    postMessage(message: unknown, transfer: Transferable[]): void
+  },
   input: any,
   signal?: AbortSignal,
+  timeoutMs = policy.timeout,
 ): Promise<any> {
   return new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel()
@@ -24,16 +27,17 @@ export function call(
       clearTimeout(timer)
       signal?.removeEventListener('abort', cancel)
     }
-    const onError = (event: ErrorEvent) => {
+    const onError = (event: Event) => {
       close()
-      reject(Error(event.message + ' at line ' + event.lineno))
+      const { message, lineno } = event as ErrorEvent
+      reject(Error(lineno ? message + ' at line ' + lineno : message))
     }
     worker.addEventListener('error', onError)
     const cancel = () => {
       close()
       reject(Error('Cancelled or timed out'))
     }
-    const timer = setTimeout(cancel, policy.timeout)
+    const timer = setTimeout(cancel, timeoutMs)
     if (signal?.aborted) return cancel()
     signal?.addEventListener('abort', cancel, { once: true })
     port1.onmessageerror = () => {

@@ -1,3 +1,4 @@
+import { rememberBuild } from './trace-service'
 import { examples, exampleFiles } from './apps/examples'
 import { viewExamples } from './apps/views'
 import {
@@ -41,7 +42,7 @@ export function validProject(p) {
   )
 }
 export function registerBuilder(review) {
-  async function candidate(bundle, install) {
+  async function candidate(bundle, install, ctx) {
     const checked = await checkPackage(bundle)
     const server = checked.manifest.service
     if (!install && server)
@@ -49,8 +50,8 @@ export function registerBuilder(review) {
         !broker.available('service:' + server.name),
         'Stop the running service in Processes before previewing it',
       )
-    review(checked, install)
-    return { review: true }
+    ctx.signal.throwIfAborted()
+    return review(checked, install, ctx)
   }
   service('builder', {
     list: () => [
@@ -66,10 +67,14 @@ export function registerBuilder(review) {
       check(bundle, 'Unknown project')
       return editable(bundle)
     },
-    build: async (project) => {
+    build: async (project, ctx) => {
       check(validProject(project), 'Invalid or oversized project')
       try {
-        return { bundle: await author(project.code, project.files) }
+        const bundle = await author(project.code, project.files, ctx.signal)
+        return {
+          bundle,
+          trace: rememberBuild(ctx, bundle, project.baseline === true),
+        }
       } catch (e: any) {
         return { diagnostic: e.diagnostic ?? { message: e.message } }
       }
@@ -78,8 +83,8 @@ export function registerBuilder(review) {
       bundle: await checkPackage(bundle),
       project: editable(bundle),
     }),
-    preview: ({ bundle }) => candidate(bundle, false),
-    install: ({ bundle }) => candidate(bundle, true),
+    preview: ({ bundle }, ctx) => candidate(bundle, false, ctx),
+    install: ({ bundle }, ctx) => candidate(bundle, true, ctx),
     draft: ({ key, project }) => {
       check(
         typeof key === 'string' &&

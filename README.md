@@ -31,6 +31,85 @@ There are three builds. Commands below run in `workbench/`. The two desktop file
 
 For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server yolo push dist/workstation-slop --store patchos-app`. The existing `patchos` instance serves that app on Slop's static host. Run `slop --server yolo app status patchos` to check the active snapshot. The hosted folder contains only the manifest and the standalone HTML.
 
+## Program a service
+
+Open [Service Lab on the tailnet](https://apps.slop.f.scapegoat.dev/patchos) by choosing **Service Lab** in the left sidebar. Select **scheduler → Weighted priority** and click **Simulate**. Change **Cost weight** to zero and simulate again. The order changes from mix first to render first without compiling a second build. **Explore** opens the compiled selector in Compiler Explorer. In the local build, the simulation plan reports the selector's Wasm bytes and entries. The audio service has its own DSP compiler.
+
+Choose **Install…** to review the dispatch order and interval. **Runtime** shows dispatches as they occur. **Replace…** reviews a new plan, and **Unload** stops the current instance. For audio, choose **synth**, simulate the note list and approve playback. Refresh the runtime view for worklet blocks. Closing the window releases its installations.
+
+CTK applications can declare `.use(PatchSDK.serviceAccess)` on their app builder. Coding Agent exposes the same client inside the one `eval` tool. Application and agent windows have separate program instances. The following eval body only simulates.
+
+```js
+const s = await os.service("scheduler")
+const p = s.program("policy")
+const build = await p.source("order", { by:"cost", direction:"asc" }).compile()
+if (!build.ok) return build.diagnostics()
+return (await build.simulate(s.examples()[0].input)).plan
+```
+
+[SDK examples](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/reference/02-service-sdk-examples.md) · [Implementation guide](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/design-doc/01-programming-patchos-services-from-applications-and-agents.md) · [Diary](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/reference/01-implementation-diary.md)
+
+![Weighted scheduling policy and simulated task order](ttmp/2026/12/13/PATCHOS-032--programmable-services-and-reflective-agent-sdk/sources/screenshots/weighted.png)
+
+## Try the Coding Agent
+
+Run `pnpm workstation` in `workbench/`. The same build produces the standalone file above, a static release and a **live Slop application** in `dist/workstation-live/`. Open **Coding Agent** in any new build to read the selected project, browse its CTK instructions, preview it or open a separate App Studio draft. Sending messages and saving server copies require the live application and a signed-in account.
+
+1. On the live host, start a thread with **Coding · ask first** and select **Counter**. Choose a model offered by your account. **Chat only** starts a conversation with no tools.
+2. Ask “Make Increment add two and propose a preview.” The app sends the project name and ID with the prompt. **Include app.js** sends that file too. Each **Allow once** lets the displayed JavaScript read the selected project and return its result to the model. **Decline** skips that step.
+3. Inspect **Diff**, click a request number to trace the build, then choose **Preview**. Review the desktop permission prompt before launching. A preview runs trusted JavaScript on the desktop. Click **Increment** and compare the result with the original.
+4. Ask for another change in the same thread to continue editing the draft. **Source** shows the proposed code, **Diff** compares it with your starting project, and **Bytecode** shows the original until installation.
+5. Choose **Apply & Install** and confirm **Install and launch**. PatchOS rebuilds the proposal, installs it under its package ID in this browser workspace and opens the updated version. Existing windows keep their running code. Cancelling keeps the proposal available.
+
+**Discard** drops the draft. **Open Studio** saves a separate local copy for editing. Use it before switching projects, switching threads or reloading if you want to keep an uninstalled proposal. Slop retains conversation text across reloads.
+
+![Counter review showing the cumulative diff and Apply & Install action](ttmp/2026/12/13/PATCHOS-030--a-coding-agent-with-one-eval-tool-for-patchos/sources/screenshots/apply.png)
+
+On a local Slop development server with `--llm fake`, plain text produces an echo. Select Counter and paste this deterministic message to exercise approval, compilation and preview without spending provider tokens.
+
+```text
+/tool eval {"code":"const p = await os.apps.open('local.counter'); p.file('app.js').edit('n + 1','n + 2'); const build = await p.build(); return build.preview()"}
+```
+
+### Update the live deployment on f
+
+Open [PatchOS on the tailnet](https://apps.slop.f.scapegoat.dev/patchos). Guests can browse and compile. Members can save projects. Model calls currently require an admin account. The `patchos` instance owns project data and identifies the app in conversation history. Its code comes from the `patchos-live` app store. To update only that code, run these commands from `workbench/`.
+
+```sh
+pnpm workstation
+slop --server f push dist/workstation-live --store patchos-live
+slop --server f app status patchos
+```
+
+The live manifest requests `sample` and `agent`. The app policy and the server's spending policy must both permit a call. Check `slop help llm-access` for details. The fake-provider scripts in the tickets use a separate disposable server on port 18328. Run them only against that test fixture.
+
+Old localhost bookmarks redirect to HTTPS. The new browser origin has separate local storage. To move browser-only files and installed packages use **Settings → Export workspace** in the original open desktop and import the archive on the destination.
+
+### Call the host from another package
+
+[Score Notes](workbench/workstation/apps/ScoreNotes.jsx) saves the original Synth Studio project under the visitor's account. Its editable excerpt selects text for a one-shot model call. Declare the methods on your builder and use those aliases inside a component.
+
+```js
+// In app.js, continue this builder with your window and component.
+const program = PatchSDK.app("local.example")
+  .require("backend", { iface:"actor/1", source:"builtin:actor", rights:["listProjects"] })
+  .require("llm", { iface:"llm/1", source:"builtin:llm", rights:["limits","generate"] })
+
+// In your component module, call this function from a user action.
+async function describe(os, excerpt) {
+  const projects = await os.call("backend", "listProjects", {})
+  const limits = await os.call("llm", "limits", {})
+  if (!limits.available) return { projects, text: "Model unavailable" }
+  const { text } = await os.call("llm", "generate", {
+    prompt: "Describe this rhythm",
+    context: excerpt,
+  })
+  return { projects, text }
+}
+```
+
+New actor methods need both a [server action](workbench/workstation/live/actor.js) and an explicit [service registration](workbench/workstation/slop.ts). Read [the conversation service](workbench/workstation/agent.ts) for streaming and cancellation and [the tool manual](workbench/workstation/coding.ts) for the project API.
+
 ## Follow one program
 
 1. Launch **Counter** twice. Increment one window and check the other. Each mount has its own component state.
@@ -41,6 +120,32 @@ For a cloud update, run `pnpm workstation` in `workbench/`, then `slop --server 
 In the [bytecode listing](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-bytecode.png), click **L9** for the original JSX or the blue **@10** to see the translated operations. Gray offsets have no corresponding ign operation. In [ign IR](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/sources/screenshots/counter-ign.png), select `%6 = call`. Its inputs include the state setter, the receiver and the updater. The return instruction uses the result. The count in the heading records function invocations in the selected window.
 
 In **Package IR** and captured program bodies, use the same closure links. Line buttons display source inline. Expand **Constant pool** for the literal records, or select **YAML** for the complete envelope.
+
+## Explore a compiler trace
+
+In the locally built workstation, launch **Counter** and click **</>** on its title bar. In **System Inspector → Live UI**, choose **Explore ↗**. Select `onClick#2` and follow its closure link to the updater. Click the add in **ign IR**. **Why?** shows the inputs and uses. **Graph** shows possible control flow. Drag pane tabs or use **Inspect** to restore the default layout.
+
+Select `f0` and click **Compiler**. Choose **Checked i32** and the **TJS / input** pass. Clicking `i32.add` selects the matching `add` in ign, the checked operation and the source line. **General** shows the body used for dynamic values. The download button saves the entire module. It needs its matching CTK host imports to run. **Timings** reports an instrumented replay of the module. **Changes** shows instrumentation or revision diffs.
+
+![The updater from JSX through ign and TJS to the selected Wasm instruction](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/sources/screenshots/updater.png)
+
+[Compiler intern guide](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/design-doc/01-from-ign-through-typed-javascript-and-mid-to-the-executed-webassembly-module.md) · [Browser results](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/sources/02-compare.json) · [Reproduction scripts](ttmp/2026/12/13/PATCHOS-035--inspect-ctk-compiler-passes-and-measure-webassembly-execution/scripts)
+
+Choose **Execution → Record**, click **Increment** in Counter, then **Stop** in the inspector. Click a function in **Runtime** to read the counts beside its instructions. **Refresh** takes a snapshot while recording. Recording uses general Wasm for per-operation counts. Timings include instrumentation and nested calls. Async waits are displayed separately. Request numbers open the existing request inspector. You can also explore a process from **Processes** or a paused source location from **Debug**.
+
+In **App Studio**, build a CTK JavaScript project and click **Explore ↗**. **Changes** compares the input with the counter instrumentation pass. Rebuild a change to the same package and select **vs build** to compare revisions by text. **Coding Agent → Explore** rebuilds a proposed draft against the selected original. The existing eval tool can query the compiled draft too.
+
+```js
+const p = await os.apps.open()
+const b = await p.build()
+if (!b.ok) return b.diagnostic
+const t = await p.trace("f0") // Counter updater
+return { changes: t.changes, add: t.lines.find(l => l.text.includes(" = add ")) }
+```
+
+[Intern guide](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/design-doc/01-from-a-click-to-compiler-ir-and-back.md) · [Investigation diary](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/reference/01-implementation-diary.md)
+
+![Counter update and recorded operations](ttmp/2026/12/13/PATCHOS-031--compiler-explorer-for-patchos-developer-tools/sources/screenshots/recording.png)
 
 ## Inspect the desktop applications
 
@@ -82,7 +187,7 @@ publish(app("local.greeting").title("Greeting")
   }).build())
 ```
 
-Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins `d15191e` including [CTK PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
+Use **Requests → Trace root** on Inventory's `files.readText` request after Save and Load to see the separate resolve and read requests for one action. The [integration ticket](ttmp/2026/12/12/PATCHOS-023--run-multi-file-ctk-javascript-apps-and-inspect-async-service-calls/index.md) includes the browser walkthrough. The submodule pins [`1a6f87b`](https://github.com/go-go-golems/compiler-toolkit/commit/1a6f87b) including [CTK PR #88](https://github.com/go-go-golems/compiler-toolkit/pull/88) and [CTK PR #87](https://github.com/go-go-golems/compiler-toolkit/pull/87). The built HTML runs independently.
 
 ## Who does the work?
 

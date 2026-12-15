@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Code } from 'patchos/ui'
 
-export default function Debug({ ctx, snapshot, session, save, trace }) {
+export default function Debug({
+  ctx,
+  snapshot,
+  session,
+  save,
+  trace,
+  explore,
+}) {
   const [selected, pick] = useState()
   const [problem, note] = useState('')
   const { debug } = snapshot
@@ -73,6 +80,21 @@ export default function Debug({ ctx, snapshot, session, save, trace }) {
               : 'Recording'}
         </b>
         <i />
+        {row && (
+          <button
+            onClick={() =>
+              explore({
+                owner: target.owner,
+                windowId: target.id,
+                fn: row.fn,
+                line: row.line,
+                file: row.file,
+              })
+            }
+          >
+            Explore ↗
+          </button>
+        )}
         <button
           className="primary"
           disabled={!debug.paused}

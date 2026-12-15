@@ -1,0 +1,323 @@
+{
+  "identical": true,
+  "imports": [
+    {
+      "module": "host",
+      "name": "step",
+      "desc": {
+        "kind": "func",
+        "type": 0
+      }
+    },
+    {
+      "module": "host",
+      "name": "truth",
+      "desc": {
+        "kind": "func",
+        "type": 1
+      }
+    }
+  ],
+  "names": [
+    "js:main",
+    "js:Counter",
+    "js:onClick",
+    "js:onClick#2",
+    "js:f0",
+    "i32:f0"
+  ],
+  "stages": [
+    "check-elimination",
+    "dce",
+    "verify-mid",
+    "simplify",
+    "tre",
+    "inline",
+    "gvn",
+    "licm",
+    "idiom",
+    "promote",
+    "unswitch",
+    "sr",
+    "legalize-mid",
+    "prepare",
+    "reducible",
+    "split-edges"
+  ],
+  "traced": [
+    [
+      "f0",
+      3,
+      [
+        [
+          "input",
+          "tjs",
+          9
+        ]
+      ]
+    ],
+    [
+      "js:f0",
+      16,
+      [
+        [
+          "input",
+          "mid",
+          16
+        ],
+        [
+          "simplify",
+          "mid",
+          14
+        ]
+      ]
+    ],
+    [
+      "i32:f0",
+      16,
+      [
+        [
+          "input",
+          "mid",
+          13
+        ],
+        [
+          "simplify",
+          "mid",
+          11
+        ],
+        [
+          "legalize-mid",
+          "mid",
+          15
+        ]
+      ]
+    ]
+  ],
+  "funcs": [
+    {
+      "name": "js:f0",
+      "body": [
+        [
+          "i32.const 150",
+          [
+            [
+              "%3",
+              null
+            ]
+          ]
+        ],
+        [
+          "local.get 0",
+          []
+        ],
+        [
+          "call 5",
+          [
+            [
+              "%4",
+              null
+            ]
+          ]
+        ],
+        [
+          "drop",
+          []
+        ],
+        [
+          "i32.const 151",
+          [
+            [
+              "%5",
+              null
+            ]
+          ]
+        ],
+        [
+          "call 0",
+          [
+            [
+              "call",
+              null
+            ]
+          ]
+        ],
+        [
+          "i32.const 153",
+          [
+            [
+              "%8",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "local.get 2",
+          []
+        ],
+        [
+          "i32.const 152",
+          [
+            [
+              "%6",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "call 13",
+          [
+            [
+              "%7",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "call 30",
+          [
+            [
+              "%9",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "local.set 0",
+          []
+        ],
+        [
+          "i32.const 154",
+          [
+            [
+              "%10",
+              "f0@5"
+            ]
+          ]
+        ],
+        [
+          "call 0",
+          [
+            [
+              "call",
+              "f0@5"
+            ]
+          ]
+        ],
+        [
+          "local.get 0",
+          []
+        ]
+      ]
+    },
+    {
+      "name": "i32:f0",
+      "body": [
+        [
+          "local.get 0",
+          []
+        ],
+        [
+          "local.get 0",
+          []
+        ],
+        [
+          "i32.const 1",
+          [
+            [
+              "%1",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "i32.add",
+          [
+            [
+              "%2",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "local.tee 1",
+          []
+        ],
+        [
+          "i32.xor",
+          [
+            [
+              "%4",
+              null
+            ]
+          ]
+        ],
+        [
+          "i32.const 1",
+          [
+            [
+              "%1",
+              "f0@2"
+            ]
+          ]
+        ],
+        [
+          "local.get 1",
+          []
+        ],
+        [
+          "i32.xor",
+          [
+            [
+              "%5",
+              null
+            ]
+          ]
+        ],
+        [
+          "i32.and",
+          [
+            [
+              "%6",
+              null
+            ]
+          ]
+        ],
+        [
+          "i32.const 0",
+          [
+            [
+              "%7",
+              null
+            ]
+          ]
+        ],
+        [
+          "i32.lt_s",
+          [
+            [
+              "%8",
+              null
+            ]
+          ]
+        ],
+        [
+          "if",
+          []
+        ],
+        [
+          "unreachable",
+          []
+        ],
+        [
+          "end",
+          []
+        ],
+        [
+          "local.get 1",
+          []
+        ]
+      ]
+    }
+  ]
+}

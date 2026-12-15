@@ -108,21 +108,22 @@ function Heading({ section, calls }: { section: Section; calls?: number }) {
         ? 'instruction'
         : 'line'
   return (
-    <>
+    <span className="ir-heading">
       <strong>{name}</strong>
-      <span>{dialect}</span>
-      {path !== '$' && <small>{path}</small>}
-      <i />
-      {calls !== undefined && (
-        <b className="ir-calls">
-          {calls} {calls === 1 ? 'call' : 'calls'}
-        </b>
-      )}
-      <small>
-        {count} {unit}
-        {count !== 1 && 's'}
-      </small>
-    </>
+      <span className="ir-meta">
+        <span className="ir-dialect">{dialect}</span>
+        {path !== '$' && <small className="ir-path" title={path}>{path}</small>}
+        {calls !== undefined && (
+          <b className="ir-calls">
+            {calls} {calls === 1 ? 'call' : 'calls'}
+          </b>
+        )}
+        <small>
+          {count} {unit}
+          {count !== 1 && 's'}
+        </small>
+      </span>
+    </span>
   )
 }
 
@@ -169,7 +170,7 @@ function Listing({
         <button
           key={index}
           aria-pressed={selected}
-          className={style}
+          className={'ir-expression ' + style}
           onClick={toggle}
         >
           <span className="result-id">%{line.id}</span>
@@ -422,10 +423,10 @@ function Presented({
               <div key={id(s)} className="program-section">
                 <button
                   className="blockLabel"
-                  style={{ width: '100%' }}
                   onClick={() => jump(s)}
                 >
-                  ▸ <Heading section={s} calls={live?.calls.get(s.fn)} />
+                  <span aria-hidden="true">▸</span>
+                  <Heading section={s} calls={live?.calls.get(s.fn)} />
                 </button>
               </div>
             ) : (

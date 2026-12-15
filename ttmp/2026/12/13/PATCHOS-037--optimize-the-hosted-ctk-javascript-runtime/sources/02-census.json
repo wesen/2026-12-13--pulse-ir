@@ -1,0 +1,129 @@
+{
+  "rows": [
+    {
+      "name": "Service Lab",
+      "br": 272,
+      "pair": 124,
+      "functions": 52
+    },
+    {
+      "name": "Coding Agent",
+      "br": 522,
+      "pair": 275,
+      "functions": 85
+    },
+    {
+      "name": "System Inspector",
+      "br": 629,
+      "pair": 252,
+      "functions": 151
+    },
+    {
+      "name": "IR Studio",
+      "br": 109,
+      "pair": 50,
+      "functions": 16
+    },
+    {
+      "name": "App Studio",
+      "br": 245,
+      "pair": 123,
+      "functions": 47
+    },
+    {
+      "name": "Paint",
+      "br": 164,
+      "pair": 73,
+      "functions": 33
+    },
+    {
+      "name": "Image Viewer",
+      "br": 59,
+      "pair": 29,
+      "functions": 15
+    },
+    {
+      "name": "Terminal",
+      "br": 109,
+      "pair": 61,
+      "functions": 19
+    },
+    {
+      "name": "Settings",
+      "br": 16,
+      "pair": 8,
+      "functions": 9
+    },
+    {
+      "name": "Files",
+      "br": 122,
+      "pair": 50,
+      "functions": 41
+    },
+    {
+      "name": "Markdown",
+      "br": 157,
+      "pair": 73,
+      "functions": 37
+    },
+    {
+      "name": "Code Editor",
+      "br": 157,
+      "pair": 73,
+      "functions": 37
+    },
+    {
+      "name": "Music Player",
+      "br": 46,
+      "pair": 18,
+      "functions": 15
+    },
+    {
+      "name": "Browser",
+      "br": 79,
+      "pair": 33,
+      "functions": 25
+    },
+    {
+      "name": "Score Notes",
+      "br": 120,
+      "pair": 65,
+      "functions": 25
+    },
+    {
+      "name": "Picture Summary",
+      "br": 10,
+      "pair": 10,
+      "functions": 6
+    },
+    {
+      "name": "Text Lens",
+      "br": 120,
+      "pair": 61,
+      "functions": 31
+    },
+    {
+      "name": "Counter",
+      "br": 11,
+      "pair": 5,
+      "functions": 5
+    },
+    {
+      "name": "Inventory",
+      "br": 74,
+      "pair": 34,
+      "functions": 19
+    },
+    {
+      "name": "Synth Studio",
+      "br": 68,
+      "pair": 29,
+      "functions": 22
+    }
+  ],
+  "totals": {
+    "functions": 690,
+    "br": 3089,
+    "pair": 1446
+  }
+}

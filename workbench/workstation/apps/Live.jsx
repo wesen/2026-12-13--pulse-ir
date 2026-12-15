@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Code, originsOf } from 'patchos/ui'
-export function Live({ ctx, windows, input, trace }) {
+export function Live({ ctx, windows, input, trace, explore }) {
   const [chosen, pick] = useState(input?.window),
     [tab, select] = useState('State'),
     [data, set] = useState(),
@@ -46,7 +46,7 @@ export function Live({ ctx, windows, input, trace }) {
             #{w.id} {w.title}
             <br />
             <small>
-              {w.renderer}{' '}
+              {w.engine || w.renderer}{' '}
               {w.calls
                 ? '· ' + w.calls + ' calls'
                 : w.revision
@@ -61,6 +61,7 @@ export function Live({ ctx, windows, input, trace }) {
           <p>{error}</p>
         ) : data?.id === current?.id && data?.ign ? (
           <ComponentProgram
+            explore={data.owner === ctx.owner ? undefined : explore}
             trace={trace}
             key={data.id}
             data={data}
@@ -149,7 +150,7 @@ function locate(wire, target) {
         : fn?.positions.find(([offset]) => offset === target.offset)?.[2]),
   }
 }
-function ComponentProgram({ data, source, trace }) {
+function ComponentProgram({ data, source, trace, explore }) {
   const wire = data.view.wire
   const [tab, select] = useState(source ? 'JSX' : 'Bytecode')
   const [file, chooseFile] = useState(wire.entry)
@@ -181,6 +182,15 @@ function ComponentProgram({ data, source, trace }) {
   return (
     <>
       <div className="bar">
+        {explore && (
+          <button
+            onClick={() =>
+              explore({ owner: data.owner, windowId: data.id, ...target })
+            }
+          >
+            Explore ↗
+          </button>
+        )}
         {Object.keys(values).map((k) => (
           <button
             key={k}
@@ -245,7 +255,12 @@ function ComponentProgram({ data, source, trace }) {
               <tr>
                 <th>Function</th>
                 <th>ign operations</th>
-                <th>Calls</th>
+                <th title="Includes resumes">Entries</th>
+                <th title="Dynamic ign sites executed">Metered</th>
+                <th title="Successful integer calls">i32</th>
+                <th title="Traps resumed in the general Wasm export">
+                  Bailouts
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -266,6 +281,9 @@ function ComponentProgram({ data, source, trace }) {
                     <td>
                       <b>{fn.calls}</b>
                     </td>
+                    <td>{fn.operations}</td>
+                    <td>{fn.integer}</td>
+                    <td>{fn.bailouts}</td>
                   </tr>
                 ))}
             </tbody>
@@ -299,8 +317,11 @@ function ComponentProgram({ data, source, trace }) {
         />
       )}
       <output>
-        #{data.id} · {data.app} · CTK HostRuntime · {data.calls.length}{' '}
-        functions · {data.calls.reduce((n, f) => n + f.calls, 0)} calls
+        #{data.id} · {data.app} · Wasm · {data.wasm.bytes} B ·{' '}
+        {data.wasm.source}{' '}
+        {data.wasm.shared ? '· reused' : data.wasm.compileMs.toFixed(1) + ' ms'}{' '}
+        · link {data.wasm.linkMs.toFixed(1)} ms · {data.calls.length} functions
+        · {data.calls.reduce((n, f) => n + f.calls, 0)} entries
       </output>
     </>
   )

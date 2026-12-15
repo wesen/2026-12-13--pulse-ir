@@ -1,0 +1,266 @@
+{
+  "browser": "138.0.7204.168",
+  "state": [
+    "2",
+    "0"
+  ],
+  "clicks": [
+    [
+      0,
+      "Increment"
+    ],
+    [
+      0,
+      "Increment"
+    ],
+    [
+      1,
+      "Increment"
+    ],
+    [
+      1,
+      "Reset"
+    ]
+  ],
+  "value": 5,
+  "budget": true,
+  "closed": true,
+  "events": [
+    [
+      "sum.js:main",
+      "resume",
+      "next"
+    ],
+    [
+      "sum.js:main",
+      "leave",
+      "return"
+    ],
+    [
+      "test.js:main",
+      "resume",
+      "next"
+    ],
+    [
+      "test.js:main",
+      "leave",
+      "return"
+    ],
+    [
+      "test.js:run",
+      "enter",
+      null
+    ],
+    [
+      "test.js:sequence",
+      "enter",
+      null
+    ],
+    [
+      "test.js:sequence",
+      "suspend",
+      null
+    ],
+    [
+      "test.js:sequence",
+      "resume",
+      "next"
+    ],
+    [
+      "test.js:sequence",
+      "suspend",
+      null
+    ],
+    [
+      "test.js:sequence",
+      "resume",
+      "next"
+    ],
+    [
+      "test.js:sequence",
+      "suspend",
+      null
+    ],
+    [
+      "test.js:sequence",
+      "resume",
+      "next"
+    ],
+    [
+      "test.js:sequence",
+      "leave",
+      "return"
+    ],
+    [
+      "test.js:run",
+      "suspend",
+      null
+    ],
+    [
+      "test.js:run",
+      "resume",
+      "throw"
+    ],
+    [
+      "test.js:run",
+      "suspend",
+      null
+    ],
+    [
+      "test.js:run",
+      "resume",
+      "next"
+    ],
+    [
+      "test.js:run",
+      "leave",
+      "return"
+    ]
+  ],
+  "calls": [
+    {
+      "main": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "Counter": {
+        "calls": 3,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 297
+      },
+      "onClick": {
+        "calls": 0,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 0
+      },
+      "onClick#2": {
+        "calls": 2,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 16
+      },
+      "f0": {
+        "calls": 2,
+        "integer": 2,
+        "bailouts": 0,
+        "operations": 0
+      }
+    },
+    {
+      "main": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "Counter": {
+        "calls": 3,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 297
+      },
+      "onClick": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "onClick#2": {
+        "calls": 1,
+        "integer": 0,
+        "bailouts": 0,
+        "operations": 8
+      },
+      "f0": {
+        "calls": 1,
+        "integer": 1,
+        "bailouts": 0,
+        "operations": 0
+      }
+    }
+  ],
+  "modules": {
+    "sum.js:main": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 13
+    },
+    "sum.js:f0": {
+      "calls": 2,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 8
+    },
+    "sum.js:sum": {
+      "calls": 2,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 45
+    },
+    "test.js:main": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 18
+    },
+    "test.js:f0": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 4
+    },
+    "test.js:f1": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 4
+    },
+    "test.js:sequence": {
+      "calls": 4,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 44
+    },
+    "test.js:f2": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 47
+    },
+    "test.js:Box.prototype.#v": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 4
+    },
+    "test.js:Box.prototype.constructor": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 15
+    },
+    "test.js:Box.prototype.read": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 13
+    },
+    "test.js:run": {
+      "calls": 3,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 127
+    },
+    "test.js:spin": {
+      "calls": 1,
+      "integer": 0,
+      "bailouts": 0,
+      "operations": 20000
+    }
+  }
+}

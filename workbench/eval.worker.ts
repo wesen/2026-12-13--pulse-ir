@@ -1,3 +1,4 @@
+import { queryRows, textDraft } from './eval-tools'
 // Loaded as a Blob with a single async function body appended by the host.
 function start(run) {
   self.onmessage = async ({ data }) => {
@@ -36,10 +37,8 @@ function start(run) {
     }
     function query(rows) {
       return {
-        where: (fn) => query(rows.filter(fn)),
+        ...queryRows(rows, query),
         stage: (name) => query(rows.filter((r) => r.stage === name)),
-        list: (fn = (x) => x) => rows.map(fn),
-        first: () => rows[0],
         follow: (edge = 'inputs') =>
           query(
             [...new Set<number>(rows.flatMap((row) => row[edge] || []))].map(
@@ -72,31 +71,12 @@ function start(run) {
         return p.code
       },
       draft: {
-        read: () => source,
-        lines: (first = 1, last = Infinity) =>
-          source
-            .split('\n')
-            .slice(first - 1, last)
-            .join('\n'),
-        grep: (pattern) =>
-          source
-            .split('\n')
-            .flatMap((text, i) =>
-              text.match(pattern) ? [{ line: i + 1, text }] : [],
-            ),
-        write(text) {
-          if (typeof text !== 'string') throw Error('Expected source text')
-          source = text
-          return this
-        },
-        map(fn) {
-          return this.write(fn(source))
-        },
-        edit(find, replacement) {
-          if (!find || source.split(find).length !== 2)
-            throw Error('Match unique text including surrounding lines.')
-          return this.write(source.replace(find, () => replacement))
-        },
+        ...textDraft(
+          () => source,
+          (text) => {
+            source = text
+          },
+        ),
         doc(info) {
           annotations.draft =
             typeof info === 'function' ? info({ source, values }) : info

@@ -1,0 +1,17 @@
+Verified against prepared bytes · 5 functions · 31 imports · prepared in 544.1 ms
+Session · 1 entry · 1 i32 · 0 bailouts · 0 metered ops Verified against prepared bytes · 5 functions · 31 imports · prepared in 544.1 ms
+Session · 1 entry · 0 i32 · 0 bailouts · 8 metered ops
+General only · onClick#2@2 ThrowReferenceErrorIfHole [0]: reads a variable of an outer function {
+  valid: true,
+  exports: [
+    'js:main',
+    'js:Counter',
+    'js:onClick',
+    'js:onClick#2',
+    'js:f0',
+    'i32:f0',
+    'memory',
+    'abort',
+    'gc_count'
+  ]
+}

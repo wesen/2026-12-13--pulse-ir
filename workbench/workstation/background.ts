@@ -1,4 +1,4 @@
-import { broker, service, services } from './runtime'
+import { broker, service, retireService } from './runtime'
 import { startProgram } from './ReactSession'
 import { requireThat as check } from '../os/kernel'
 
@@ -21,12 +21,13 @@ export function backgroundRows() {
       pending,
       debug: app.bundle.manifest.debug === true,
       calls: session.count(),
+      engine: session.engine,
       requires: app.bundle.manifest.requires,
       methods: app.bundle.manifest.service.methods,
     }),
   )
 }
-export function startService(app, api, directory) {
+export function startService(app, api, directory, ready) {
   const { bundle } = app
   const { name, methods, program } = bundle.manifest.service
   const endpoint = 'service:' + name
@@ -35,6 +36,7 @@ export function startService(app, api, directory) {
     const executable = bundle.programs.find((p) => p.name === program)
     const session = startProgram({
       executable,
+      ready,
       bundle,
       api,
       directory,
@@ -58,11 +60,11 @@ export function startService(app, api, directory) {
           },
         ]),
       ),
+      bundle.manifest.service.description,
     )
     tasks.set(api.owner.id, task)
     api.cleanup.add(() => {
-      broker.retire(endpoint)
-      services.delete(endpoint)
+      retireService(endpoint)
       tasks.delete(api.owner.id)
     })
     return { api }

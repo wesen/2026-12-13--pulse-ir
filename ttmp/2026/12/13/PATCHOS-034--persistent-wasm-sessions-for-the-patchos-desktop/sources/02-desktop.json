@@ -1,0 +1,107 @@
+{
+  "browser": "138.0.7204.168",
+  "launches": [
+    {
+      "name": "Counter",
+      "msFromClickIncludingPlaywright": 6195,
+      "bytes": "WebAssembly · 2447 bytes"
+    },
+    {
+      "name": "Counter",
+      "msFromClickIncludingPlaywright": 118,
+      "bytes": "WebAssembly · 2447 bytes"
+    },
+    {
+      "name": "Inventory",
+      "msFromClickIncludingPlaywright": 1341,
+      "bytes": "WebAssembly · 11961 bytes"
+    },
+    {
+      "name": "Inventory",
+      "msFromClickIncludingPlaywright": 275,
+      "bytes": "WebAssembly · 11961 bytes"
+    },
+    {
+      "name": "Inventory",
+      "msFromClickIncludingPlaywright": 5310,
+      "bytes": "WebAssembly · 11961 bytes"
+    }
+  ],
+  "counters": [
+    1,
+    0,
+    2
+  ],
+  "inventory": "Loaded\n3 / 3 items · 0 directory updates",
+  "images": [
+    {
+      "bytes": 3740,
+      "nativeMs": 0.8999999761581421,
+      "first": [
+        "js:Pictures.js:main",
+        "js:Pictures.js:f0",
+        "js:Pictures.js:totals",
+        "js:Pictures.js:f1",
+        "js:Pictures.js:summarize"
+      ],
+      "functions": 9,
+      "instances": 1
+    },
+    {
+      "bytes": 2447,
+      "nativeMs": 1,
+      "first": [
+        "js:main",
+        "js:Counter",
+        "js:onClick",
+        "js:onClick#2",
+        "js:f0"
+      ],
+      "functions": 9,
+      "instances": 2
+    },
+    {
+      "bytes": 11961,
+      "nativeMs": 0.5,
+      "first": [
+        "js:main",
+        "js:Inventory",
+        "js:f0",
+        "js:f1",
+        "js:f2"
+      ],
+      "functions": 23,
+      "instances": 2
+    }
+  ],
+  "persisted": "Loaded\n3 / 3 items · 0 directory updates",
+  "errors": [],
+  "imagesAfterReload": [
+    {
+      "bytes": 3740,
+      "nativeMs": 1.199999988079071,
+      "first": [
+        "js:Pictures.js:main",
+        "js:Pictures.js:f0",
+        "js:Pictures.js:totals",
+        "js:Pictures.js:f1",
+        "js:Pictures.js:summarize"
+      ],
+      "functions": 9,
+      "instances": 1
+    },
+    {
+      "bytes": 11961,
+      "nativeMs": 0.5,
+      "first": [
+        "js:main",
+        "js:Inventory",
+        "js:f0",
+        "js:f1",
+        "js:f2"
+      ],
+      "functions": 23,
+      "instances": 1
+    }
+  ]
+}

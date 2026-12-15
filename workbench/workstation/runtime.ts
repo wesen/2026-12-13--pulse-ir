@@ -1,6 +1,8 @@
+import type { Contract } from './contracts'
 import { integer } from '../os/language'
 import { Kernel, policy, requireThat as check } from '../os/kernel'
 import { call, spawn } from '../os/host'
+import { isolatedWorker } from './isolation'
 import { widgets, packageBytes } from './sdk'
 let actionRoot = 0
 export function newTurn(owner, signal = new AbortController().signal) {
@@ -84,7 +86,19 @@ export function expose(name: string, ...methods: string[]) {
 }
 export const services = new Map<string, Record<string, any>>()
 export const dispose = new Map<number, Set<() => void>>()
-export function service(name: string, methods: Record<string, Function>) {
+const descriptions = new Map<string, Contract>()
+export function service(
+  name: string,
+  methods: Record<string, Function>,
+  description?: Contract,
+) {
+  if (description) {
+    check(
+      description.methods.every((m) => Object.hasOwn(methods, m.name)),
+      'Unknown contract method',
+    )
+    descriptions.set(name, structuredClone(description))
+  }
   services.set(name, methods)
   broker.endpoint(
     name,
@@ -96,6 +110,55 @@ export function service(name: string, methods: Record<string, Function>) {
     ),
   )
 }
+export function retireService(name: string) {
+  broker.retire(name)
+  services.delete(name)
+  descriptions.delete(name)
+}
+
+// Only public built-ins and active package exports are discoverable.
+function describe(name: string, c) {
+  const names =
+    publicMethods.get(name) ??
+    (name.startsWith('service:') && services.has(name)
+      ? new Set(Object.keys(services.get(name)!))
+      : undefined)
+  check(names && broker.available(name), 'Choose a live public service')
+  const spec = descriptions.get(name)
+  const allowed = new Set(
+    [...clients.get(c.owner.id)!.grants.values()]
+      .filter((g) => g.to === name && broker.valid(g))
+      .flatMap((g) => g.methods),
+  )
+  return structuredClone({
+    name,
+    doc: spec?.doc,
+    methods: [...names].map(
+      (name) => spec?.methods.find((m) => m.name === name) ?? { name },
+    ),
+    granted: [...names].filter((m) => allowed.has(m)),
+    events: spec?.events ?? [],
+    programs: spec?.programs ?? [],
+  })
+}
+service('catalog', {
+  list: (_, c) =>
+    [...services.keys()]
+      .filter((name) => publicMethods.has(name) || name.startsWith('service:'))
+      .map((key) => {
+        const { name, doc, methods, granted, programs } = describe(key, c)
+        return {
+          name,
+          doc,
+          methods: methods.map((x) => x.name),
+          granted,
+          programs: programs.map((x) => x.name),
+        }
+      }),
+  describe: ({ name }, c) => describe(name, c),
+})
+expose('catalog')
+
 service('echo', {
   local: (x) => x,
   async worker(x, c) {
@@ -112,11 +175,14 @@ service('dialogs', {
 })
 expose('echo')
 expose('dialogs')
-const clients = new Map<number, any>()
-export function delegate(c) {
-  const send = clients.get(c.owner.id)
+const clients = new Map<
+  number,
+  { send: Function; grants: Map<string, ReturnType<typeof broker.grant>> }
+>()
+export function delegate(c, destinations?: Record<string, string>) {
+  const send = clients.get(c.owner.id)?.send
   check(send, 'Process closed')
-  return (alias, method, input) => send(alias, method, input, c)
+  return (alias, method, input) => send(alias, method, input, c, destinations)
 }
 export function connect(label: string, imports: any[]) {
   const owner = broker.owner(label)
@@ -150,9 +216,22 @@ export function connect(label: string, imports: any[]) {
     )
     return g
   }
-  const send = (alias, method, x, parent?) =>
-    broker.send(grant(alias, method), method, x, parent)
-  clients.set(owner.id, send)
+  const send = (
+    alias,
+    method,
+    x,
+    parent?,
+    destinations?: Record<string, string>,
+  ) => {
+    const g = grant(alias, method)
+    if (destinations)
+      check(
+        Object.hasOwn(destinations, alias) && g.to === destinations[alias],
+        'Unexpected service destination',
+      )
+    return broker.send(g, method, x, parent)
+  }
+  clients.set(owner.id, { send, grants })
   cleanup.add(() => clients.delete(owner.id))
   return {
     owner,
@@ -179,29 +258,38 @@ export function projectFiles(bundle) {
   }
   return files
 }
-export async function author(code, files: Record<string, string> = {}) {
+export async function author(
+  code,
+  files: Record<string, string> = {},
+  signal?: AbortSignal,
+) {
   check(
     size({ code, files }) <= packageBytes,
     'Source exceeds 2 MiB package budget',
   )
-  const worker = await spawn(
+  const worker = await isolatedWorker(
     'builder',
     '\nself.author((PatchSDK,publish,files)=>{\n' + code + '\n})',
+    signal,
   )
   let bundle
   try {
-    bundle = { ...(await call(worker, files)), source: code }
+    bundle = { ...(await call(worker, files, signal)), source: code }
   } finally {
     worker.terminate()
   }
+  finalizeSource(bundle, files)
+  await compileWindows(bundle)
+  return verify(bundle)
+}
+
+export function finalizeSource(bundle, files: Record<string, string>) {
   if (Object.keys(files).length) {
     const included = projectFiles(bundle)
     for (const [path, text] of Object.entries(files))
       check(included[path] === text, 'Add ' + path + ' to a named module entry')
     bundle.project = true
   }
-  await compileWindows(bundle)
-  return verify(bundle)
 }
 
 // Only the author worker evaluates the outer builder. Imported and restored
@@ -608,6 +696,16 @@ export function verify(bundle) {
       'Invalid service entry',
     )
     unique(methods)
+    const spec = m.service.description
+    if (spec)
+      check(
+        spec.name === name &&
+          Array.isArray(spec.methods) &&
+          spec.methods.every((x) => methods.includes(x.name)) &&
+          spec.programs?.length === 0 &&
+          spec.events?.length === 0,
+        'Describe exported package methods only',
+      )
   }
   for (const model of models) {
     check(

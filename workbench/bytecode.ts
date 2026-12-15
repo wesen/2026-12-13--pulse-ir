@@ -214,6 +214,7 @@ function literal(c: Constant | Literal): string {
 export function bytecodeListing(
   wire: Executable,
   out: (line: string, indent?: number, detail?: BytecodeDetail) => void,
+  only?: string,
 ) {
   // Duplicate inferred names and anonymous functions are common in JSX.
   // Only a constant's address identifies the function within this executable.
@@ -221,6 +222,7 @@ export function bytecodeListing(
   const target = (c?: Constant) =>
     c?.kind === 'function' ? functions.get(c.address) : undefined
   for (const fn of wire.functions) {
+    if (only && fn.id !== only) continue
     const source = (fn.file ? wire.files![fn.file] : wire.jsx).split('\n')
     const origin = (line?: number) =>
       line

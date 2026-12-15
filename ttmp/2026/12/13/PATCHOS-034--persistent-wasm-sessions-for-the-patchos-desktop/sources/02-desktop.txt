@@ -1,0 +1,25 @@
+{
+  name: 'Counter',
+  msFromClickIncludingPlaywright: 6195,
+  bytes: 'WebAssembly · 2447 bytes'
+}
+{
+  name: 'Counter',
+  msFromClickIncludingPlaywright: 118,
+  bytes: 'WebAssembly · 2447 bytes'
+}
+{
+  name: 'Inventory',
+  msFromClickIncludingPlaywright: 1341,
+  bytes: 'WebAssembly · 11961 bytes'
+}
+{
+  name: 'Inventory',
+  msFromClickIncludingPlaywright: 275,
+  bytes: 'WebAssembly · 11961 bytes'
+}
+{
+  name: 'Inventory',
+  msFromClickIncludingPlaywright: 5310,
+  bytes: 'WebAssembly · 11961 bytes'
+}

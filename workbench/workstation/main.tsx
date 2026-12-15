@@ -1,4 +1,8 @@
+import { flushSync } from 'react-dom'
 import { capture } from './capture'
+import { registerSlop } from './slop'
+import { registerAgent } from './agent'
+import { codingProfile } from './coding'
 import { backgroundRows, taskFor, startService, stopAll } from './background'
 import { supervision } from './supervision'
 import { streamCount } from './runtime'
@@ -20,7 +24,10 @@ function remember(theme) {
 }
 import { registerBuilder } from './projects'
 import { registerNavigation } from './navigation'
-import { desktopApps } from './apps/desktop-apps'
+import { initializeImages, bindImages, sweepImages } from './wasm'
+import { bootCosts } from './performance'
+import { source } from '../os/host'
+import { reviewPrograms } from './programs'
 import { unlock } from './instrument'
 import { Home, Icon } from './Home'
 import React, { useEffect, useState } from 'react'
@@ -28,9 +35,8 @@ import { createRoot } from 'react-dom/client'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import { Provider, useSelector } from 'react-redux'
 import { snapshot, mount, mode, scope } from './files'
-import { connect, author, checkPackage, verify, broker } from './runtime'
+import { connect, checkPackage, verify, broker } from './runtime'
 import { View } from './View'
-import { examples, exampleFiles } from './apps/examples'
 
 const slice = createSlice({
   name: 'desktop',
@@ -100,6 +106,7 @@ function windows() {
       realm: w.renderer === 'view/1' ? 'Worker' : 'Host',
       subscriptions: streamCount(w.api.owner.id),
       renderer: w.renderer,
+      engine: w.session?.engine,
       calls: w.session?.count?.(),
       debug: w.app.bundle.manifest.debug === true,
       asyncRevision: w.session?.version?.(),
@@ -126,18 +133,23 @@ registerWorkspace({
   async restart(theme) {
     remember(theme)
     stopAll()
-    for (const x of active.values()) x.api.close()
+    for (const id of active.keys()) await release(id, true)
     if (durable()) return location.reload()
-    for (const id of active.keys()) dispatch('remove', id)
-    active.clear()
     bundles.clear()
     await loadPackages()
     if (store.getState().theme !== theme) dispatch('theme')
     else dispatch('focus', -1)
   },
 })
-registerBuilder((bundle, install) =>
-  request({ bundle, title: bundle.manifest.title, preview: !install }, install),
+registerSlop()
+registerAgent({ code: codingProfile })
+registerBuilder((bundle, install, ctx) =>
+  request(
+    { bundle, title: bundle.manifest.title, preview: !install },
+    install,
+    undefined,
+    ctx,
+  ),
 )
 registerNavigation(apps, openByTitle, download)
 supervision({
@@ -217,13 +229,14 @@ async function release(id, force = false) {
   if (!entry || (!force && entry.ctx.canClose?.() === false)) return
   if (!force && entry.ctx.discard) await entry.ctx.discard()
   if (!active.has(id)) return
+  // React can run guest effect disposers during unmount.
+  flushSync(() => dispatch('remove', id))
   entry.session?.close()
   if (entry.event) broker.revoke(entry.event)
   active.delete(id)
-  dispatch('remove', id)
   if (![...active.values()].some((x) => x.api === entry.api)) entry.api.close()
 }
-function allocate(app, input, directory) {
+function allocate(app, input, directory, ready) {
   const bundle = app.bundle,
     m = bundle?.manifest
   const api = connect(m.id, m.requires)
@@ -239,7 +252,7 @@ function allocate(app, input, directory) {
       throw e
     }
   }
-  if (m.service) return startService(app, api, directory)
+  if (m.service) return startService(app, api, directory, ready)
   return {
     app,
     api,
@@ -287,7 +300,10 @@ async function savePackage(b) {
     throw Error('Service name in use')
   await persist(checked)
   if (prior) taskFor(prior.owner)?.api.close()
-  return register(checked)
+  const generation = register(checked)
+  bindImages(checked)
+  sweepImages()
+  return generation
 }
 function register(b) {
   verify(b)
@@ -297,8 +313,66 @@ function register(b) {
   generations.set(b, ++generation)
   return generation
 }
-let request: (app, install?: boolean, input?: any) => void
-function Permission({ app, finish }) {
+type Decision = { allow: boolean; dir?: string }
+let request: (
+  app,
+  install?: boolean,
+  input?: any,
+  ctx?: import('../os/kernel').Context,
+) => Promise<{ approved: boolean }>
+function ProgramPermission({ review, finish }) {
+  const ref = React.useRef<HTMLDialogElement>(null)
+  useEffect(() => ref.current!.showModal(), [])
+  const { caller, service, previous, preview } = review
+  const { build, plan, input } = preview
+  const verb = previous ? 'Replace' : 'Install'
+  return (
+    <dialog
+      className="permission program-review"
+      ref={ref}
+      onCancel={() => finish(false)}
+    >
+      <small>PATCHOS / PROGRAM REVIEW</small>
+      <h2>
+        {verb} · {service}
+      </h2>
+      <p>
+        {caller} · Build #{build.id} · {build.language} → {build.ir.dialect}
+      </p>
+      {previous && <p>Replaces installation #{previous} in this process.</p>}
+      {service === 'scheduler' ? (
+        <p>
+          Dispatch every {plan.everyMs} ms
+          <br />
+          <b>{plan.order.join(' → ')}</b>
+        </p>
+      ) : (
+        <p>
+          Play {plan.events.length} notes · {plan.seconds.toFixed(2)} s per loop
+          · {input.bpm} BPM · tone {input.tone}
+        </p>
+      )}
+      <details>
+        <summary>Source and input</summary>
+        <pre>
+          {typeof build.source === 'string'
+            ? build.source
+            : JSON.stringify(build.source, null, 2)}
+          {'\n'}
+          {JSON.stringify(input, null, 2)}
+        </pre>
+      </details>
+      <div className="line">
+        <i />
+        <button onClick={() => finish(false)}>Cancel</button>
+        <button className="primary" onClick={() => finish(true)}>
+          {verb} program
+        </button>
+      </div>
+    </dialog>
+  )
+}
+function Permission({ app, install, finish }) {
   const folders = snapshot().filter((x) => !x.deleted && x.kind === 'directory')
   const need = app.bundle.manifest.requires.some(
     (r) => r.source === 'builtin:files',
@@ -310,6 +384,13 @@ function Permission({ app, finish }) {
     <dialog className="permission" ref={ref} onCancel={() => finish(false)}>
       <small>PATCHOS / ACCESS REQUEST</small>
       <h2>{app.title}</h2>
+      {install && (
+        <p>
+          {bundles.has(app.bundle.manifest.id) ? 'Replace' : 'Install'}{' '}
+          <strong>{app.bundle.manifest.id}</strong> in this workspace and launch
+          it. Existing windows keep their current code.
+        </p>
+      )}
       {app.preview && <p>Temporary preview · No installation</p>}
       {app.bundle.manifest.service && (
         <p>
@@ -318,9 +399,12 @@ function Permission({ app, finish }) {
         </p>
       )}
       {app.bundle.manifest.requires.some((r) =>
-        ['builtin:process', 'builtin:telemetry', 'builtin:debug'].includes(
-          r.source,
-        ),
+        [
+          'builtin:process',
+          'builtin:telemetry',
+          'builtin:debug',
+          'builtin:trace',
+        ].includes(r.source),
       ) && (
         <p>
           <b>System access</b> · Can read application data, trace requests,
@@ -377,7 +461,7 @@ function Permission({ app, finish }) {
           className="primary"
           onClick={() => finish(true, need ? dir : undefined)}
         >
-          Allow and launch
+          {install ? 'Install and launch' : 'Allow and launch'}
         </button>
       </div>
     </dialog>
@@ -396,15 +480,61 @@ class Boundary extends React.Component<any, any> {
     )
   }
 }
+function beginMove(e: React.PointerEvent<HTMLDivElement>, w) {
+  if (
+    w.max ||
+    !e.isPrimary ||
+    e.button !== 0 ||
+    (e.target as Element).closest('button')
+  )
+    return
+  const { pointerId, clientX, clientY, currentTarget: bar } = e
+  const listeners = new AbortController()
+  const options = { signal: listeners.signal, capture: true }
+  let moving = false
+  function end(ev: PointerEvent | FocusEvent) {
+    if ('pointerId' in ev && ev.pointerId !== pointerId) return
+    listeners.abort()
+    if (!moving) return
+    if (bar.hasPointerCapture(pointerId)) bar.releasePointerCapture(pointerId)
+    const latest = store.getState().wins.find((x) => x.id === w.id)
+    if (latest && (latest.x !== w.x || latest.y !== w.y))
+      manager
+        .control('setBounds', w.id, { x: latest.x, y: latest.y })
+        .catch(problem)
+  }
+  function move(ev: PointerEvent) {
+    if (ev.pointerId !== pointerId) return
+    if (!(ev.buttons & 1) || !bar.isConnected) return end(ev)
+    const dx = ev.clientX - clientX,
+      dy = ev.clientY - clientY
+    if (!moving) {
+      // Same click tolerance as CTK's dock tabs (page/dock.ts).
+      if (Math.hypot(dx, dy) < 6) return
+      bar.setPointerCapture(pointerId)
+      moving = true
+    }
+    dispatch('change', {
+      id: w.id,
+      x: Math.max(0, Math.min(innerWidth - bar.offsetWidth, w.x + dx)),
+      y: Math.max(0, Math.min(innerHeight - 140, w.y + dy)),
+    })
+  }
+  window.addEventListener('pointermove', move, options)
+  window.addEventListener('pointerup', end, options)
+  window.addEventListener('pointercancel', end, options)
+  window.addEventListener('blur', end, { signal: listeners.signal })
+  bar.addEventListener('lostpointercapture', end, options)
+}
 function Window({ w, z }) {
   const { app, api, session } = active.get(w.id)
-  const change = (x) => dispatch('change', { id: w.id, ...x })
   const zoom = () =>
     manager.control('maximize', w.id, { max: !w.max }).catch(problem)
   return (
     <section
       className="window"
       aria-label={w.title}
+      data-engine={session?.engine}
       style={{
         display: w.hidden ? 'none' : 'flex',
         zIndex: z + 1,
@@ -416,34 +546,26 @@ function Window({ w, z }) {
     >
       <div
         className="title"
-        onDoubleClick={zoom}
-        onPointerDown={(e) => {
-          if (w.max || e.target instanceof HTMLButtonElement) return
-          const x = e.clientX - w.x,
-            y = e.clientY - w.y,
-            bar = e.currentTarget
-          bar.setPointerCapture(e.pointerId)
-          bar.onpointermove = (ev) =>
-            change({
-              x: Math.max(
-                0,
-                Math.min(innerWidth - bar.offsetWidth, ev.clientX - x),
-              ),
-              y: Math.max(0, Math.min(innerHeight - 140, ev.clientY - y)),
-            })
-          bar.onlostpointercapture = () => {
-            bar.onpointermove = null
-            const latest = store.getState().wins.find((x) => x.id === w.id)
-            if (latest && (latest.x !== w.x || latest.y !== w.y))
-              manager
-                .control('setBounds', w.id, { x: latest.x, y: latest.y })
-                .catch(problem)
-          }
+        onDoubleClick={(e) => {
+          if (!(e.target as Element).closest('button')) zoom()
         }}
+        onPointerDown={(e) => beginMove(e, w)}
       >
         <span className="dot" />
         <strong>{w.title}</strong>
         <small>#{w.id}</small>
+        {session?.engine && (
+          <small
+            title={
+              session.engine +
+              ' · ' +
+              session.wasm.image.bytes.length +
+              ' bytes'
+            }
+          >
+            Wasm
+          </small>
+        )}
         <i />
         {
           <button
@@ -491,7 +613,52 @@ function Window({ w, z }) {
 function Desktop() {
   const { wins, theme } = useSelector((s: any) => s)
   const [pending, ask] = useState<any>()
-  request = (app, install = false, input) => ask({ app, install, input })
+  const reviewing = React.useRef(false)
+  async function decide(content, ctx): Promise<Decision> {
+    if (reviewing.current) {
+      if (ctx) throw Error('Finish the open access request first')
+      return { allow: false }
+    }
+    reviewing.current = true
+    const resume = ctx?.holdDeadline?.()
+    try {
+      return await new Promise<Decision>((resolve) => {
+        const cancel = () => finish(false)
+        function finish(allow, dir?) {
+          ctx?.signal.removeEventListener('abort', cancel)
+          ask(null)
+          resolve({ allow, dir })
+        }
+        ctx?.signal.addEventListener('abort', cancel, { once: true })
+        ask({ ...content, finish })
+      })
+    } finally {
+      resume?.()
+      reviewing.current = false
+    }
+  }
+  reviewPrograms(async (review, ctx) => {
+    const { allow } = await decide({ review }, ctx)
+    if (allow && review.service === 'synth') await unlock()
+    return allow
+  })
+  request = async (app, install = false, input, ctx) => {
+    try {
+      const { allow, dir } = await decide({ app, install }, ctx)
+      if (!allow || ctx?.signal.aborted) return { approved: false }
+      if (
+        app.bundle.manifest.requires.some((r) => r.source === 'builtin:synth')
+      )
+        void unlock()
+      const { generation } = install ? await manager.install(app.bundle) : app
+      void open({ ...app, generation }, input, dir)
+      return { approved: true }
+    } catch (e) {
+      if (ctx) throw e
+      problem(e)
+      return { approved: false }
+    }
+  }
   const [error, warn] = useState('')
   const [time, clock] = useState(new Date())
   const [menu, show] = useState(false)
@@ -546,33 +713,12 @@ function Desktop() {
         <button onClick={() => dispatch('theme')}>◐ Theme</button>
         <time>{time.toLocaleTimeString()}</time>
       </header>
-      {pending && (
-        <Permission
-          app={pending.app}
-          finish={(allow, dir) => {
-            ask(null)
-            if (allow)
-              try {
-                if (
-                  pending.app.bundle.manifest.requires.some(
-                    (r) => r.source === 'builtin:synth',
-                  )
-                )
-                  void unlock()
-                const launch = ({ generation } = pending.app) =>
-                  open({ ...pending.app, generation }, pending.input, dir)
-                if (pending.install)
-                  manager
-                    .install(pending.app.bundle)
-                    .then(launch)
-                    .catch(problem)
-                else void launch()
-              } catch (e) {
-                warn(String(e))
-              }
-          }}
-        />
-      )}
+      {pending &&
+        (pending.review ? (
+          <ProgramPermission {...pending} />
+        ) : (
+          <Permission {...pending} />
+        ))}
       <main>
         <aside className={menu ? 'launcher floating' : 'launcher'}>
           <small>APPLICATIONS</small>
@@ -631,27 +777,30 @@ function start() {
   )
 }
 async function loadPackages() {
-  const list = await Promise.allSettled(
-    Object.entries(examples).map(async ([title, code]) => {
-      const bundle = await author(code, exampleFiles[title])
-      if (title === 'App Studio') shippedStudio = bundle
-      if (Object.hasOwn(desktopApps, title) || title === 'Picture Summary')
-        desktopTools.add(bundle)
-      return bundle
-    }),
-  )
-  for (const r of list)
-    if (r.status === 'fulfilled') {
-      shipped.add(r.value)
-      register(r.value)
-    } else console.error(r.reason)
+  const start = performance.now()
+  const catalog = JSON.parse(await source('catalog'))
+  initializeImages(catalog.compilerId)
+  for (const { title, bundle, tool, headers } of catalog.packages) {
+    register(bundle)
+    bindImages(bundle, headers)
+    if (title === 'App Studio') shippedStudio = bundle
+    if (tool) desktopTools.add(bundle)
+    shipped.add(bundle)
+  }
+  bootCosts.catalogMs = performance.now() - start
+  bootCosts.verified = 0
+  const checking = performance.now()
   for (const b of installed()) {
     try {
       register(await checkPackage(b))
+      bindImages(b)
+      bootCosts.verified++
     } catch (e) {
       console.error(e)
     }
   }
+  bootCosts.verificationMs = performance.now() - checking
+  sweepImages()
 }
 mount()
   .then(loadPackages)

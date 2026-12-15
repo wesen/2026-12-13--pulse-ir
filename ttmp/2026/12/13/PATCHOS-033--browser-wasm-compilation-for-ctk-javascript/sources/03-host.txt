@@ -1,0 +1,2 @@
+{ size: 83, identity: true, answer: 42 }
+7 additional identities retained

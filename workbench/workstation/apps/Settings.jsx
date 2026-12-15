@@ -38,6 +38,18 @@ export default function Settings({ os }) {
           <span>Alt + W closes the active window</span>
         </div>
         <hr />
+        <button
+          onClick={async () => {
+            try {
+              await os.call('workspace', 'clearCache')
+              say('Stored Wasm cleared. Running sessions keep their code.')
+            } catch (e) {
+              say(String(e))
+            }
+          }}
+        >
+          Clear stored Wasm
+        </button>
         <h2>Portable workspace</h2>
         <p>
           {nodes.length} visible entries ·{' '}
