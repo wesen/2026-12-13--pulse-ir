@@ -7,7 +7,7 @@ import {
 import {
   typedParams,
   verifyMid,
-  optimizeMid,
+  mid,
   type MidType,
 } from '@go-go-golems/ctk-mid'
 import { emitModule, encode } from '@go-go-golems/ctk-backend/wasm'
@@ -197,7 +197,7 @@ export function lowerHosted(module: IgnModule) {
 
 export function emitHosted(module: IgnModule, keepOrigins = false) {
   const { program, tjs, rejected, host } = lowerHosted(module)
-  optimizeMid(program.ir)
+  mid.standard.run(program.ir)
   const output = emitModule(program.module, program.ir, { keepOrigins })
   const bytes = encode(output.module)
   const image: Image = {

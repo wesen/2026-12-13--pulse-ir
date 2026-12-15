@@ -17,7 +17,7 @@ type Fn = Module['fns'][number]
 
 // Project metered Wasm sites onto a disposable copy for the explorer.
 export function instrument(fn: Fn) {
-  if (!fn.ir.ops.has('patch_hit'))
+  if (!fn.ir.ops().has('patch_hit'))
     fn.ir.op('patch_hit', {
       attrs: { site: 'int' },
       result: false,

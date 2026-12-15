@@ -40,7 +40,8 @@ export function linkHosted(
 ) {
   const { attrs, functions, signatures, strict } = image.host
   const empty = {}
-  const boolean = Ign.opNamed('to_boolean').spec.eval!
+  const ops = Ign.ops()
+  const boolean = ops.get('to_boolean').spec.eval!
   const declarations = new Map(functions.map((f) => [f.name, f]))
   const runtime = new HostRuntime<HostCode>(
     { meta: { strict }, lookup: (name) => declarations.get(name), run },
@@ -103,7 +104,7 @@ export function linkHosted(
   }
   const ign = Object.fromEntries(
     signatures.map(([signature, kind]) => {
-      const op = Ign.opNamed(kind).spec.eval!
+      const op = ops.get(kind).spec.eval!
       return [
         signature,
         (site: number, ...args: unknown[]) => {
